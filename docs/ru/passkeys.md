@@ -238,7 +238,7 @@ Windows 11 позволяет сторонней программе быть п�
 ### Требования
 
 - Windows 11 24H2 (сборка 26100) или 25H2 (26200), ревизия 6725 или новее (обновление ноября 2025). В Windows 10 недоступно.
-- Для сборки и подписи identity-пакета нужны `MakeAppx.exe` и `SignTool.exe`. В **Visual Studio Installer → Изменить → Отдельные компоненты** выберите **Windows 11 SDK (10.0.26100.x)**. Скрипт ищет обе утилиты в каталоге `bin\<версия>\x64` установленного SDK. Путь к другому каталогу с обеими утилитами можно передать через `-SdkBin`. [Компоненты Visual Studio](https://learn.microsoft.com/en-us/visualstudio/install/workload-component-id-vs-community?view=vs-2026)
+- Для сборки и подписи identity-пакета нужны `MakeAppx.exe`, `MakePri.exe` и `SignTool.exe`. В **Visual Studio Installer → Изменить → Отдельные компоненты** выберите **Windows 11 SDK (10.0.26100.x)**. Скрипт ищет утилиты в каталоге `bin\<версия>\x64` установленного SDK. Путь к другому каталогу с этими утилитами можно передать через `-SdkBin`. [Компоненты Visual Studio](https://learn.microsoft.com/en-us/visualstudio/install/workload-component-id-vs-community?view=vs-2026)
 - **Package identity.** В Windows 11 25H2, сборка 26200.8246, вызов `WebAuthNPluginAddAuthenticator` из процесса без package identity вернул `0x80073D54` (`APPMODEL_ERROR_NO_PACKAGE`). Чтобы повторить проверку из обычного PowerShell, выполните `dotnet run --project tools/PasskeyRegistrationProbe`.
 
 ### Identity-пакет
@@ -296,7 +296,7 @@ Windows показывает passkeys поставщика в своём окн�
 
 ## Интерфейс Erapkey
 
-- **Просмотр логина**: строка *Passkey* для каждого живого passkey: rpId, имя пользователя, дата создания и меню с **Удалить** и **Перенести в другой логин**. Копирования нет.
+- В карточке логина видны сайт, учётная запись и дата создания каждого ключа доступа. Кнопка **Удалить ключ доступа** рядом с ключом удаляет его из Erapkey и сохраняет запись логина. Список зарегистрированных ключей на сайте управляется самим сайтом.
 - **Редактор логина**: passkeys показаны только для чтения с **Удалить**; имя пользователя и отображаемое имя можно менять.
 - Список: значок passkey у логинов, где он есть; поиск ищет по `RpId` и `UserName`.
 - **Новый элемент** не создаёт passkeys: они появляются только от сайта.
@@ -320,7 +320,7 @@ Windows показывает passkeys поставщика в своём окн�
 
 ### Проверка в Chrome или Edge на Windows 11
 
-1. Соберите Debug и запустите `.\scripts\Register-PasskeyProvider.ps1 -TrustOnThisMachine` из Windows PowerShell от имени администратора в корне репозитория. Если утилиты распакованы отдельно, укажите `-SdkBin <папка с MakeAppx.exe и SignTool.exe>`.
+1. Соберите Debug и запустите `.\scripts\Register-PasskeyProvider.ps1 -TrustOnThisMachine` из Windows PowerShell от имени администратора в корне репозитория. Если утилиты распакованы отдельно, укажите `-SdkBin <папка с MakeAppx.exe, MakePri.exe и SignTool.exe>`.
 2. Запустите `Erapkey.Desktop\bin\Debug\win-x64\Erapkey.exe` и разблокируйте отладочное хранилище. В **Настройки → Безопасность** зарегистрируйте провайдера ключей доступа, откройте параметры Windows из этого раздела и включите **Erapkey (Dev)**.
 3. На [webauthn.io](https://webauthn.io) введите новое тестовое имя и нажмите **Register**. Выберите **Erapkey (Dev)** в диалоге Windows и подтвердите операцию через Windows Hello.
 4. Проверьте, что ключ появился в карточке логина, и нажмите **Authenticate** с тем же именем. Повторите вход после блокировки и после выхода из Erapkey, чтобы проверить разблокировку и запуск COM-сервера. Если включено **Показывать ключи доступа при заблокированном хранилище**, Windows может предложить учётные записи из кэша.

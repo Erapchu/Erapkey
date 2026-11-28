@@ -119,12 +119,21 @@
             <ItemsControl ItemsSource="{Binding Passkeys}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <StackPanel Margin="0,4,0,0">
-                            <TextBlock Text="{Binding Site}" TextWrapping="Wrap" />
-                            <TextBlock Text="{Binding Account}" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                            <TextBlock FontSize="12" Text="{Binding CreatedAt, StringFormat={}{0:g}}"
-                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                        </StackPanel>
+                        <DockPanel Margin="0,4,0,0">
+                            <Button DockPanel.Dock="Right" Margin="8,0,0,0" Padding="6,4"
+                                    VerticalAlignment="Top" CommandParameter="{Binding}"
+                                    Command="{Binding DataContext.RemovePasskeyCommand, RelativeSource={RelativeSource AncestorType=ctl:CredentialsDetailsControl}}"
+                                    AutomationProperties.Name="{Binding [RemovePasskey], Source={x:Static loc:LocalizationManager.Instance}}"
+                                    ToolTip="{Binding [RemovePasskey], Source={x:Static loc:LocalizationManager.Instance}}">
+                                <TextBlock Style="{StaticResource SymbolText}" Text="&#xE74D;" />
+                            </Button>
+                            <StackPanel>
+                                <TextBlock Text="{Binding Site}" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding Account}" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                <TextBlock FontSize="12" Text="{Binding CreatedAt, StringFormat={}{0:g}}"
+                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            </StackPanel>
+                        </DockPanel>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>

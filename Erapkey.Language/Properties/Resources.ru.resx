@@ -1135,4 +1135,10 @@
   <data name="PasskeyContinueWithHello" xml:space="preserve">
     <value>Продолжить с Windows Hello</value>
   </data>
+  <data name="RemovePasskey" xml:space="preserve">
+    <value>Удалить ключ доступа</value>
+  </data>
+  <data name="RemovePasskeyConfirmation" xml:space="preserve">
+    <value>Удалить из Erapkey ключ доступа для {0} на {1}? Перед удалением убедитесь, что у вас есть другой способ входа.</value>
+  </data>
 </root>

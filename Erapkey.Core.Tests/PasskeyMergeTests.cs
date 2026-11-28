@@ -182,11 +182,6 @@ namespace Erapkey.Core.Tests
         [Fact]
         public async Task EditingAnEntry_KeepsPasskeysSavedMeanwhile_AndTheyAreWrittenToTheFile()
         {
-            Directory.CreateDirectory(_root);
-            var vaultPath = Path.Combine(_root, "erapkey.dat");
-            var backupsPath = Path.Combine(_root, "Backups");
-            CredentialsCryptoService NewService() => new(NullLogger<CredentialsCryptoService>.Instance, new CryptoService(),
-                new AsyncKeyedLocker<string>(), new NoObserver(), vaultPath, backupsPath);
             const string password = "passkeys test password";
 
             var service = NewService();
@@ -210,6 +205,41 @@ namespace Erapkey.Core.Tests
             Assert.Equal(passkey.UserHandle, savedPasskey.UserHandle);
             Assert.Equal(passkey.RpId, savedPasskey.RpId);
             Assert.Equal(PasskeyData.Es256, savedPasskey.Algorithm);
+        }
+
+        [Fact]
+        public async Task RemovedPasskey_AllowsRegistrationWithTheSameExcludeList()
+        {
+            const string password = "passkeys test password";
+            var vault = NewService();
+            await vault.LoadCredentialsAsync(password, allowCreate: true);
+            var login = NewLogin("GitHub", T0);
+            login.Login.PasswordField.Value = "original password";
+            await vault.AddCredential(login);
+            var oldKey = NewPasskey();
+            await vault.SavePasskey(oldKey, login.Id);
+            await vault.SavePasskey(NewPasskey(userHandle: [4, 5, 6]), login.Id);
+
+            var newKey = NewPasskey();
+            byte[][] excludedIds = [oldKey.CredentialId];
+            await Assert.ThrowsAsync<PasskeyExcludedException>(() => vault.SavePasskey(newKey, login.Id, excludedIds));
+            await vault.RemovePasskey(login.Id, oldKey.CredentialId);
+
+            var reopenedVault = NewService();
+            Assert.Equal(CredentialLoadResult.Loaded, await reopenedVault.LoadCredentialsAsync(password));
+            var saved = await reopenedVault.SavePasskey(newKey, login.Id, excludedIds);
+
+            Assert.Equal("original password", saved.Login.PasswordField.Value);
+            Assert.Null(Assert.Single(saved.Login.Passkeys, key => key.HasId(oldKey.CredentialId)).PrivateKey);
+            Assert.Equal(2, saved.Login.Passkeys.Count(key => key.IsLive));
+            Assert.Contains(saved.Login.Passkeys, key => key.IsLive && key.HasId(newKey.CredentialId));
+        }
+
+        private CredentialsCryptoService NewService()
+        {
+            Directory.CreateDirectory(_root);
+            return new(NullLogger<CredentialsCryptoService>.Instance, new CryptoService(), new AsyncKeyedLocker<string>(),
+                new NoObserver(), Path.Combine(_root, "erapkey.dat"), Path.Combine(_root, "Backups"));
         }
 
         private sealed class NoObserver : IVaultKeyObserver

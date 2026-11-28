@@ -1115,4 +1115,10 @@ Sync to update the cloud copy and other devices.</value>
   <data name="PasskeyContinueWithHello" xml:space="preserve">
     <value>Continue with Windows Hello</value>
   </data>
+  <data name="RemovePasskey" xml:space="preserve">
+    <value>Remove passkey</value>
+  </data>
+  <data name="RemovePasskeyConfirmation" xml:space="preserve">
+    <value>Remove the passkey for {0} on {1} from Erapkey? Keep another way to sign in before removing it.</value>
+  </data>
 </root>

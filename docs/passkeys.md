@@ -236,7 +236,7 @@ Windows 11 lets a third-party program act as a passkey provider through the plug
 ### Requirements
 
 - Windows 11 24H2 (build 26100) or 25H2 (26200), revision 6725 or later (the November 2025 update). Not available on Windows 10.
-- Windows SDK packaging tools `MakeAppx.exe` and `SignTool.exe`, or their directory supplied as `-SdkBin`. The C# interop targets the first versions of the [WebAuthn Plugin APIs](https://github.com/microsoft/webauthn).
+- Windows SDK packaging tools `MakeAppx.exe`, `MakePri.exe` and `SignTool.exe`, or their directory supplied as `-SdkBin`. The C# interop targets the first versions of the [WebAuthn Plugin APIs](https://github.com/microsoft/webauthn).
 - **Package identity.** The console probe confirmed that `WebAuthNPluginAddAuthenticator` returned `0x80073D54` (`APPMODEL_ERROR_NO_PACKAGE`) on Windows 11 25H2 build 26200.8246. To reproduce from an unpackaged PowerShell, run `dotnet run --project tools/PasskeyRegistrationProbe`.
 
 ### Identity package
@@ -294,7 +294,7 @@ With the Windows provider enabled, the browser already shows Erapkey through Win
 
 ## UI in Erapkey
 
-- **Login details**: a *Passkey* row per live passkey: rpId, user name, created date, and a menu with **Remove** and **Move to another login**. No copy action.
+- **Login details** shows the site, account and creation date for each live passkey. Use **Remove passkey** beside the key to remove it from Erapkey while keeping the login entry. The site's list of registered keys is managed on the site itself.
 - **Login editor**: passkeys are listed read-only with **Remove**; user name and display name are editable.
 - List: a passkey icon on logins that have one; search matches `RpId` and `UserName`.
 - **New item** does not create passkeys: they come only from a site.

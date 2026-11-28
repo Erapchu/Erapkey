@@ -328,7 +328,7 @@ namespace Erapkey.Desktop.ViewModels
             }
         }
 
-        public async Task ReloadCredentialsAsync()
+        public async Task ReloadCredentialsAsync(bool keepSelection = false)
         {
             try
             {
@@ -339,7 +339,7 @@ namespace Erapkey.Desktop.ViewModels
                 _credentialVMs.AddRange(_credentialViewModelFactory.ProvideAllNew());
                 RefreshGroupOptions();
 
-                await DisplayCredentialsAsync();
+                await DisplayCredentialsAsync(keepSelection);
                 HasLoadedCredentials = true;
             }
             catch (Exception ex)
@@ -636,6 +636,28 @@ namespace Erapkey.Desktop.ViewModels
         /// <summary>What happens to a deleted entry, shown when deletion is confirmed.</summary>
         public static string MoveToTrashHint =>
             string.Format(LocalizationManager.Instance["MoveToTrashHint"], TrashViewModel.RetentionDays);
+
+        [RelayCommand]
+        private async Task RemovePasskeyAsync(LoginViewModel.PasskeyDetails passkey)
+        {
+            var entry = SelectedCredentialVM?.Model;
+            if (passkey == null ||
+                entry?.Login?.Passkeys?.Any(item => item.IsLive && item.HasId(passkey.Id)) != true)
+                return;
+
+            var localization = LocalizationManager.Instance;
+            var choice = await MessageDialog.ShowAsync(
+                localization["RemovePasskey"],
+                string.Format(localization.Culture, localization["RemovePasskeyConfirmation"],
+                    string.IsNullOrEmpty(passkey.Account) ? entry.NameField.Value : passkey.Account, passkey.Site),
+                MessageDialogButtons.YesNo,
+                "\uE74D");
+            if (choice != DialogChoice.Yes ||
+                !await SaveCredentialAsync(() => _credentialsCryptoService.RemovePasskey(entry.Id, passkey.Id)))
+                return;
+
+            await ReloadCredentialsAsync(keepSelection: true);
+        }
 
         /// <summary>Moves the entry to the trash ("Deleted"), where it can be restored for a while.</summary>
         internal async Task<bool> DeleteCredentialAsync(CredentialViewModel credential)

@@ -18,9 +18,10 @@ namespace Erapkey.Desktop.ViewModels.Entries
         public TotpConfiguration Totp => Model.Totp;
         public IReadOnlyList<PasswordHistoryEntry> PasswordHistory => Model.PasswordHistory;
         public IReadOnlyList<PasskeyDetails> Passkeys => (Model.Passkeys ?? []).Where(passkey => passkey.IsLive)
-            .Select(passkey => new PasskeyDetails(passkey.RpId, passkey.UserName ?? passkey.UserDisplayName, passkey.CreationTime.LocalDateTime))
+            .Select(passkey => new PasskeyDetails(passkey.CredentialId, passkey.RpId,
+                passkey.UserName ?? passkey.UserDisplayName, passkey.CreationTime.LocalDateTime))
             .ToArray();
-        public sealed record PasskeyDetails(string Site, string Account, DateTime CreatedAt);
+        public sealed record PasskeyDetails(byte[] Id, string Site, string Account, DateTime CreatedAt);
 
         public LoginViewModel(LoginData model)
         {

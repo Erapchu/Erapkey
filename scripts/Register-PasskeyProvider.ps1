@@ -39,11 +39,16 @@ if (-not $SdkBin) {
     $SdkBin = Get-ChildItem -LiteralPath (Join-Path $kits 'bin') -Directory -ErrorAction SilentlyContinue |
         Sort-Object { try { [version] $_.Name } catch { [version] '0.0' } } -Descending |
         ForEach-Object { Join-Path $_.FullName 'x64' } |
-        Where-Object { (Test-Path (Join-Path $_ 'makeappx.exe')) -and (Test-Path (Join-Path $_ 'signtool.exe')) } |
+        Where-Object {
+            (Test-Path (Join-Path $_ 'makeappx.exe')) -and
+            (Test-Path (Join-Path $_ 'makepri.exe')) -and
+            (Test-Path (Join-Path $_ 'signtool.exe'))
+        } |
         Select-Object -First 1
 }
-if (-not $SdkBin) { throw 'Install Windows SDK packaging tools or supply -SdkBin.' }
+if (-not $SdkBin) { throw 'Install the Windows SDK or use -SdkBin to specify a directory with MakeAppx, MakePri and SignTool.' }
 $makeAppx = (Resolve-Path -LiteralPath (Join-Path $SdkBin 'makeappx.exe')).Path
+$makePri = (Resolve-Path -LiteralPath (Join-Path $SdkBin 'makepri.exe')).Path
 $signTool = (Resolve-Path -LiteralPath (Join-Path $SdkBin 'signtool.exe')).Path
 $trustStore = 'Cert:\LocalMachine\TrustedPeople'
 $certificates = @(Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert | Where-Object {
@@ -84,6 +89,17 @@ try {
     $manifest.Save((Join-Path $package 'AppxManifest.xml'))
     Copy-Item -Path (Join-Path $assets '*.png') -Destination (Join-Path $package 'Assets')
 
+    $priConfigPath = Join-Path $temp 'priconfig.xml'
+    & $makePri createconfig /cf $priConfigPath /dq en-US
+    if ($LASTEXITCODE -ne 0) { throw "MakePri createconfig failed ($LASTEXITCODE)." }
+    [xml] $priConfig = Get-Content -LiteralPath $priConfigPath -Raw
+    # Keep every DPI and theme variant in the main package instead of generating resource packs.
+    $packaging = $priConfig.SelectSingleNode('/resources/packaging')
+    if ($packaging) { [void]$packaging.ParentNode.RemoveChild($packaging) }
+    $priConfig.Save($priConfigPath)
+    & $makePri new /pr $package /cf $priConfigPath /of (Join-Path $package 'resources.pri')
+    if ($LASTEXITCODE -ne 0) { throw "MakePri new failed ($LASTEXITCODE)." }
+
     $msix = Join-Path $temp "$packageName.msix"
     & $makeAppx pack /nv /d $package /p $msix
     if ($LASTEXITCODE -ne 0) { throw "MakeAppx failed ($LASTEXITCODE)." }
@@ -110,13 +126,17 @@ try {
         $externalAssets = Join-Path $ExternalLocation 'Assets'
         New-Item -ItemType Directory -Path $externalAssets -Force | Out-Null
         Copy-Item -Path (Join-Path $assets '*.png') -Destination $externalAssets -Force
-        Add-AppxPackage -Path $msix -ExternalLocation $ExternalLocation
+        Add-AppxPackage -Path $msix -ExternalLocation $ExternalLocation -DeferRegistrationWhenPackagesAreInUse
     }
     catch {
         if ($imported) { Remove-Item -LiteralPath $trustPath -ErrorAction Continue }
         throw
     }
-    Get-AppxPackage -Name $packageName | Select-Object Name, PackageFullName
+    $installed = Get-AppxPackage -Name $packageName
+    if ($installed -and $installed.Version -lt [version]$manifest.Package.Identity.Version) {
+        Write-Warning 'The package update is pending. Exit Erapkey so Windows can finish registering it.'
+    }
+    $installed | Select-Object Name, PackageFullName
 }
 finally {
     $actualTemp = (Resolve-Path -LiteralPath $temp).Path

@@ -17,6 +17,13 @@ namespace Erapkey.Core.Models
         [JsonInclude]
         public IReadOnlyList<PasswordHistoryEntry> PasswordHistory { get; internal set; } = [];
 
+        /// <summary>
+        /// Passkeys of this login, removed ones as tombstones. Changed only by the vault's passkey operations:
+        /// saving the entry from the editor keeps the passkeys the vault has.
+        /// </summary>
+        [JsonInclude]
+        public IReadOnlyList<PasskeyData> Passkeys { get; internal set; } = [];
+
         public LoginData Clone() => new()
         {
             LoginField = LoginField.Clone(),
@@ -24,6 +31,7 @@ namespace Erapkey.Core.Models
             SiteField = SiteField.Clone(),
             Totp = Totp,
             PasswordHistory = PasswordHistory,
+            Passkeys = Passkeys,
         };
     }
 }

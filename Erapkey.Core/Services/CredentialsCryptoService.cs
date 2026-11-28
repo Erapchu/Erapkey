@@ -524,6 +524,9 @@ namespace Erapkey.Core.Services
                         history = [entry, .. history.Take(LoginData.PasswordHistoryLimit - 1)];
                     }
                     login.PasswordHistory = history;
+                    // The editor may have been opened before a site created a passkey; passkeys change only through
+                    // their own operations, so the vault's list stays.
+                    login.Passkeys = current.Login.Passkeys;
                 }
                 var credentials = vault.Credentials.ToList();
                 credentials[index] = saved;
@@ -531,6 +534,95 @@ namespace Erapkey.Core.Services
                 return changeGroup ? AssignGroupOrThrow(updated, credential.Id, groupId) : updated;
             }).ConfigureAwait(false);
             return saved;
+        }
+
+        /// <summary>
+        /// Saves a passkey a site has just created and returns the login that holds it. See
+        /// <see cref="SavePasskey(PasswordVault, PasskeyData, Guid?, DateTimeOffset, out Credential)"/>.
+        /// </summary>
+        internal async Task<Credential> SavePasskey(PasskeyData passkey, Guid? credentialId)
+        {
+            ArgumentNullException.ThrowIfNull(passkey);
+            Credential saved = null;
+            await UpdateVault(vault => SavePasskey(vault, passkey, credentialId, DateTimeOffset.UtcNow, out saved)).ConfigureAwait(false);
+            return saved;
+        }
+
+        /// <summary>
+        /// Adds <paramref name="passkey"/> to the vault. A live passkey for the same site and account is removed first,
+        /// as CTAP2 requires when a site creates a passkey again. The passkey goes to the login
+        /// <paramref name="credentialId"/>; without one, to the login of the replaced passkey (unless it is in the trash);
+        /// otherwise to a new login for the site.
+        /// </summary>
+        internal static PasswordVault SavePasskey(PasswordVault vault, PasskeyData passkey, Guid? credentialId, DateTimeOffset now,
+            out Credential saved)
+        {
+            if (!passkey.IsLive || passkey.CredentialId is not { Length: > 0 } || string.IsNullOrEmpty(passkey.RpId) || passkey.UserHandle == null)
+                throw new ArgumentException("Only a complete passkey with its key can be saved.", nameof(passkey));
+
+            passkey = passkey with { ModifiedAt = now };
+            var credentials = vault.Credentials.ToList();
+            Guid? replacedIn = null;
+            for (var i = 0; i < credentials.Count; i++)
+            {
+                if (credentials[i].Login?.Passkeys is not { Count: > 0 } passkeys ||
+                    !passkeys.Any(item => item.IsLive && (item.IsSameAccount(passkey) || item.HasId(passkey.CredentialId))))
+                    continue;
+
+                var copy = credentials[i].Clone();
+                copy.Login.Passkeys = passkeys
+                    .Select(item => item.IsLive && (item.IsSameAccount(passkey) || item.HasId(passkey.CredentialId)) ? item.ToTombstone(now) : item)
+                    .ToArray();
+                copy.LastModifiedTime = now.UtcDateTime;
+                credentials[i] = copy;
+                if (replacedIn == null && !IsTrashed(vault, copy.Id))
+                    replacedIn = copy.Id;
+            }
+
+            if ((credentialId ?? replacedIn) is { } targetId)
+            {
+                var index = credentials.FindIndex(credential => credential.Id == targetId);
+                if (index < 0 || credentials[index].Type != CredentialType.Login)
+                    throw new InvalidOperationException("The login for the passkey is no longer available.");
+
+                saved = credentials[index].Clone();
+                saved.Login.Passkeys = [.. saved.Login.Passkeys, passkey];
+                saved.LastModifiedTime = now.UtcDateTime;
+                credentials[index] = saved;
+                return vault with { Credentials = credentials };
+            }
+
+            saved = Credential.CreateNew();
+            saved.NameField.Value = string.IsNullOrWhiteSpace(passkey.RpName) ? passkey.RpId : passkey.RpName;
+            saved.Login.LoginField.Value = passkey.UserName;
+            saved.Login.SiteField.Value = "https://" + passkey.RpId;
+            saved.Login.Passkeys = [passkey];
+            saved.CreationTime = now.UtcDateTime;
+            saved.LastModifiedTime = now.UtcDateTime;
+            credentials.Add(saved);
+            return vault with { Credentials = credentials };
+        }
+
+        /// <summary>Removes a passkey from a login. The passkey stays as a tombstone, so sync does not bring it back.</summary>
+        internal Task RemovePasskey(Guid credentialId, byte[] passkeyId)
+        {
+            ArgumentNullException.ThrowIfNull(passkeyId);
+            return UpdateVault(vault => RemovePasskey(vault, credentialId, passkeyId, DateTimeOffset.UtcNow));
+        }
+
+        internal static PasswordVault RemovePasskey(PasswordVault vault, Guid credentialId, byte[] passkeyId, DateTimeOffset now)
+        {
+            var index = vault.Credentials.FindIndex(credential => credential.Id == credentialId);
+            if (index < 0 || vault.Credentials[index].Login?.Passkeys is not { } passkeys ||
+                !passkeys.Any(item => item.IsLive && item.HasId(passkeyId)))
+                return vault;
+
+            var copy = vault.Credentials[index].Clone();
+            copy.Login.Passkeys = passkeys.Select(item => item.IsLive && item.HasId(passkeyId) ? item.ToTombstone(now) : item).ToArray();
+            copy.LastModifiedTime = now.UtcDateTime;
+            var credentials = vault.Credentials.ToList();
+            credentials[index] = copy;
+            return vault with { Credentials = credentials };
         }
 
         /// <summary>Deletes the credential for good, bypassing the trash.</summary>
@@ -782,7 +874,8 @@ namespace Erapkey.Core.Services
                 }
             }
 
-            // Credentials: the latest modification wins, password histories are combined.
+            // Credentials: the latest modification wins; password histories and passkeys of both versions are combined,
+            // so a passkey created on one device survives an edit of the same entry on another.
             var credentials = local.Credentials.ToList();
             foreach (var credential in incoming.Credentials)
             {
@@ -796,12 +889,18 @@ namespace Erapkey.Core.Services
 
                 var current = credentials[index];
                 var winner = current.LastModifiedTime < credential.LastModifiedTime ? credential : current;
-                var history = MergePasswordHistory(winner, ReferenceEquals(winner, current) ? credential : current);
-                if (!ReferenceEquals(winner, current) || !ReferenceEquals(history, current.Login?.PasswordHistory))
+                var other = ReferenceEquals(winner, current) ? credential : current;
+                var history = MergePasswordHistory(winner, other);
+                var passkeys = MergePasskeys(winner.Login?.Passkeys, other.Login?.Passkeys);
+                if (!ReferenceEquals(winner, current) || !ReferenceEquals(history, current.Login?.PasswordHistory) ||
+                    !ReferenceEquals(passkeys, current.Login?.Passkeys))
                 {
                     var merged = winner.Clone();
                     if (merged.Login != null)
+                    {
                         merged.Login.PasswordHistory = history;
+                        merged.Login.Passkeys = passkeys;
+                    }
                     result.ChangedCredentials.Add(merged);
                     credentials[index] = merged;
                 }
@@ -947,6 +1046,63 @@ namespace Erapkey.Core.Services
             return history.SequenceEqual(login.PasswordHistory) ? login.PasswordHistory : history;
         }
 
+        /// <summary>
+        /// Passkeys of the winning version combined with the other one by credential ID: the later change of a passkey
+        /// wins, and a removal wins a tie. Returns <paramref name="winner"/> itself when the other version adds nothing.
+        /// </summary>
+        internal static IReadOnlyList<PasskeyData> MergePasskeys(IReadOnlyList<PasskeyData> winner, IReadOnlyList<PasskeyData> other)
+        {
+            if (winner == null || other is not { Count: > 0 })
+                return winner;
+
+            var merged = winner.ToList();
+            var changed = false;
+            foreach (var passkey in other)
+            {
+                var index = merged.FindIndex(item => item.HasId(passkey.CredentialId));
+                if (index < 0)
+                {
+                    merged.Add(passkey);
+                    changed = true;
+                }
+                else if (passkey.ModifiedAt > merged[index].ModifiedAt ||
+                    passkey.ModifiedAt == merged[index].ModifiedAt && passkey.Deleted && !merged[index].Deleted)
+                {
+                    merged[index] = passkey;
+                    changed = true;
+                }
+            }
+            return changed ? merged.ToArray() : winner;
+        }
+
+        /// <summary>
+        /// Passkeys of an entry reverted to a backup: the current ones stay, and live passkeys of the backup that are
+        /// missing or removed now come back, dated <paramref name="now"/> so that sync does not remove them again.
+        /// Returns <paramref name="current"/> itself when nothing comes back.
+        /// </summary>
+        private static IReadOnlyList<PasskeyData> RestorePasskeys(IReadOnlyList<PasskeyData> backup, IReadOnlyList<PasskeyData> current, DateTimeOffset now)
+        {
+            if (current == null || backup is not { Count: > 0 })
+                return current;
+
+            var restored = current.ToList();
+            var changed = false;
+            foreach (var passkey in backup.Where(item => item.IsLive))
+            {
+                var index = restored.FindIndex(item => item.HasId(passkey.CredentialId));
+                if (index >= 0 && restored[index].IsLive)
+                    continue;
+
+                var copy = passkey with { ModifiedAt = now };
+                if (index >= 0)
+                    restored[index] = copy;
+                else
+                    restored.Add(copy);
+                changed = true;
+            }
+            return changed ? restored.ToArray() : current;
+        }
+
         private Task UpdateVault(Func<PasswordVault, PasswordVault> update) => Task.Run(async () =>
         {
             using var locker = await _asyncKeyedLocker.LockAsync(_path).ConfigureAwait(false);
@@ -1083,7 +1239,9 @@ namespace Erapkey.Core.Services
                 if (inTrash)
                     trash[saved.Id] = new TrashState(null, now);
 
-                if (index >= 0 && HasSameContent(credentials[index], saved))
+                var currentPasskeys = index >= 0 ? credentials[index].Login?.Passkeys : null;
+                var passkeys = RestorePasskeys(saved.Login?.Passkeys, currentPasskeys, now);
+                if (index >= 0 && HasSameContent(credentials[index], saved) && ReferenceEquals(passkeys, currentPasskeys))
                 {
                     if (inTrash)
                         restored.Add(credentials[index]);
@@ -1095,7 +1253,10 @@ namespace Erapkey.Core.Services
                 if (index >= 0)
                 {
                     if (copy.Login != null && credentials[index].Login is { } currentLogin)
+                    {
                         copy.Login.PasswordHistory = CombineHistory(copy.Login, currentLogin, now);
+                        copy.Login.Passkeys = passkeys;
+                    }
                     credentials[index] = copy;
                     (inTrash ? restored : reverted).Add(copy);
                 }
@@ -1165,7 +1326,7 @@ namespace Erapkey.Core.Services
             };
         }
 
-        /// <summary>Same entry apart from modification time and password history.</summary>
+        /// <summary>Same entry apart from modification time, password history and passkeys.</summary>
         private static bool HasSameContent(Credential first, Credential second)
         {
             static string Content(Credential credential)
@@ -1173,7 +1334,10 @@ namespace Erapkey.Core.Services
                 var copy = credential.Clone();
                 copy.LastModifiedTime = default;
                 if (copy.Login != null)
+                {
                     copy.Login.PasswordHistory = [];
+                    copy.Login.Passkeys = [];
+                }
                 return JsonSerializer.Serialize(copy);
             }
 

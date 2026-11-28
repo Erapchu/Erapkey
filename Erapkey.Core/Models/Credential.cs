@@ -59,6 +59,8 @@ namespace Erapkey.Core.Models
             SshKey = Type == CredentialType.SshKey ? SshKey ?? new SshKeyData() : null;
             Card = Type == CredentialType.Card ? Card ?? new CardData() : null;
             Host = Type == CredentialType.Host ? Host ?? new HostData() : null;
+            if (Login != null)
+                Login.Passkeys ??= [];
         }
 
         internal Credential Clone()

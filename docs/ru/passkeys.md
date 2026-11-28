@@ -2,9 +2,9 @@
 
 # Passkeys (спецификация)
 
-Статус: **в работе**: модель хранилища, слияние и аутентификатор (шаг 1 [порядка реализации](#порядок-реализации)). Документ описывает, как Erapkey хранит passkeys (обнаруживаемые учётные данные WebAuthn) и как сайты до них добираются. Основной путь — Erapkey как **поставщик passkeys Windows 11**: браузер вызывает WebAuthn API Windows, пользователь выбирает Erapkey в системном окне passkeys, и Windows обращается к Erapkey. Расширение Erapkey для браузера — необязательный второй канал, для Windows 10 и браузеров, которые не используют API Windows.
+Статус: **в работе**. Хранилище и аутентификатор реализованы. Поставщик Windows готов к интеграционной проверке с отладочным identity-пакетом. Браузер вызывает WebAuthn API Windows, пользователь выбирает Erapkey в системном диалоге ключей доступа, и Windows обращается к Erapkey. Расширение браузера запланировано как второй канал для Windows 10 и браузеров с другой реализацией WebAuthn.
 
-Код: `Erapkey.Core/Models/PasskeyData.cs`, `Erapkey.Core/Services/Passkeys/` (аутентификатор, CBOR и COSE). Планируется: `Erapkey.Desktop/Services/Passkeys/` (поставщик Windows, подтверждение), а для необязательного канала — `Erapkey.Core/Services/Browser/` (новые запросы) и `extension/src/webauthn/`. Тесты: `Erapkey.Core.Tests/PasskeyAuthenticatorTests.cs`, `PasskeyMergeTests.cs`.
+Аутентификатор находится в `Erapkey.Core/Services/Passkeys/`, поставщик Windows — в `Erapkey.Desktop/Services/Passkeys/`. Тесты Core проверяют аутентификатор с помощью Fido2NetLib.
 
 ```
 сайт: navigator.credentials.create() / get()
@@ -238,14 +238,14 @@ Windows 11 позволяет сторонней программе быть п�
 ### Требования
 
 - Windows 11 24H2 (сборка 26100) или 25H2 (26200), ревизия 6725 или новее (обновление ноября 2025). В Windows 10 недоступно.
-- Windows SDK 10.0.26100.7175 или новее — ради заголовков ([microsoft/webauthn](https://github.com/microsoft/webauthn)), которые переносятся в C#. Функции с суффиксом `2` (`WebAuthNPluginAddAuthenticator2`, `WebAuthNPluginPerformUserVerification2`) требуют ревизии 8524 (KB5089573); Erapkey использует первые версии.
-- **Package identity — вероятно.** Ни одна страница Microsoft не говорит, что она обязательна, но официальный пример объявляет COM-сервер в манифесте пакета, а вызов `WebAuthNPluginAddAuthenticator` из неупакованного процесса, по сообщениям, завершается ошибкой `0x80073D54` (`APPMODEL_ERROR_NO_PACKAGE`). Первый шаг в Windows 11 — маленькая проверка, которая вызывает его без пакета: если сработает, identity-пакет ниже не нужен.
+- Для сборки и подписи identity-пакета нужны `MakeAppx.exe` и `SignTool.exe`. В **Visual Studio Installer → Изменить → Отдельные компоненты** выберите **Windows 11 SDK (10.0.26100.x)**. Скрипт ищет обе утилиты в каталоге `bin\<версия>\x64` установленного SDK. Путь к другому каталогу с обеими утилитами можно передать через `-SdkBin`. [Компоненты Visual Studio](https://learn.microsoft.com/en-us/visualstudio/install/workload-component-id-vs-community?view=vs-2026)
+- **Package identity.** В Windows 11 25H2, сборка 26200.8246, вызов `WebAuthNPluginAddAuthenticator` из процесса без package identity вернул `0x80073D54` (`APPMODEL_ERROR_NO_PACKAGE`). Чтобы повторить проверку из обычного PowerShell, выполните `dotnet run --project tools/PasskeyRegistrationProbe`.
 
 ### Identity-пакет
 
-Erapkey остаётся приложением Velopack. Package identity, если она нужна, даёт маленький **identity-пакет** (пакет с внешним расположением, он же sparse): манифест и логотипы, без двоичных файлов, регистрируется для текущего пользователя рядом с установленным приложением и указывает на его папку. `Erapkey.exe`, запущенный из этой папки, получает package identity. Это не переход на MSIX.
+Velopack устанавливает двоичные файлы Erapkey. **Sparse MSIX** содержит манифест, регистрацию COM и логотипы. Внешнее расположение пакета указывает на папку с `Erapkey.exe`. Windows регистрирует пакет для текущего пользователя.
 
-Windows регистрирует только подписанные пакеты, сертификату которых доверяет. Для своих компьютеров хватит **самоподписанного сертификата**: `scripts/Register-PasskeyProvider.ps1` один раз создаёт его (`New-SelfSignedCertificate -Type CodeSigningCert`), добавляет в доверенные в `Cert:\CurrentUser\TrustedPeople` (без прав администратора), упаковывает манифест через `MakeAppx pack /nv`, подписывает `SignTool` и регистрирует через `Add-AppxPackage -ExternalLocation`. Сам `Erapkey.exe` не подписывается. Покупной сертификат (или сервис подписи) нужен, только чтобы отдавать Erapkey другим людям; тогда пакет подписывает CI, а регистрируют хуки Velopack.
+Скрипт `scripts/Register-PasskeyProvider.ps1` создаёт или повторно использует самоподписанный сертификат, собирает и подписывает MSIX, затем вызывает `Add-AppxPackage -ExternalLocation`. По умолчанию открытый сертификат импортируется в `Cert:\CurrentUser\TrustedPeople`. На тестовой машине Windows вернула `0x800B0109`. Параметр `-TrustOnThisMachine` импортирует сертификат в `Cert:\LocalMachine\TrustedPeople` и требует запуска Windows PowerShell от имени администратора. Пакет регистрируется для текущего пользователя.
 
 `Erapkey.Desktop/Package/AppxManifest.xml` (упаковывается в `Erapkey.Identity.msix`):
 
@@ -255,19 +255,18 @@ Windows регистрирует только подписанные пакет�
 
 `Erapkey.exe` получает манифест приложения с `<msix publisher="…" packageName="…" applicationId="…"/>`, чтобы `Erapkey.exe`, запущенный из папки установки, работал с package identity.
 
-Внешнее расположение — папка `current\` Velopack, путь которой не меняется при обновлениях, поэтому пакет регистрируется один раз. Для отладочной сборки это `bin\Debug`, со своими именем пакета и CLSID. Снятие регистрации: `WebAuthNPluginRemoveAuthenticator`, затем `Remove-AppxPackage`. Когда пакет позже начнёт подписывать CI, те же шаги переедут в хуки установки и удаления Velopack (`PackageManager.AddPackageByUriAsync` с `ExternalLocationUri`).
+Для Debug скрипт по умолчанию использует `Erapkey.Desktop\bin\Debug\win-x64`. У этой сборки свои имя пакета и CLSID. Для Release укажите `-Configuration Release -ExternalLocation <папка>` и передайте путь к папке `current\` Velopack. Чтобы удалить пакет, снимите регистрацию поставщика в Erapkey, закройте приложение и запустите скрипт с `-Unregister`.
 
 ### Регистрация поставщика
 
 При запуске, когда включён **Поставщик passkeys Windows** и у процесса есть package identity:
 
-1. `WebAuthNPluginGetAuthenticatorState(clsid)`; если не зарегистрирован — `WebAuthNPluginAddAuthenticator2` с:
-   - именем `Erapkey`, CLSID, светлым и тёмным логотипами SVG (base64);
+1. Erapkey читает `WebAuthNPluginGetAuthenticatorState(clsid)` и при отсутствии поставщика вызывает `WebAuthNPluginAddAuthenticator` с такими параметрами:
+   - отображаемое имя Erapkey и CLSID;
    - `authenticatorGetInfo` в CBOR: версии `FIDO_2_0`, `FIDO_2_1`; AAGUID; опции `rk: true`, `up: true`, `uv: true`; алгоритм ES256;
    - без списка поддерживаемых rpId (все сайты).
 2. `WebAuthNPluginGetOperationSigningPublicKey` даёт ключ, которым Windows подписывает запросы. Он читается заново при каждом запуске и не хранится.
-3. Пока пользователь не включит Erapkey в **Параметры Windows → Учётные записи → Ключи доступа → Дополнительные параметры**, состояние — *выключен*. Настройки Erapkey показывают состояние и кнопку, открывающую эту страницу (URI `ms-settings:`, уточнить в Windows 11).
-4. `WebAuthNPluginRegisterStatusChangeCallback` обновляет состояние в настройках.
+3. Включите Erapkey в **Параметры Windows → Учётные записи → Ключи доступа → Дополнительные параметры**. Кнопка в Erapkey открывает `ms-settings:passkeys-advancedoptions`. Когда фокус возвращается в Erapkey, приложение обновляет состояние поставщика.
 
 Выключение настройки вызывает `WebAuthNPluginRemoveAuthenticator` и очищает кэш учётных данных.
 
@@ -279,9 +278,9 @@ COM-сервер — сам `Erapkey.exe`: хранилище остаётся �
 - Класс реализует `IPluginAuthenticator` (`pluginauthenticator.idl`, IID `d26bcf6f-b54c-43ff-9f06-d5bf148625f7`): `MakeCredential(request, out response)`, `GetAssertion(request, out response)`, `CancelOperation(cancelRequest)`, `GetLockStatus(out status)`. Запрос (`WEBAUTHN_PLUGIN_OPERATION_REQUEST`) содержит дескриптор окна, ID транзакции, подпись запроса и закодированный запрос CTAP2; ответ — закодированный ответ CTAP2. Interop через `[GeneratedComInterface]` и `ComWrappers`, как допускают Native AOT и trimming.
 - Вызовы приходят в поток MTA и передаются диспетчеру WPF для окон, владельцем которых становится дескриптор окна из запроса.
 - **Подпись каждого запроса проверяется** ключом подписи операций прежде всего остального; запрос, не прошедший проверку, отклоняется и пишется в журнал. COM-класс может активировать любой процесс пользователя, и только эта проверка не даёт им просить Erapkey о подписи.
-- Запрос — CBOR CTAP2. `WebAuthNDecodeMakeCredentialRequest` / `WebAuthNDecodeGetAssertionRequest` разбирают его; `PasskeyAuthenticator` выполняет работу; `WebAuthNEncodeMakeCredentialResponse` / `WebAuthNEncodeGetAssertionResponse` кодируют ответ. Windows сама сверяет origin с rpId и передаёт только `clientDataHash`.
+- Windows сверяет origin с rpId и передаёт запрос CTAP2 с `clientDataHash`. Erapkey разбирает запрос декодерами Windows, вызывает `PasskeyAuthenticator` и кодирует ответ в CTAP2 CBOR.
 - Состояние блокировки: *заблокирован*, пока заблокировано хранилище. Запрос при заблокированном хранилище показывает окно разблокировки (как запрос из браузера).
-- UV через `WebAuthNPluginPerformUserVerification` с именем пользователя в подсказке; согласие и выбор passkey — в `PasskeyConfirmWindow`, в сокращённом виде, если Windows уже показала свой список.
+- `PasskeyConfirmWindow` показывает сайт и учётную запись. Erapkey вызывает `WebAuthNPluginPerformUserVerification` для показа Windows Hello и проверяет возвращённую подпись перед установкой флага UV.
 
 ### Кэш учётных данных
 
@@ -319,11 +318,18 @@ Windows показывает passkeys поставщика в своём окн�
 - Каналу Windows нужна Windows 11 24H2 или новее. Он собирается на любой машине и запускается на машине с Windows 11 на [webauthn.io](https://webauthn.io) с отладочным экземпляром. Образец для регистрации и COM-сервера — [Passkey Manager sample](https://learn.microsoft.com/en-us/samples/microsoft/windows-classic-samples/passkeymanager/) от Microsoft. Отладочные сборки используют свои CLSID и имя пакета, чтобы не заменять установленного поставщика.
 - Канал браузера, когда до него дойдёт, проверяется с отладочным экземпляром (`Erapkey.Dev`, `com.erapkey.host.dev`).
 
+### Проверка в Chrome или Edge на Windows 11
+
+1. Соберите Debug и запустите `.\scripts\Register-PasskeyProvider.ps1` из Windows PowerShell в корне репозитория. Если утилиты распакованы отдельно, укажите `-SdkBin <папка с MakeAppx.exe и SignTool.exe>`.
+2. Запустите `Erapkey.Desktop\bin\Debug\win-x64\Erapkey.exe` и разблокируйте отладочное хранилище. В **Настройки → Безопасность** зарегистрируйте провайдера ключей доступа, откройте параметры Windows из этого раздела и включите **Erapkey (Dev)**.
+3. На [webauthn.io](https://webauthn.io) введите новое тестовое имя и нажмите **Register**. Выберите **Erapkey (Dev)** в диалоге Windows и подтвердите операцию через Windows Hello.
+4. Проверьте, что ключ появился в карточке логина, и нажмите **Authenticate** с тем же именем. Повторите вход после блокировки и после выхода из Erapkey, чтобы проверить разблокировку и запуск COM-сервера. Если включено **Показывать ключи доступа при заблокированном хранилище**, Windows может предложить учётные записи из кэша.
+
 ## Порядок реализации
 
 1. **Core**: `PasskeyData`, версия хранилища 7, слияние и восстановление passkeys из резервной копии, `PasskeyAuthenticator`, тесты с Fido2NetLib.
 2. **Проверка в Windows 11**: консольная программа, которая вызывает `WebAuthNPluginAddAuthenticator` без пакета и сообщает результат. Решает, нужен ли identity-пакет.
-3. **Identity-пакет** (если так решит шаг 2): манифест, `scripts/Register-PasskeyProvider.ps1` с самоподписанным сертификатом, `<msix>` в манифесте приложения `Erapkey.exe`.
+3. **Identity-пакет**: манифест, `scripts/Register-PasskeyProvider.ps1` с самоподписанным сертификатом, `<msix>` в манифесте приложения `Erapkey.exe`.
 4. **Поставщик Windows**: interop для `webauthnplugin.h` и `IPluginAuthenticator`, объект класса COM в `Erapkey.exe`, проверка подписи запросов, UV, операции хранилища для passkeys, кэш учётных данных, `PasskeyConfirmWindow`.
 5. **Интерфейс Desktop**: passkeys в просмотре и редакторе логина (просмотр, удаление, перенос), поиск, раздел настроек с состоянием поставщика.
 6. **Канал браузера** (необязательно): запросы и `features`, UV через Windows Hello, скрипты MAIN world и relay в расширении, передача браузеру, правила rpId; затем условный запрос со встроенным меню.
@@ -340,7 +346,6 @@ Windows показывает passkeys поставщика в своём окн�
 
 ## Открытые вопросы
 
-- Нужна ли `WebAuthNPluginAddAuthenticator` package identity, и если да, достаточно ли identity-пакета с внешним расположением? Ответят шаги 2 и 3.
-- Что именно Windows подписывает в `pbRequestSignature` и каким алгоритмом: прочитать в `pluginauthenticator.h` и проверить в Windows 11.
+- Проверить создание ключа, вход и отмену с зарегистрированным sparse MSIX. Консольная проба подтвердила требование package identity, а пример Microsoft описывает проверку SHA-256 для закодированных запросов создания и входа. Подпись GUID транзакции при отмене пока требует проверки на Windows.
 - Если Erapkey когда-нибудь будут получать другие люди: какой вариант подписи кода (сертификат или сервис подписи).
 - Для канала браузера: примут ли Chrome Web Store и Edge Add-ons более широкое разрешение для content scripts без долгой дополнительной проверки.

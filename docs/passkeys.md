@@ -1,8 +1,8 @@
 # Passkeys (specification)
 
-Status: **in progress**: the vault model, merge and the authenticator (step 1 of the [implementation order](#implementation-order)). This document describes how Erapkey stores passkeys (WebAuthn discoverable credentials) and how sites reach them. The main path is Erapkey as a **passkey provider of Windows 11**: the browser calls the Windows WebAuthn API, the user picks Erapkey in the Windows passkey dialog, and Windows calls Erapkey. The Erapkey browser extension is an optional second channel, for Windows 10 and browsers that do not use the Windows API.
+Status: **in progress**. The vault and authenticator are implemented. The Windows provider is ready for integration testing with a Debug identity package. The browser calls Windows WebAuthn, the user picks Erapkey in the Windows passkey dialog, and Windows calls Erapkey. The browser extension is a planned second channel for Windows 10 and browsers that use a different WebAuthn implementation.
 
-Code: `Erapkey.Core/Models/PasskeyData.cs`, `Erapkey.Core/Services/Passkeys/` (authenticator, CBOR and COSE). Planned: `Erapkey.Desktop/Services/Passkeys/` (Windows provider, confirmation), and for the optional channel `Erapkey.Core/Services/Browser/` (new requests) and `extension/src/webauthn/`. Tests: `Erapkey.Core.Tests/PasskeyAuthenticatorTests.cs`, `PasskeyMergeTests.cs`.
+The authenticator lives in `Erapkey.Core/Services/Passkeys/` and the Windows provider in `Erapkey.Desktop/Services/Passkeys/`. The Core tests use Fido2NetLib to verify the authenticator.
 
 ```
 site: navigator.credentials.create() / get()
@@ -236,14 +236,14 @@ Windows 11 lets a third-party program act as a passkey provider through the plug
 ### Requirements
 
 - Windows 11 24H2 (build 26100) or 25H2 (26200), revision 6725 or later (the November 2025 update). Not available on Windows 10.
-- Windows SDK 10.0.26100.7175 or later, for the headers ([microsoft/webauthn](https://github.com/microsoft/webauthn)) that are ported to C#. The functions with the suffix `2` (`WebAuthNPluginAddAuthenticator2`, `WebAuthNPluginPerformUserVerification2`) need revision 8524 (KB5089573); Erapkey uses the first versions.
-- **Package identity, probably.** No Microsoft page says it is required, but the official sample declares its COM server in a package manifest, and a call of `WebAuthNPluginAddAuthenticator` from an unpackaged process was reported to fail with `0x80073D54` (`APPMODEL_ERROR_NO_PACKAGE`). The first step on Windows 11 is a small probe that calls it without a package: if it works, the identity package below is not needed.
+- Windows SDK packaging tools `MakeAppx.exe` and `SignTool.exe`, or their directory supplied as `-SdkBin`. The C# interop targets the first versions of the [WebAuthn Plugin APIs](https://github.com/microsoft/webauthn).
+- **Package identity.** The console probe confirmed that `WebAuthNPluginAddAuthenticator` returned `0x80073D54` (`APPMODEL_ERROR_NO_PACKAGE`) on Windows 11 25H2 build 26200.8246. To reproduce from an unpackaged PowerShell, run `dotnet run --project tools/PasskeyRegistrationProbe`.
 
 ### Identity package
 
-Erapkey stays a Velopack application. Package identity, if needed, comes from a small **identity package** (a package with external location, also called sparse): a manifest and logos, no binaries, registered for the current user next to the installed application and pointing at its folder. `Erapkey.exe` started from that folder then runs with the package identity. This is not a move to MSIX.
+Erapkey's Velopack installation supplies the binaries. A **sparse MSIX** supplies the identity, COM registration and logos. Its external location points to the folder containing `Erapkey.exe`, and Windows registers the package for the current user.
 
-Windows registers only signed packages whose certificate it trusts. For the owner's own computers a **self-signed certificate** is enough: `scripts/Register-PasskeyProvider.ps1` creates it once (`New-SelfSignedCertificate -Type CodeSigningCert`), trusts it in `Cert:\CurrentUser\TrustedPeople` (no administrator rights), packs the manifest with `MakeAppx pack /nv`, signs it with `SignTool` and registers it with `Add-AppxPackage -ExternalLocation`. `Erapkey.exe` itself is not signed. A bought certificate (or a signing service) is needed only to give Erapkey to other people; then CI signs the package and the Velopack hooks register it.
+`scripts/Register-PasskeyProvider.ps1` creates or reuses a self-signed code-signing certificate, packs and signs the MSIX, then calls `Add-AppxPackage -ExternalLocation`. It imports the public certificate into `Cert:\CurrentUser\TrustedPeople` by default. Windows returned `0x800B0109` with that store on the probe machine. The optional `-TrustOnThisMachine` switch imports the public certificate into `Cert:\LocalMachine\TrustedPeople` and requires administrator rights. The MSIX is still registered for the current Windows user.
 
 `Erapkey.Desktop/Package/AppxManifest.xml` (packed into `Erapkey.Identity.msix`):
 
@@ -253,19 +253,18 @@ Windows registers only signed packages whose certificate it trusts. For the owne
 
 `Erapkey.exe` gets an application manifest with `<msix publisher="…" packageName="…" applicationId="…"/>`, so a started `Erapkey.exe` from the install folder runs with the package identity.
 
-The external location is the Velopack `current\` folder, which keeps its path across updates, so the package is registered once. For a Debug build it is `bin\Debug`, with its own package name and CLSID. Unregistering: `WebAuthNPluginRemoveAuthenticator`, then `Remove-AppxPackage`. When the package is signed in CI later, the same steps move into the Velopack install and uninstall hooks (`PackageManager.AddPackageByUriAsync` with `ExternalLocationUri`).
+The script defaults to `Erapkey.Desktop\bin\Debug\win-x64`. Debug uses its own package name and CLSID. Pass `-Configuration Release -ExternalLocation <folder>` to point the Release package at the Velopack `current\` folder. To uninstall the identity, unregister the provider in Erapkey, exit the app, and run the script with `-Unregister`.
 
 ### Provider registration
 
 On start, when **Windows passkey provider** is on and the process has package identity:
 
-1. `WebAuthNPluginGetAuthenticatorState(clsid)`; if not registered, `WebAuthNPluginAddAuthenticator2` with:
-   - name `Erapkey`, the CLSID, light and dark SVG logos (base64);
+1. Erapkey reads `WebAuthNPluginGetAuthenticatorState(clsid)` and calls `WebAuthNPluginAddAuthenticator` when the provider is absent. Registration uses:
+   - the Erapkey display name and CLSID;
    - `authenticatorGetInfo` as CBOR: versions `FIDO_2_0`, `FIDO_2_1`; the AAGUID; options `rk: true`, `up: true`, `uv: true`; algorithms ES256;
    - no supported rpId list (all sites).
 2. `WebAuthNPluginGetOperationSigningPublicKey` gives the key Windows signs requests with. It is read again on every start, not stored.
-3. Until the user turns Erapkey on in **Windows Settings → Accounts → Passkeys → Advanced options**, the state is *disabled*. Erapkey's settings show the state and a button that opens that page (`ms-settings:` URI, to confirm on Windows 11).
-4. `WebAuthNPluginRegisterStatusChangeCallback` updates the state shown in settings.
+3. Enable Erapkey in **Windows Settings → Accounts → Passkeys → Advanced options**. The Erapkey settings button opens `ms-settings:passkeys-advancedoptions`, and the app refreshes the displayed state when it regains focus.
 
 Turning the setting off calls `WebAuthNPluginRemoveAuthenticator` and clears the credential cache.
 
@@ -277,9 +276,9 @@ Turning the setting off calls `WebAuthNPluginRemoveAuthenticator` and clears the
 - The class implements `IPluginAuthenticator` (`pluginauthenticator.idl`, IID `d26bcf6f-b54c-43ff-9f06-d5bf148625f7`): `MakeCredential(request, out response)`, `GetAssertion(request, out response)`, `CancelOperation(cancelRequest)`, `GetLockStatus(out status)`. A request (`WEBAUTHN_PLUGIN_OPERATION_REQUEST`) holds the window handle, a transaction ID, the request signature and the encoded CTAP2 request; a response holds the encoded CTAP2 response. The interop uses `[GeneratedComInterface]` and `ComWrappers`, as Native AOT and trimming allow.
 - Calls come on an MTA thread and are dispatched to the WPF dispatcher for windows, which are owned by the window handle in the request.
 - **Every request's signature is checked** with the operation signing key before anything else; a request that fails is rejected and logged. Any process of the user can activate a COM class, so this check is what keeps them from asking Erapkey to sign.
-- The request is CTAP2 CBOR. `WebAuthNDecodeMakeCredentialRequest` / `WebAuthNDecodeGetAssertionRequest` decode it; `PasskeyAuthenticator` does the work; `WebAuthNEncodeMakeCredentialResponse` / `WebAuthNEncodeGetAssertionResponse` encode the answer. Windows checks the origin against the rpId and gives only `clientDataHash`.
+- Windows checks the origin against the rpId and sends a CTAP2 request with `clientDataHash`. Erapkey decodes it with the Windows CTAP2 decoders, uses `PasskeyAuthenticator` and encodes the response as CTAP2 CBOR.
 - Lock status: *locked* while the vault is locked. A request on a locked vault shows the unlock window (the same as a browser request).
-- UV through `WebAuthNPluginPerformUserVerification` with the user name as the hint; consent and passkey choice in `PasskeyConfirmWindow`, in a shorter form when Windows already showed its own list.
+- `PasskeyConfirmWindow` shows the site and account. Erapkey uses `WebAuthNPluginPerformUserVerification` to show Windows Hello and validates the returned signature before setting the UV flag.
 
 ### Credential cache
 
@@ -317,6 +316,13 @@ With the Windows provider enabled, the browser already shows Erapkey through Win
 - The Windows channel needs Windows 11 24H2 or later. It is built on any machine and run on the Windows 11 one with [webauthn.io](https://webauthn.io) and the Debug instance. Microsoft's [Passkey Manager sample](https://learn.microsoft.com/en-us/samples/microsoft/windows-classic-samples/passkeymanager/) is the reference for registration and the COM server. Debug builds use their own CLSID and package name, so they do not replace the installed provider.
 - The browser channel, when it comes, is tested with the Debug instance (`Erapkey.Dev`, `com.erapkey.host.dev`).
 
+To test in Chrome or Edge on Windows 11:
+
+1. Build Debug and run `.\scripts\Register-PasskeyProvider.ps1` from Windows PowerShell. Start `Erapkey.Desktop\bin\Debug\win-x64\Erapkey.exe` in a normal desktop session.
+2. Unlock the Debug vault. In **Erapkey → Settings → Security**, register the Windows passkey provider, then open Windows passkey settings and enable **Erapkey (Dev)**.
+3. Open [webauthn.io](https://webauthn.io), enter a fresh test username and click **Register**. Choose **Erapkey (Dev)** in the Windows passkey dialog and confirm with Windows Hello.
+4. Check that the login displays the new passkey. Click **Authenticate** with the same username. Repeat after locking or exiting Erapkey to exercise vault unlock and COM activation. With **Show passkeys while the vault is locked** enabled, Windows can offer cached accounts while the vault is closed.
+
 ## Implementation order
 
 1. **Core**: `PasskeyData`, vault version 7, merge and backup restore of passkeys, `PasskeyAuthenticator`, tests with Fido2NetLib.
@@ -338,7 +344,6 @@ With the Windows provider enabled, the browser already shows Erapkey through Win
 
 ## Open questions
 
-- Does `WebAuthNPluginAddAuthenticator` need package identity, and if so, is an identity package with external location enough? Answered by steps 2 and 3.
-- What exactly Windows signs in `pbRequestSignature` and with which algorithm: to be read from `pluginauthenticator.h` and checked on Windows 11.
+- Complete create, sign-in and cancellation on Windows with the registered sparse package. The probe established the identity requirement, and the Microsoft sample defines verification over the encoded make/get request with SHA-256. Live cancellation still needs to confirm the signature over the transaction GUID.
 - If Erapkey is ever given to other people: which code signing option (a certificate or a signing service).
 - For the browser channel: whether the Chrome Web Store and Edge Add-ons accept the wider content script permission without extra review delays.

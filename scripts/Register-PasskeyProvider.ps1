@@ -1,0 +1,121 @@
+# Run in Windows PowerShell 5.1 as the user running Erapkey.
+[CmdletBinding(SupportsShouldProcess)]
+param(
+    [string] $ExternalLocation,
+    [ValidateSet('Debug', 'Release')] [string] $Configuration = 'Debug',
+    [string] $SdkBin,
+    [switch] $Unregister,
+    [switch] $TrustOnThisMachine
+)
+
+$ErrorActionPreference = 'Stop'
+$desktop = Join-Path (Split-Path -Parent $PSScriptRoot) 'Erapkey.Desktop'
+$isDebug = $Configuration -eq 'Debug'
+$exeManifest = if ($isDebug) { 'Erapkey.Dev.manifest' } else { 'Erapkey.manifest' }
+[xml] $identityManifest = Get-Content -Raw -LiteralPath (Join-Path $desktop "Package\$exeManifest")
+$identity = $identityManifest.SelectSingleNode("//*[local-name()='msix']")
+$packageName = $identity.GetAttribute('packageName')
+$publisher = $identity.GetAttribute('publisher')
+
+if ($Unregister) {
+    $installed = Get-AppxPackage -Name $packageName
+    if ($installed -and $PSCmdlet.ShouldProcess($packageName, 'Remove passkey identity package')) {
+        $installed | Remove-AppxPackage
+    }
+    return
+}
+
+if (-not $ExternalLocation) {
+    $ExternalLocation = Join-Path $desktop "bin\$Configuration\win-x64"
+}
+$ExternalLocation = (Resolve-Path -LiteralPath $ExternalLocation).Path
+if (-not (Test-Path -LiteralPath (Join-Path $ExternalLocation 'Erapkey.exe') -PathType Leaf)) {
+    throw "Erapkey.exe is missing from $ExternalLocation. Build Erapkey first."
+}
+
+if (-not $SdkBin) {
+    $kits = (Get-ItemProperty 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows Kits\Installed Roots' -ErrorAction SilentlyContinue).KitsRoot10
+    if (-not $kits) { $kits = Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Windows Kits\10' }
+    $SdkBin = Get-ChildItem -LiteralPath (Join-Path $kits 'bin') -Directory -ErrorAction SilentlyContinue |
+        Sort-Object { try { [version] $_.Name } catch { [version] '0.0' } } -Descending |
+        ForEach-Object { Join-Path $_.FullName 'x64' } |
+        Where-Object { (Test-Path (Join-Path $_ 'makeappx.exe')) -and (Test-Path (Join-Path $_ 'signtool.exe')) } |
+        Select-Object -First 1
+}
+if (-not $SdkBin) { throw 'Install Windows SDK packaging tools or supply -SdkBin.' }
+$makeAppx = (Resolve-Path -LiteralPath (Join-Path $SdkBin 'makeappx.exe')).Path
+$signTool = (Resolve-Path -LiteralPath (Join-Path $SdkBin 'signtool.exe')).Path
+$trustStore = if ($TrustOnThisMachine) { 'Cert:\LocalMachine\TrustedPeople' } else { 'Cert:\CurrentUser\TrustedPeople' }
+if (-not $PSCmdlet.ShouldProcess($ExternalLocation, "Sign and register $packageName with trust in $trustStore")) { return }
+if ($TrustOnThisMachine) {
+    $principal = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
+    if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+        throw '-TrustOnThisMachine requires Windows PowerShell started as Administrator.'
+    }
+}
+
+$tempRoot = (Resolve-Path -LiteralPath ([IO.Path]::GetTempPath())).Path
+$temp = Join-Path $tempRoot ("erapkey-identity-" + [guid]::NewGuid())
+$package = Join-Path $temp 'Package'
+$assets = Join-Path $package 'Assets'
+New-Item -ItemType Directory -Path $assets | Out-Null
+try {
+    [xml] $manifest = Get-Content -Raw -LiteralPath (Join-Path $desktop 'Package\AppxManifest.xml')
+    $manifest.Package.Identity.Name = $packageName
+    $manifest.Package.Identity.Publisher = $publisher
+    if ($isDebug) {
+        $manifest.Package.Properties.DisplayName = 'Erapkey (Dev)'
+        $manifest.SelectSingleNode("//*[local-name()='VisualElements']").SetAttribute('DisplayName', 'Erapkey (Dev)')
+        $manifest.SelectSingleNode("//*[local-name()='Class']").SetAttribute('Id', 'bd413a83-0fea-4367-8cf7-196ce1b53efb')
+    }
+    $manifest.Save((Join-Path $package 'AppxManifest.xml'))
+
+    Add-Type -AssemblyName System.Drawing
+    $icon = [Drawing.Icon]::new((Join-Path $desktop 'Resources\pass-man.ico'), 256, 256)
+    try {
+        $source = $icon.ToBitmap()
+        try {
+            foreach ($asset in @{ StoreLogo=50; Square44x44Logo=44; Square150x150Logo=150 }.GetEnumerator()) {
+                $image = [Drawing.Bitmap]::new($source, $asset.Value, $asset.Value)
+                try { $image.Save((Join-Path $assets ($asset.Key + '.png')), [Drawing.Imaging.ImageFormat]::Png) }
+                finally { $image.Dispose() }
+            }
+        }
+        finally { $source.Dispose() }
+    }
+    finally { $icon.Dispose() }
+
+    $msix = Join-Path $temp "$packageName.msix"
+    & $makeAppx pack /nv /d $package /p $msix
+    if ($LASTEXITCODE -ne 0) { throw "MakeAppx failed ($LASTEXITCODE)." }
+
+    $cert = Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert | Where-Object {
+        $_.Subject -eq $publisher -and $_.Issuer -eq $publisher -and $_.HasPrivateKey -and
+        $_.NotBefore -le (Get-Date) -and $_.NotAfter -gt (Get-Date).AddDays(1)
+    } | Sort-Object NotAfter -Descending | Select-Object -First 1
+    if (-not $cert) {
+        $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject $publisher -CertStoreLocation Cert:\CurrentUser\My -KeyExportPolicy NonExportable
+    }
+    & $signTool sign /fd SHA256 /sha1 $cert.Thumbprint $msix
+    if ($LASTEXITCODE -ne 0) { throw "SignTool failed ($LASTEXITCODE)." }
+
+    $trustPath = Join-Path $trustStore $cert.Thumbprint
+    $imported = -not (Test-Path -LiteralPath $trustPath)
+    if ($imported) {
+        $cer = Join-Path $temp 'signing.cer'
+        Export-Certificate -Cert $cert -FilePath $cer | Out-Null
+        Import-Certificate -FilePath $cer -CertStoreLocation $trustStore | Out-Null
+    }
+    try { Add-AppxPackage -Path $msix -ExternalLocation $ExternalLocation }
+    catch {
+        if ($imported) { Remove-Item -LiteralPath $trustPath -ErrorAction Continue }
+        throw
+    }
+    Get-AppxPackage -Name $packageName | Select-Object Name, PackageFullName
+}
+finally {
+    $actualTemp = (Resolve-Path -LiteralPath $temp).Path
+    if ($actualTemp -eq $temp -and (Split-Path -Parent $actualTemp) -eq $tempRoot) {
+        Remove-Item -LiteralPath $actualTemp -Recurse -Force
+    }
+}

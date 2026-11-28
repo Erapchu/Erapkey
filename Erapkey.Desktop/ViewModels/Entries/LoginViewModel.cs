@@ -3,6 +3,7 @@ using Erapkey.Core.Models;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Linq;
 
 namespace Erapkey.Desktop.ViewModels.Entries
 {
@@ -16,6 +17,10 @@ namespace Erapkey.Desktop.ViewModels.Entries
 
         public TotpConfiguration Totp => Model.Totp;
         public IReadOnlyList<PasswordHistoryEntry> PasswordHistory => Model.PasswordHistory;
+        public IReadOnlyList<PasskeyDetails> Passkeys => (Model.Passkeys ?? []).Where(passkey => passkey.IsLive)
+            .Select(passkey => new PasskeyDetails(passkey.RpId, passkey.UserName ?? passkey.UserDisplayName, passkey.CreationTime.LocalDateTime))
+            .ToArray();
+        public sealed record PasskeyDetails(string Site, string Account, DateTime CreatedAt);
 
         public LoginViewModel(LoginData model)
         {

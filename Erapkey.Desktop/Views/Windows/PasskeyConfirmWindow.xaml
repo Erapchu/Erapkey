@@ -1,0 +1,20 @@
+<Window x:Class="Erapkey.Desktop.Views.Windows.PasskeyConfirmWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:Erapkey.Core.Localization;assembly=Erapkey.Core"
+        Title="Erapkey" Width="420" SizeToContent="Height" ResizeMode="NoResize"
+        ShowInTaskbar="False" WindowStartupLocation="CenterScreen">
+    <StackPanel Margin="24">
+        <TextBlock x:Name="Heading" FontSize="18" FontWeight="SemiBold" />
+        <TextBlock x:Name="Site" Margin="0,8,0,0" TextWrapping="Wrap" />
+        <TextBlock x:Name="Account" Margin="0,4,0,0" TextWrapping="Wrap" />
+        <ComboBox x:Name="Choices" Margin="0,10,0,0" HorizontalAlignment="Stretch"
+                  AutomationProperties.Name="{Binding [PasskeyAccount], Source={x:Static loc:LocalizationManager.Instance}}" />
+        <StackPanel Margin="0,20,0,0" HorizontalAlignment="Right" Orientation="Horizontal">
+            <Button x:Name="ContinueButton" Click="Confirm" IsDefault="True"
+                    Content="{Binding [PasskeyContinueWithHello], Source={x:Static loc:LocalizationManager.Instance}}" />
+            <Button Margin="8,0,0,0" IsCancel="True"
+                    Content="{Binding [Cancel], Source={x:Static loc:LocalizationManager.Instance}}" />
+        </StackPanel>
+    </StackPanel>
+</Window>

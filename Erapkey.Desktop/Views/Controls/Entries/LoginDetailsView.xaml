@@ -105,6 +105,30 @@
                 </Hyperlink>
             </TextBlock>
         </StackPanel>
+        <StackPanel Margin="0,12,0,0">
+            <StackPanel.Style>
+                <Style TargetType="StackPanel">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Passkeys.Count, FallbackValue=0}" Value="0">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </StackPanel.Style>
+            <TextBlock FontWeight="SemiBold" Text="{Binding [Passkeys], Source={x:Static loc:LocalizationManager.Instance}}" />
+            <ItemsControl ItemsSource="{Binding Passkeys}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Margin="0,4,0,0">
+                            <TextBlock Text="{Binding Site}" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding Account}" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            <TextBlock FontSize="12" Text="{Binding CreatedAt, StringFormat={}{0:g}}"
+                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
         <Expander x:Name="PasswordHistory" Margin="0,12,0,0"
                   AutomationProperties.Name="{Binding Text, ElementName=PasswordHistoryTitle}"
                   IsVisibleChanged="PasswordHistory_IsVisibleChanged">

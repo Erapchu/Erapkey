@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using Erapkey.Core.Helpers;
 using Erapkey.Core.Models;
 using System;
+using Erapkey.Core.Services.Passkeys;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -59,6 +60,14 @@ namespace Erapkey.Core.Services
         /// <summary>The file on disk is still in format 1: converting it on unlock failed. The next write converts it.</summary>
         private volatile bool _fileNeedsRewrite;
         private volatile PasswordVault _vault = new();
+        internal event Action VaultChanged;
+
+        private void SetVault(PasswordVault vault)
+        {
+            _vault = vault;
+            VaultChanged?.Invoke();
+        }
+
         private volatile bool _locked;
         internal bool IsLocked => _locked;
 
@@ -211,7 +220,7 @@ namespace Erapkey.Core.Services
         internal async Task ClearAsync()
         {
             using var locker = await _asyncKeyedLocker.LockAsync(_path).ConfigureAwait(false);
-            _vault = new();
+            SetVault(new());
             ReplaceKey(null);
         }
 
@@ -454,7 +463,7 @@ namespace Erapkey.Core.Services
                 }
             }
 
-            _vault = vault;
+            SetVault(vault);
             ReplaceKey(key);
         }
 
@@ -540,11 +549,18 @@ namespace Erapkey.Core.Services
         /// Saves a passkey a site has just created and returns the login that holds it. See
         /// <see cref="SavePasskey(PasswordVault, PasskeyData, Guid?, DateTimeOffset, out Credential)"/>.
         /// </summary>
-        internal async Task<Credential> SavePasskey(PasskeyData passkey, Guid? credentialId)
+        internal async Task<Credential> SavePasskey(PasskeyData passkey, Guid? credentialId,
+            IReadOnlyCollection<byte[]> excludedIds = null)
         {
             ArgumentNullException.ThrowIfNull(passkey);
             Credential saved = null;
-            await UpdateVault(vault => SavePasskey(vault, passkey, credentialId, DateTimeOffset.UtcNow, out saved)).ConfigureAwait(false);
+            await UpdateVault(vault =>
+            {
+                if (excludedIds is { Count: > 0 } && PasskeyLookup.Find(
+                    vault.Credentials.Where(entry => !IsTrashed(vault, entry.Id)), passkey.RpId, excludedIds).Count > 0)
+                    throw new PasskeyExcludedException();
+                return SavePasskey(vault, passkey, credentialId, DateTimeOffset.UtcNow, out saved);
+            }).ConfigureAwait(false);
             return saved;
         }
 
@@ -582,7 +598,7 @@ namespace Erapkey.Core.Services
             if ((credentialId ?? replacedIn) is { } targetId)
             {
                 var index = credentials.FindIndex(credential => credential.Id == targetId);
-                if (index < 0 || credentials[index].Type != CredentialType.Login)
+                if (index < 0 || credentials[index].Type != CredentialType.Login || IsTrashed(vault, targetId))
                     throw new InvalidOperationException("The login for the passkey is no longer available.");
 
                 saved = credentials[index].Clone();
@@ -828,7 +844,7 @@ namespace Erapkey.Core.Services
                     // The cloud slot opened with cloudPassword, or the new key was checked with it: the file opens with it.
                     WriteVault(merged, adoptedKey);
                     result.MasterPasswordAdopted = otherPassword;
-                    _vault = merged;
+                    SetVault(merged);
                     ReplaceKey(adoptedKey);
                     if (otherPassword)
                         ForgetFirstSyncPassword(); // it is the old password now
@@ -839,7 +855,7 @@ namespace Erapkey.Core.Services
                 else if (!ReferenceEquals(merged, _vault) || _fileNeedsRewrite)
                 {
                     WriteVault(merged, localKey);
-                    _vault = merged;
+                    SetVault(merged);
                 }
 
                 // Upload sends the local file, so the cloud copy gets this device's key (and password) whenever they differ.
@@ -1115,7 +1131,7 @@ namespace Erapkey.Core.Services
 
             CreateDailyBackupIfDue();
             WriteVault(updated, CurrentKey());
-            _vault = updated;
+            SetVault(updated);
         });
 
         /// <summary>
@@ -1208,7 +1224,7 @@ namespace Erapkey.Core.Services
 
                 _backups.Create(VaultBackupReason.Restore, now);
                 WriteVault(updated, CurrentKey());
-                _vault = updated;
+                SetVault(updated);
             }).ConfigureAwait(false);
             return result;
         }
@@ -1462,7 +1478,7 @@ namespace Erapkey.Core.Services
                         throw;
                     }
 
-                    _vault = updated;
+                    SetVault(updated);
                     ReplaceKey(newKey);
                     ForgetFirstSyncPassword(); // it is the old password now
                     NotifyPasswordEntered(newKey);

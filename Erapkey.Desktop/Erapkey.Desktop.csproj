@@ -7,6 +7,9 @@
     <TargetFramework>net11.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <ApplicationIcon>Resources\pass-man.ico</ApplicationIcon>
+    <ApplicationManifest>Package\Erapkey.manifest</ApplicationManifest>
+    <ApplicationManifest Condition="'$(Configuration)' == 'Debug'">Package\Erapkey.Dev.manifest</ApplicationManifest>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 	<ResolveComReferenceSilent>True</ResolveComReferenceSilent>
     <PublishReadyToRun>True</PublishReadyToRun>
     <PublishSingleFile>True</PublishSingleFile>

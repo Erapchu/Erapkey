@@ -45,8 +45,21 @@ if (-not $SdkBin) {
 if (-not $SdkBin) { throw 'Install Windows SDK packaging tools or supply -SdkBin.' }
 $makeAppx = (Resolve-Path -LiteralPath (Join-Path $SdkBin 'makeappx.exe')).Path
 $signTool = (Resolve-Path -LiteralPath (Join-Path $SdkBin 'signtool.exe')).Path
-$trustStore = if ($TrustOnThisMachine) { 'Cert:\LocalMachine\TrustedPeople' } else { 'Cert:\CurrentUser\TrustedPeople' }
-if (-not $PSCmdlet.ShouldProcess($ExternalLocation, "Sign and register $packageName with trust in $trustStore")) { return }
+$trustStore = 'Cert:\LocalMachine\TrustedPeople'
+$certificates = @(Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert | Where-Object {
+    $_.Subject -eq $publisher -and $_.Issuer -eq $publisher -and $_.HasPrivateKey -and
+    $_.NotBefore -le (Get-Date) -and $_.NotAfter -gt (Get-Date).AddDays(1)
+} | Sort-Object NotAfter -Descending)
+$cert = $certificates | Where-Object {
+    Test-Path -LiteralPath (Join-Path $trustStore $_.Thumbprint)
+} | Select-Object -First 1
+if (-not $cert -and -not $TrustOnThisMachine) {
+    throw "The signing certificate for $publisher is not trusted in $trustStore. Run this script with -TrustOnThisMachine in Windows PowerShell started as Administrator, using the same Windows account."
+}
+
+$action = "Sign and register $packageName for the current user"
+if (-not $cert) { $action += " and trust the signing certificate in $trustStore" }
+if (-not $PSCmdlet.ShouldProcess($ExternalLocation, $action)) { return }
 if ($TrustOnThisMachine) {
     $principal = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
     if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
@@ -89,10 +102,7 @@ try {
     & $makeAppx pack /nv /d $package /p $msix
     if ($LASTEXITCODE -ne 0) { throw "MakeAppx failed ($LASTEXITCODE)." }
 
-    $cert = Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert | Where-Object {
-        $_.Subject -eq $publisher -and $_.Issuer -eq $publisher -and $_.HasPrivateKey -and
-        $_.NotBefore -le (Get-Date) -and $_.NotAfter -gt (Get-Date).AddDays(1)
-    } | Sort-Object NotAfter -Descending | Select-Object -First 1
+    if (-not $cert) { $cert = $certificates | Select-Object -First 1 }
     if (-not $cert) {
         $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject $publisher -CertStoreLocation Cert:\CurrentUser\My -KeyExportPolicy NonExportable
     }
@@ -101,6 +111,9 @@ try {
 
     $trustPath = Join-Path $trustStore $cert.Thumbprint
     $imported = -not (Test-Path -LiteralPath $trustPath)
+    if ($imported -and -not $TrustOnThisMachine) {
+        throw "The signing certificate for $publisher is no longer trusted in $trustStore. Run with -TrustOnThisMachine from an elevated Windows PowerShell."
+    }
     if ($imported) {
         $cer = Join-Path $temp 'signing.cer'
         Export-Certificate -Cert $cert -FilePath $cer | Out-Null

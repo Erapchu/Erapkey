@@ -243,7 +243,7 @@ Windows 11 lets a third-party program act as a passkey provider through the plug
 
 Erapkey's Velopack installation supplies the binaries. A **sparse MSIX** supplies the identity, COM registration and logos. Its external location points to the folder containing `Erapkey.exe`, and Windows registers the package for the current user.
 
-`scripts/Register-PasskeyProvider.ps1` creates or reuses a self-signed code-signing certificate, packs and signs the MSIX, then calls `Add-AppxPackage -ExternalLocation`. It imports the public certificate into `Cert:\CurrentUser\TrustedPeople` by default. Windows returned `0x800B0109` with that store on the probe machine. The optional `-TrustOnThisMachine` switch imports the public certificate into `Cert:\LocalMachine\TrustedPeople` and requires administrator rights. The MSIX is still registered for the current Windows user.
+`scripts/Register-PasskeyProvider.ps1` packs and signs the MSIX, then calls `Add-AppxPackage -ExternalLocation`. The signing certificate must be trusted in `Cert:\LocalMachine\TrustedPeople`. On the first run, use `-TrustOnThisMachine` from an elevated Windows PowerShell under the same account that runs Erapkey. The switch lets the script create or reuse a self-signed certificate and import its public part. Later runs can reuse the trusted certificate without the switch. The MSIX is registered for the current Windows user.
 
 `Erapkey.Desktop/Package/AppxManifest.xml` (packed into `Erapkey.Identity.msix`):
 
@@ -318,7 +318,7 @@ With the Windows provider enabled, the browser already shows Erapkey through Win
 
 To test in Chrome or Edge on Windows 11:
 
-1. Build Debug and run `.\scripts\Register-PasskeyProvider.ps1` from Windows PowerShell. Start `Erapkey.Desktop\bin\Debug\win-x64\Erapkey.exe` in a normal desktop session.
+1. Build Debug and run `.\scripts\Register-PasskeyProvider.ps1 -TrustOnThisMachine` from an elevated Windows PowerShell. Start `Erapkey.Desktop\bin\Debug\win-x64\Erapkey.exe` in a normal desktop session.
 2. Unlock the Debug vault. In **Erapkey → Settings → Security**, register the Windows passkey provider, then open Windows passkey settings and enable **Erapkey (Dev)**.
 3. Open [webauthn.io](https://webauthn.io), enter a fresh test username and click **Register**. Choose **Erapkey (Dev)** in the Windows passkey dialog and confirm with Windows Hello.
 4. Check that the login displays the new passkey. Click **Authenticate** with the same username. Repeat after locking or exiting Erapkey to exercise vault unlock and COM activation. With **Show passkeys while the vault is locked** enabled, Windows can offer cached accounts while the vault is closed.

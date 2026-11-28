@@ -245,7 +245,7 @@ Windows 11 позволяет сторонней программе быть п�
 
 Velopack устанавливает двоичные файлы Erapkey. **Sparse MSIX** содержит манифест, регистрацию COM и логотипы. Внешнее расположение пакета указывает на папку с `Erapkey.exe`. Windows регистрирует пакет для текущего пользователя.
 
-Скрипт `scripts/Register-PasskeyProvider.ps1` создаёт или повторно использует самоподписанный сертификат, собирает и подписывает MSIX, затем вызывает `Add-AppxPackage -ExternalLocation`. По умолчанию открытый сертификат импортируется в `Cert:\CurrentUser\TrustedPeople`. На тестовой машине Windows вернула `0x800B0109`. Параметр `-TrustOnThisMachine` импортирует сертификат в `Cert:\LocalMachine\TrustedPeople` и требует запуска Windows PowerShell от имени администратора. Пакет регистрируется для текущего пользователя.
+Скрипт `scripts/Register-PasskeyProvider.ps1` собирает и подписывает MSIX, затем вызывает `Add-AppxPackage -ExternalLocation`. Сертификат подписи должен быть доверенным в `Cert:\LocalMachine\TrustedPeople`. Для первого запуска используйте `-TrustOnThisMachine` в Windows PowerShell от имени администратора под той же учётной записью, из которой запускаете Erapkey. Скрипт создаст или повторно использует самоподписанный сертификат и импортирует его открытую часть. При следующих запусках можно использовать уже доверенный сертификат без этого параметра. MSIX регистрируется для текущего пользователя.
 
 `Erapkey.Desktop/Package/AppxManifest.xml` (упаковывается в `Erapkey.Identity.msix`):
 
@@ -320,7 +320,7 @@ Windows показывает passkeys поставщика в своём окн�
 
 ### Проверка в Chrome или Edge на Windows 11
 
-1. Соберите Debug и запустите `.\scripts\Register-PasskeyProvider.ps1` из Windows PowerShell в корне репозитория. Если утилиты распакованы отдельно, укажите `-SdkBin <папка с MakeAppx.exe и SignTool.exe>`.
+1. Соберите Debug и запустите `.\scripts\Register-PasskeyProvider.ps1 -TrustOnThisMachine` из Windows PowerShell от имени администратора в корне репозитория. Если утилиты распакованы отдельно, укажите `-SdkBin <папка с MakeAppx.exe и SignTool.exe>`.
 2. Запустите `Erapkey.Desktop\bin\Debug\win-x64\Erapkey.exe` и разблокируйте отладочное хранилище. В **Настройки → Безопасность** зарегистрируйте провайдера ключей доступа, откройте параметры Windows из этого раздела и включите **Erapkey (Dev)**.
 3. На [webauthn.io](https://webauthn.io) введите новое тестовое имя и нажмите **Register**. Выберите **Erapkey (Dev)** в диалоге Windows и подтвердите операцию через Windows Hello.
 4. Проверьте, что ключ появился в карточке логина, и нажмите **Authenticate** с тем же именем. Повторите вход после блокировки и после выхода из Erapkey, чтобы проверить разблокировку и запуск COM-сервера. Если включено **Показывать ключи доступа при заблокированном хранилище**, Windows может предложить учётные записи из кэша.

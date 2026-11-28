@@ -241,7 +241,7 @@ Windows 11 lets a third-party program act as a passkey provider through the plug
 
 ### Identity package
 
-Erapkey's Velopack installation supplies the binaries. A **sparse MSIX** supplies the identity, COM registration and logos. Its external location points to the folder containing `Erapkey.exe`, and Windows registers the package for the current user.
+Erapkey's Velopack installation supplies the binaries. A **sparse MSIX** supplies the identity and COM registration. Windows registers the package for the current user and reads the logos from `Assets\` beside `Erapkey.exe`, including the logo used on the taskbar.
 
 `scripts/Register-PasskeyProvider.ps1` packs and signs the MSIX, then calls `Add-AppxPackage -ExternalLocation`. The signing certificate must be trusted in `Cert:\LocalMachine\TrustedPeople`. On the first run, use `-TrustOnThisMachine` from an elevated Windows PowerShell under the same account that runs Erapkey. The switch lets the script create or reuse a self-signed certificate and import its public part. Later runs can reuse the trusted certificate without the switch. The MSIX is registered for the current Windows user.
 

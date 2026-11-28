@@ -70,8 +70,8 @@ if ($TrustOnThisMachine) {
 $tempRoot = (Resolve-Path -LiteralPath ([IO.Path]::GetTempPath())).Path
 $temp = Join-Path $tempRoot ("erapkey-identity-" + [guid]::NewGuid())
 $package = Join-Path $temp 'Package'
-$assets = Join-Path $package 'Assets'
-New-Item -ItemType Directory -Path $assets | Out-Null
+$assets = Join-Path $desktop 'Package\Assets'
+New-Item -ItemType Directory -Path (Join-Path $package 'Assets') | Out-Null
 try {
     [xml] $manifest = Get-Content -Raw -LiteralPath (Join-Path $desktop 'Package\AppxManifest.xml')
     $manifest.Package.Identity.Name = $packageName
@@ -82,21 +82,7 @@ try {
         $manifest.SelectSingleNode("//*[local-name()='Class']").SetAttribute('Id', 'bd413a83-0fea-4367-8cf7-196ce1b53efb')
     }
     $manifest.Save((Join-Path $package 'AppxManifest.xml'))
-
-    Add-Type -AssemblyName System.Drawing
-    $icon = [Drawing.Icon]::new((Join-Path $desktop 'Resources\pass-man.ico'), 256, 256)
-    try {
-        $source = $icon.ToBitmap()
-        try {
-            foreach ($asset in @{ StoreLogo=50; Square44x44Logo=44; Square150x150Logo=150 }.GetEnumerator()) {
-                $image = [Drawing.Bitmap]::new($source, $asset.Value, $asset.Value)
-                try { $image.Save((Join-Path $assets ($asset.Key + '.png')), [Drawing.Imaging.ImageFormat]::Png) }
-                finally { $image.Dispose() }
-            }
-        }
-        finally { $source.Dispose() }
-    }
-    finally { $icon.Dispose() }
+    Copy-Item -Path (Join-Path $assets '*.png') -Destination (Join-Path $package 'Assets')
 
     $msix = Join-Path $temp "$packageName.msix"
     & $makeAppx pack /nv /d $package /p $msix
@@ -119,7 +105,13 @@ try {
         Export-Certificate -Cert $cert -FilePath $cer | Out-Null
         Import-Certificate -FilePath $cer -CertStoreLocation $trustStore | Out-Null
     }
-    try { Add-AppxPackage -Path $msix -ExternalLocation $ExternalLocation }
+    try {
+        # AppX resolves the logos against the external location for a sparse package.
+        $externalAssets = Join-Path $ExternalLocation 'Assets'
+        New-Item -ItemType Directory -Path $externalAssets -Force | Out-Null
+        Copy-Item -Path (Join-Path $assets '*.png') -Destination $externalAssets -Force
+        Add-AppxPackage -Path $msix -ExternalLocation $ExternalLocation
+    }
     catch {
         if ($imported) { Remove-Item -LiteralPath $trustPath -ErrorAction Continue }
         throw

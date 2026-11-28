@@ -74,10 +74,19 @@ internal sealed partial class PasskeyClassFactory(PasskeyProvider provider) : IC
 internal sealed partial class PasskeyComObject(PasskeyProvider provider) : IPluginAuthenticator
 {
     public int MakeCredential(in PluginRequest request, out PluginResponse response) =>
-        provider.Perform(request, create: true, out response);
+        Perform(request, create: true, out response);
 
     public int GetAssertion(in PluginRequest request, out PluginResponse response) =>
-        provider.Perform(request, create: false, out response);
+        Perform(request, create: false, out response);
+
+    private int Perform(in PluginRequest request, bool create, out PluginResponse response)
+    {
+        var result = provider.Perform(request, create, out response);
+        // The Windows COM proxy marshals the [ref] buffer even when the HRESULT reports failure.
+        if (result < 0)
+            response.Encoded = Marshal.AllocCoTaskMem(1);
+        return result;
+    }
 
     public int CancelOperation(in PluginCancelRequest request) => provider.Cancel(request);
 

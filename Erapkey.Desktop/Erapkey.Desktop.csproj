@@ -107,6 +107,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Windows resolves sparse MSIX logos relative to Erapkey.exe. -->
+    <Content Include="Package\Assets\*.png"
+             Link="Assets\%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest"
+             ExcludeFromSingleFile="true" />
     <None Update="settings.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>

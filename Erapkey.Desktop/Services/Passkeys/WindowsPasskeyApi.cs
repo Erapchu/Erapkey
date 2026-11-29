@@ -79,51 +79,77 @@ internal static unsafe class WindowsPasskeyApi
             Check(hr);
     }
 
-    internal static byte[] ReadSigningKey()
+    internal static byte[] ReadSigningKey() => TakePublicKey(
+        WebAuthNPluginGetOperationSigningPublicKey(in ClassId, out var length, out var key), key, length, "passkey request signing");
+
+    internal static byte[] ReadUserVerificationKey() => TakePublicKey(
+        WebAuthNPluginGetUserVerificationPublicKey(in ClassId, out var length, out var key), key, length, "Hello verification");
+
+    private static byte[] TakePublicKey(int hr, nint key, uint length, string name)
     {
-        var hr = WebAuthNPluginGetOperationSigningPublicKey(in ClassId, out var length, out var key);
         try
         {
             Check(hr);
             if (key == 0 || length == 0)
-                throw new CryptographicException("Windows did not return a passkey request signing key.");
+                throw new CryptographicException($"Windows did not return a {name} key.");
             return Bytes(key, length);
         }
         finally { WebAuthNPluginFreePublicKeyResponse(key); }
     }
 
+    /// <summary>
+    /// Checks a signature Windows made over SHA-256 of <paramref name="data"/>. The key is a BCRYPT_PUBLIC_KEY_BLOB:
+    /// Windows Hello keys are RSA (PSS padding, 32-byte salt), other keys are ECDSA (r||s), as in Microsoft's
+    /// Passkey Manager sample.
+    /// </summary>
     internal static bool VerifySignature(byte[] keyBlob, ReadOnlySpan<byte> data, ReadOnlySpan<byte> signature)
     {
-        using var key = CngKey.Import(keyBlob, CngKeyBlobFormat.GenericPublicBlob);
+        using var key = ImportPublicKey(keyBlob);
+        if (key.AlgorithmGroup == CngAlgorithmGroup.Rsa)
+        {
+            using var rsa = new RSACng(key);
+            return rsa.VerifyData(data, signature, HashAlgorithmName.SHA256, RSASignaturePadding.Pss);
+        }
+
         using var ecdsa = new ECDsaCng(key);
         return ecdsa.VerifyData(data, signature, HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation);
     }
 
+    /// <summary>The algorithm of a Windows public key, for the log.</summary>
+    internal static string DescribeKey(byte[] keyBlob)
+    {
+        using var key = ImportPublicKey(keyBlob);
+        return $"{key.Algorithm.Algorithm} {key.KeySize}";
+    }
+
+    private static CngKey ImportPublicKey(byte[] keyBlob)
+    {
+        var key = CngKey.Import(keyBlob, CngKeyBlobFormat.GenericPublicBlob);
+        if (key.AlgorithmGroup == CngAlgorithmGroup.Rsa || key.AlgorithmGroup == CngAlgorithmGroup.ECDsa ||
+            key.AlgorithmGroup == CngAlgorithmGroup.ECDiffieHellman)
+            return key;
+        var algorithm = key.Algorithm.Algorithm;
+        key.Dispose();
+        throw new CryptographicException($"Windows returned an unsupported {algorithm} key.");
+    }
+
     internal static void VerifyUser(nint window, Guid transactionId, string userName, string rpId, byte[] requestBytes)
     {
-        var keyHr = WebAuthNPluginGetUserVerificationPublicKey(in ClassId, out var keyLength, out var key);
-        try
+        var key = ReadUserVerificationKey();
+        fixed (char* user = userName)
+        fixed (char* hint = rpId)
         {
-            Check(keyHr);
-            if (key == 0 || keyLength == 0)
-                throw new CryptographicException("Windows did not return a Hello verification key.");
-
-            fixed (char* user = userName)
-            fixed (char* hint = rpId)
+            var request = new UserVerificationRequest { Window = window, Transaction = &transactionId, User = user, Hint = hint };
+            var hr = WebAuthNPluginPerformUserVerification(&request, out var length, out var response);
+            try
             {
-                var request = new UserVerificationRequest { Window = window, Transaction = &transactionId, User = user, Hint = hint };
-                var hr = WebAuthNPluginPerformUserVerification(&request, out var length, out var response);
-                try
-                {
-                    Check(hr);
-                    if (response == 0 || length == 0 ||
-                        !VerifySignature(Bytes(key, keyLength), requestBytes, Bytes(response, length)))
-                        throw new COMException("Invalid Windows Hello verification signature.", AccessDenied);
-                }
-                finally { WebAuthNPluginFreeUserVerificationResponse(response); }
+                Check(hr);
+                // Windows signs the encoded request with the Hello key, as Microsoft's sample checks it.
+                if (response == 0 || length == 0 || !VerifySignature(key, requestBytes, Bytes(response, length)))
+                    throw new COMException("Invalid Windows Hello verification signature.", AccessDenied);
             }
+            finally { WebAuthNPluginFreeUserVerificationResponse(response); }
         }
-        finally { WebAuthNPluginFreePublicKeyResponse(key); }
     }
 
     internal static void ReplaceCache(PasskeyData[] passkeys)
@@ -215,6 +241,70 @@ internal static unsafe class WindowsPasskeyApi
             result[i] = Bytes(credential->Id, credential->IdLength);
         }
         return result;
+    }
+
+    /// <summary>Encodes a registration answer ("none" attestation) with the Windows CTAP2 encoder, as Microsoft's sample does.</summary>
+    internal static byte[] EncodeMakeResponse(byte[] authenticatorData)
+    {
+        fixed (byte* data = authenticatorData)
+        fixed (char* format = "none")
+        {
+            var attestation = new CredentialAttestation
+            {
+                Version = CredentialAttestationVersion,
+                FormatType = format,
+                AuthenticatorDataLength = (uint)authenticatorData.Length,
+                AuthenticatorData = data
+            };
+            Check(WebAuthNEncodeMakeCredentialResponse(&attestation, out var length, out var encoded));
+            return TakeEncoded(encoded, length);
+        }
+    }
+
+    /// <summary>Encodes a sign-in answer with the Windows CTAP2 encoder, as Microsoft's sample does.</summary>
+    internal static byte[] EncodeGetResponse(PasskeyAssertion assertion)
+    {
+        fixed (byte* data = assertion.AuthenticatorData)
+        fixed (byte* signature = assertion.Signature)
+        fixed (byte* credentialId = assertion.CredentialId)
+        fixed (byte* userId = assertion.UserHandle)
+        fixed (char* type = "public-key")
+        {
+            var user = new UserEntity { Version = 1, IdLength = (uint)assertion.UserHandle.Length, Id = userId };
+            var response = new GetAssertionResponse
+            {
+                Assertion = new AssertionData
+                {
+                    Version = AssertionVersion,
+                    AuthenticatorDataLength = (uint)assertion.AuthenticatorData.Length,
+                    AuthenticatorData = data,
+                    SignatureLength = (uint)assertion.Signature.Length,
+                    Signature = signature,
+                    Credential = new CredentialEntry
+                    {
+                        Version = 1, IdLength = (uint)assertion.CredentialId.Length, Id = credentialId, Type = type
+                    },
+                    UserIdLength = (uint)assertion.UserHandle.Length,
+                    UserId = userId
+                },
+                User = &user,
+                NumberOfCredentials = 1
+            };
+            Check(WebAuthNEncodeGetAssertionResponse(&response, out var length, out var encoded));
+            return TakeEncoded(encoded, length);
+        }
+    }
+
+    /// <summary>The encoders allocate with CoTaskMemAlloc: the sample hands their buffer to COM as it is.</summary>
+    private static byte[] TakeEncoded(nint encoded, uint length)
+    {
+        try
+        {
+            if (encoded == 0 || length == 0)
+                throw new COMException("Windows returned an empty passkey response.", InvalidArgument);
+            return Bytes(encoded, length);
+        }
+        finally { Marshal.FreeCoTaskMem(encoded); }
     }
 
     internal static byte[] Bytes(nint data, uint length) => Bytes((byte*)data, length);
@@ -325,6 +415,93 @@ internal static unsafe class WindowsPasskeyApi
     [StructLayout(LayoutKind.Sequential)]
     private struct CredentialId { internal uint Version; internal uint IdLength; internal byte* Id; }
 
+    // Responses use the versions of Microsoft's sample (WEBAUTHN_CREDENTIAL_ATTESTATION_CURRENT_VERSION and
+    // WEBAUTHN_ASSERTION_CURRENT_VERSION of webauthn.h). The structs below are complete for those versions:
+    // WEBAUTHN_CTAPCBOR_GET_ASSERTION_RESPONSE embeds the assertion by value.
+    private const uint CredentialAttestationVersion = 8;
+    private const uint AssertionVersion = 6;
+
+    /// <summary>WEBAUTHN_CREDENTIAL_ATTESTATION, version 8.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    private struct CredentialAttestation
+    {
+        internal uint Version;
+        internal char* FormatType;
+        internal uint AuthenticatorDataLength;
+        internal byte* AuthenticatorData;
+        internal uint AttestationLength;
+        internal byte* Attestation;
+        internal uint AttestationDecodeType;
+        internal void* AttestationDecode;
+        internal uint AttestationObjectLength;
+        internal byte* AttestationObject;
+        internal uint CredentialIdLength;
+        internal byte* CredentialId;
+        internal Extensions Extensions;                  // version 2
+        internal uint UsedTransport;                     // version 3
+        internal int EpAtt;                              // version 4
+        internal int LargeBlobSupported;
+        internal int ResidentKey;
+        internal int PrfEnabled;                         // version 5
+        internal uint UnsignedExtensionOutputsLength;    // version 6
+        internal byte* UnsignedExtensionOutputs;
+        internal void* HmacSecret;                       // version 7
+        internal int ThirdPartyPayment;
+        internal uint Transports;                        // version 8
+        internal uint ClientDataJsonLength;
+        internal byte* ClientDataJson;
+        internal uint RegistrationResponseJsonLength;
+        internal byte* RegistrationResponseJson;
+    }
+
+    /// <summary>WEBAUTHN_ASSERTION, version 6.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    private struct AssertionData
+    {
+        internal uint Version;
+        internal uint AuthenticatorDataLength;
+        internal byte* AuthenticatorData;
+        internal uint SignatureLength;
+        internal byte* Signature;
+        internal CredentialEntry Credential;
+        internal uint UserIdLength;
+        internal byte* UserId;
+        internal Extensions Extensions;                  // version 2
+        internal uint CredLargeBlobLength;
+        internal byte* CredLargeBlob;
+        internal uint CredLargeBlobStatus;
+        internal void* HmacSecret;                       // version 3
+        internal uint UsedTransport;                     // version 4
+        internal uint UnsignedExtensionOutputsLength;    // version 5
+        internal byte* UnsignedExtensionOutputs;
+        internal uint ClientDataJsonLength;              // version 6
+        internal byte* ClientDataJson;
+        internal uint AuthenticationResponseJsonLength;
+        internal byte* AuthenticationResponseJson;
+    }
+
+    /// <summary>WEBAUTHN_CTAPCBOR_GET_ASSERTION_RESPONSE (webauthnplugin.h).</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    private struct GetAssertionResponse
+    {
+        internal AssertionData Assertion;
+        internal UserEntity* User;
+        internal uint NumberOfCredentials;
+        internal int UserSelected;
+        internal uint LargeBlobKeyLength;
+        internal byte* LargeBlobKey;
+        internal uint UnsignedExtensionOutputsLength;
+        internal byte* UnsignedExtensionOutputs;
+    }
+
+    /// <summary>WEBAUTHN_CREDENTIAL.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    private struct CredentialEntry { internal uint Version; internal uint IdLength; internal byte* Id; internal char* Type; }
+
+    /// <summary>WEBAUTHN_EXTENSIONS.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Extensions { internal uint Count; internal void* Items; }
+
     [DllImport("kernel32.dll", ExactSpelling = true)]
     private static extern int GetCurrentPackageFullName(ref uint length, char* name);
 
@@ -343,4 +520,6 @@ internal static unsafe class WindowsPasskeyApi
     [DllImport(WebAuthn, ExactSpelling = true)] private static extern void WebAuthNFreeDecodedMakeCredentialRequest(DecodedMake* request);
     [DllImport(WebAuthn, ExactSpelling = true)] private static extern int WebAuthNDecodeGetAssertionRequest(uint length, byte* data, out DecodedGet* request);
     [DllImport(WebAuthn, ExactSpelling = true)] private static extern void WebAuthNFreeDecodedGetAssertionRequest(DecodedGet* request);
+    [DllImport(WebAuthn, ExactSpelling = true)] private static extern int WebAuthNEncodeMakeCredentialResponse(CredentialAttestation* attestation, out uint length, out nint encoded);
+    [DllImport(WebAuthn, ExactSpelling = true)] private static extern int WebAuthNEncodeGetAssertionResponse(GetAssertionResponse* response, out uint length, out nint encoded);
 }

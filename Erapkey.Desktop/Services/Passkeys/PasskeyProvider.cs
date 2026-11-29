@@ -8,7 +8,6 @@ using Erapkey.Desktop.Views.Windows;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Diagnostics;
-using System.Formats.Cbor;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
@@ -88,6 +87,12 @@ public sealed class PasskeyProvider(AppSettingsService settings, ILogger<Passkey
                     _signingKey = null;
                     return false;
                 }
+                LogKey("request signing", _signingKey);
+                await Task.Run(() =>
+                {
+                    try { LogKey("Hello verification", WindowsPasskeyApi.ReadUserVerificationKey()); }
+                    catch (Exception error) { logger.LogWarning(error, "Could not read the Windows Hello verification key"); }
+                });
                 await RefreshStatusCoreAsync();
                 QueueCacheRefresh();
             }
@@ -343,10 +348,12 @@ public sealed class PasskeyProvider(AppSettingsService settings, ILogger<Passkey
         try
         {
             var key = _signingKey;
-            if (key == null || request.Signature == 0 || request.SignatureLength is 0 or > 1024 ||
-                !WindowsPasskeyApi.VerifySignature(key, request.TransactionId.ToByteArray(),
-                    WindowsPasskeyApi.Bytes(request.Signature, request.SignatureLength)))
+            if (key == null)
                 return WindowsPasskeyApi.AccessDenied;
+            // No document says what Windows signs here, and Microsoft's sample does not check it. A cancellation can
+            // only end the prompt of a transaction whose ID the caller knows, so a mismatch is only logged.
+            if (!IsCancellationSigned(key, request))
+                logger.LogWarning("A Windows passkey cancellation did not carry a signature over its transaction ID");
             lock (_operationGate)
             {
                 if (_transaction != request.TransactionId || _activeOperation == null)
@@ -360,6 +367,18 @@ public sealed class PasskeyProvider(AppSettingsService settings, ILogger<Passkey
             logger.LogWarning(error, "Windows passkey cancellation failed");
             return error.HResult;
         }
+    }
+
+    private static bool IsCancellationSigned(byte[] key, PluginCancelRequest request)
+    {
+        if (request.Signature == 0 || request.SignatureLength is 0 or > 1024)
+            return false;
+        try
+        {
+            return WindowsPasskeyApi.VerifySignature(key, request.TransactionId.ToByteArray(),
+                WindowsPasskeyApi.Bytes(request.Signature, request.SignatureLength));
+        }
+        catch (CryptographicException) { return false; }
     }
 
     private void CancelOperation(bool unlessWaitingForUnlock = false)
@@ -377,6 +396,10 @@ public sealed class PasskeyProvider(AppSettingsService settings, ILogger<Passkey
         PasskeyMatch[] choices = make != null ? [] : PasskeyLookup.Find(vault.Credentials, rpId, get.Allow).ToArray();
         if (get != null && choices.Length == 0)
             throw new COMException("No matching passkey.", WindowsPasskeyApi.NotFound);
+        // Before Windows Hello: the user picked Erapkey in the Windows dialog, and asking for Hello only to refuse is pointless.
+        // SavePasskey checks the list again, in case the vault changed while the prompt was open.
+        if (make is { Exclude.Length: > 0 } && PasskeyLookup.Find(vault.Credentials, rpId, make.Exclude).Count > 0)
+            throw new PasskeyExcludedException();
 
         var logins = make == null ? [] : vault.Credentials.Where(entry => entry.Login != null &&
             string.Equals(entry.Login.LoginField.Value, make.User.Name, StringComparison.Ordinal) &&
@@ -403,7 +426,7 @@ public sealed class PasskeyProvider(AppSettingsService settings, ILogger<Passkey
             byte[] reply;
             try
             {
-                reply = EncodeMakeResponse(created);
+                reply = WindowsPasskeyApi.EncodeMakeResponse(created.AuthenticatorData);
                 await vault.SavePasskey(created.Passkey, dialog.SelectedLogin, make.Exclude);
             }
             catch
@@ -421,7 +444,7 @@ public sealed class PasskeyProvider(AppSettingsService settings, ILogger<Passkey
         var selected = PasskeyLookup.Find(vault.Credentials, rpId, [selection.Passkey.CredentialId]).FirstOrDefault();
         if (selected == null)
             throw new COMException("No matching passkey.", WindowsPasskeyApi.NotFound);
-        return EncodeGetResponse(PasskeyAuthenticator.Sign(selected.Passkey, get.ClientDataHash, userVerified: true));
+        return WindowsPasskeyApi.EncodeGetResponse(PasskeyAuthenticator.Sign(selected.Passkey, get.ClientDataHash, userVerified: true));
     }
 
     private async Task<CredentialsCryptoService> GetVaultAsync(nint owner, CancellationToken cancellation)
@@ -446,42 +469,9 @@ public sealed class PasskeyProvider(AppSettingsService settings, ILogger<Passkey
         finally { _waitingForUnlock = false; }
     }
 
-    private static byte[] EncodeMakeResponse(PasskeyCreation created)
+    private void LogKey(string name, byte[] keyBlob)
     {
-        var writer = new CborWriter(CborConformanceMode.Ctap2Canonical);
-        writer.WriteStartMap(3);
-        writer.WriteInt32(1);
-        writer.WriteTextString("none");
-        writer.WriteInt32(2);
-        writer.WriteByteString(created.AuthenticatorData);
-        writer.WriteInt32(3);
-        writer.WriteStartMap(0);
-        writer.WriteEndMap();
-        writer.WriteEndMap();
-        return writer.Encode();
-    }
-
-    private static byte[] EncodeGetResponse(PasskeyAssertion assertion)
-    {
-        var writer = new CborWriter(CborConformanceMode.Ctap2Canonical);
-        writer.WriteStartMap(4);
-        writer.WriteInt32(1);
-        writer.WriteStartMap(2);
-        writer.WriteTextString("id");
-        writer.WriteByteString(assertion.CredentialId);
-        writer.WriteTextString("type");
-        writer.WriteTextString("public-key");
-        writer.WriteEndMap();
-        writer.WriteInt32(2);
-        writer.WriteByteString(assertion.AuthenticatorData);
-        writer.WriteInt32(3);
-        writer.WriteByteString(assertion.Signature);
-        writer.WriteInt32(4);
-        writer.WriteStartMap(1);
-        writer.WriteTextString("id");
-        writer.WriteByteString(assertion.UserHandle);
-        writer.WriteEndMap();
-        writer.WriteEndMap();
-        return writer.Encode();
+        try { logger.LogInformation("Windows passkey {Name} key: {Key}", name, WindowsPasskeyApi.DescribeKey(keyBlob)); }
+        catch (Exception error) { logger.LogWarning(error, "Could not read the Windows passkey {Name} key", name); }
     }
 }

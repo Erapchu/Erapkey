@@ -275,10 +275,11 @@ Turning the setting off calls `WebAuthNPluginRemoveAuthenticator` and clears the
 - At startup (with the provider on) Erapkey calls `CoRegisterClassObject(clsid, factory, CLSCTX_LOCAL_SERVER, REGCLS_MULTIPLEUSE)`. When Erapkey is not running, Windows starts `Erapkey.exe -Embedding`: `Program.Main` treats it as a start to the tray without the main window, then registers the class object. The single-instance mutex and the interprocess window work as now.
 - The class implements `IPluginAuthenticator` (`pluginauthenticator.idl`, IID `d26bcf6f-b54c-43ff-9f06-d5bf148625f7`): `MakeCredential(request, out response)`, `GetAssertion(request, out response)`, `CancelOperation(cancelRequest)`, `GetLockStatus(out status)`. A request (`WEBAUTHN_PLUGIN_OPERATION_REQUEST`) holds the window handle, a transaction ID, the request signature and the encoded CTAP2 request; a response holds the encoded CTAP2 response. The interop uses `[GeneratedComInterface]` and `ComWrappers`, as Native AOT and trimming allow.
 - Calls come on an MTA thread and are dispatched to the WPF dispatcher for windows, which are owned by the window handle in the request.
-- **Every request's signature is checked** with the operation signing key before anything else; a request that fails is rejected and logged. Any process of the user can activate a COM class, so this check is what keeps them from asking Erapkey to sign.
-- Windows checks the origin against the rpId and sends a CTAP2 request with `clientDataHash`. Erapkey decodes it with the Windows CTAP2 decoders, uses `PasskeyAuthenticator` and encodes the response as CTAP2 CBOR.
+- **Every request's signature is checked** with the operation signing key before anything else; a request that fails is rejected and logged. Any process of the user can activate a COM class, so this check is what keeps them from asking Erapkey to sign. The key comes as a `BCRYPT_PUBLIC_KEY_BLOB`: an RSA key is checked with PSS padding (SHA-256, 32-byte salt), an ECDSA key in the r||s form, as in Microsoft's sample. The log names both key types when the provider is registered.
+- Windows checks the origin against the rpId and sends a CTAP2 request with `clientDataHash`. Erapkey decodes it with the Windows CTAP2 decoders, uses `PasskeyAuthenticator` and encodes the response with `WebAuthNEncodeMakeCredentialResponse` / `WebAuthNEncodeGetAssertionResponse`, as Microsoft's sample does. A registration whose exclude list names a passkey already in the vault fails with `NTE_EXISTS` before Windows Hello is shown.
 - Lock status: *locked* while the vault is locked. A request on a locked vault shows the unlock window (the same as a browser request).
-- `PasskeyConfirmWindow` shows the site and account. Erapkey uses `WebAuthNPluginPerformUserVerification` to show Windows Hello and validates the returned signature before setting the UV flag.
+- `PasskeyConfirmWindow` shows the site and account. Erapkey uses `WebAuthNPluginPerformUserVerification` to show Windows Hello and validates the returned signature (the Windows Hello key, over the encoded request) before setting the UV flag.
+- `CancelOperation` cancels the operation with the same transaction ID. Its signature over the transaction GUID is checked, but a mismatch is only logged: no document says what Windows signs there, Microsoft's sample does not check it, and a cancellation can only end a prompt.
 
 ### Credential cache
 
@@ -344,6 +345,6 @@ To test in Chrome or Edge on Windows 11:
 
 ## Open questions
 
-- Complete create, sign-in and cancellation on Windows with the registered sparse package. The probe established the identity requirement, and the Microsoft sample defines verification over the encoded make/get request with SHA-256. Live cancellation still needs to confirm the signature over the transaction GUID.
+- Complete create, sign-in and cancellation on Windows with the registered sparse package. The probe established the identity requirement, and the Microsoft sample defines verification over the encoded make/get request with SHA-256. The log shows whether a live cancellation carries a signature over the transaction GUID; if it does, the check can become strict.
 - If Erapkey is ever given to other people: which code signing option (a certificate or a signing service).
 - For the browser channel: whether the Chrome Web Store and Edge Add-ons accept the wider content script permission without extra review delays.

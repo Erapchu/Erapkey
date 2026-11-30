@@ -27,7 +27,6 @@ namespace Erapkey.Core.Helpers
         public const string DisplayName = IsDevBuild ? AppName + " (Dev)" : AppName;
         public const string PasswordsFileName = "erapkey.dat";
         public const string CommonSettingsFileName = "commonSettings.json";
-        public const string GoogleDriveFileName = "googleDrive.json";
         public const string CacheDirectoryName = "Cache";
         public const string BackupsDirectoryName = "Backups";
 
@@ -36,7 +35,6 @@ namespace Erapkey.Core.Helpers
         //public static string RoamingAppDataDirectoryPath { get; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), AppName);
         public static string PasswordsFilePath { get; } = Path.Combine(LocalAppDataDirectoryPath, PasswordsFileName);
         public static string CommonSettingsFilePath { get; } = Path.Combine(LocalAppDataDirectoryPath, CommonSettingsFileName);
-        public static string GoogleDriveFilePath { get; } = Path.Combine(LocalAppDataDirectoryPath, GoogleDriveFileName);
         public static string CacheDirectoryPath { get; } = Path.Combine(LocalAppDataDirectoryPath, CacheDirectoryName);
         public static string BackupsDirectoryPath { get; } = Path.Combine(LocalAppDataDirectoryPath, BackupsDirectoryName);
 

@@ -1067,4 +1067,22 @@ Sync to update the cloud copy and other devices.</value>
   <data name="BrowserPairingAllow" xml:space="preserve">
     <value>Connect</value>
   </data>
+  <data name="PasswordStrengthVeryWeak" xml:space="preserve">
+    <value>Password strength: very weak</value>
+  </data>
+  <data name="PasswordStrengthWeak" xml:space="preserve">
+    <value>Password strength: weak</value>
+  </data>
+  <data name="PasswordStrengthFair" xml:space="preserve">
+    <value>Password strength: fair</value>
+  </data>
+  <data name="PasswordStrengthStrong" xml:space="preserve">
+    <value>Password strength: strong</value>
+  </data>
+  <data name="PasswordStrengthVeryStrong" xml:space="preserve">
+    <value>Password strength: very strong</value>
+  </data>
+  <data name="PasswordStrengthNotRated" xml:space="preserve">
+    <value>Password too long to estimate</value>
+  </data>
 </root>

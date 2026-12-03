@@ -40,6 +40,8 @@ namespace Erapkey.Desktop.Views.Controls
         {
             using var current = CurrentPasswordBox.SecurePassword;
             using var next = NewPasswordBox.SecurePassword;
+            if (ReferenceEquals(sender, NewPasswordBox))
+                PasswordStrengthMeter?.Schedule(() => NewPasswordBox.Password, next.Length != 0);
             ErrorText.Visibility = Visibility.Collapsed;
             SaveButton.IsEnabled = current.Length > 0 && next.Length > 0;
         }

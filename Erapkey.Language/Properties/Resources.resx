@@ -1067,4 +1067,58 @@ Sync to update the cloud copy and other devices.</value>
   <data name="BrowserPairingAllow" xml:space="preserve">
     <value>Connect</value>
   </data>
+  <data name="Passkeys" xml:space="preserve">
+    <value>Passkeys</value>
+  </data>
+  <data name="PasskeyProvider" xml:space="preserve">
+    <value>Windows passkey provider</value>
+  </data>
+  <data name="PasskeyProviderNeedsIdentity" xml:space="preserve">
+    <value>Install the Erapkey identity package to register this provider.</value>
+  </data>
+  <data name="PasskeyProviderOff" xml:space="preserve">
+    <value>Provider is off.</value>
+  </data>
+  <data name="PasskeyProviderOn" xml:space="preserve">
+    <value>Enabled in Windows.</value>
+  </data>
+  <data name="PasskeyProviderEnableInWindows" xml:space="preserve">
+    <value>Registered. Enable Erapkey in Windows passkey settings.</value>
+  </data>
+  <data name="PasskeyProviderError" xml:space="preserve">
+    <value>Windows passkey provider error</value>
+  </data>
+  <data name="PasskeyProviderRegister" xml:space="preserve">
+    <value>Register provider</value>
+  </data>
+  <data name="PasskeyProviderUnregister" xml:space="preserve">
+    <value>Unregister provider</value>
+  </data>
+  <data name="PasskeyWindowsSettings" xml:space="preserve">
+    <value>Windows passkey settings</value>
+  </data>
+  <data name="ShowPasskeysWhileLocked" xml:space="preserve">
+    <value>Show passkeys while the vault is locked</value>
+  </data>
+  <data name="PasskeyCreate" xml:space="preserve">
+    <value>Save a passkey</value>
+  </data>
+  <data name="PasskeySignIn" xml:space="preserve">
+    <value>Sign in with a passkey</value>
+  </data>
+  <data name="PasskeyAccount" xml:space="preserve">
+    <value>Account</value>
+  </data>
+  <data name="PasskeyNewLogin" xml:space="preserve">
+    <value>Create a login entry</value>
+  </data>
+  <data name="PasskeyContinueWithHello" xml:space="preserve">
+    <value>Continue with Windows Hello</value>
+  </data>
+  <data name="RemovePasskey" xml:space="preserve">
+    <value>Remove passkey</value>
+  </data>
+  <data name="RemovePasskeyConfirmation" xml:space="preserve">
+    <value>Remove the passkey for {0} on {1} from Erapkey? Keep another way to sign in before removing it.</value>
+  </data>
 </root>

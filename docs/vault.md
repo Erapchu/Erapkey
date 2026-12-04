@@ -75,7 +75,7 @@ Every write goes to a temporary file `erapkey.dat.<guid>.tmp` and is flushed to 
 
 ```jsonc
 {
-  "Version": 6,
+  "Version": 7,
   "Credentials": [ /* Credential */ ],
   "Groups":             { "<group id>":      { "Group": {...} | null, "ModifiedAt": "...", "IsDeleted": false } },
   "Assignments":        { "<credential id>": { "GroupId": "<group id>" | null, "ModifiedAt": "..." } },
@@ -94,8 +94,9 @@ Every write goes to a temporary file `erapkey.dat.<guid>.tmp` and is flushed to 
 | 4 | Adds payment cards: `Credential.Card`. |
 | 5 | Adds the trash: `Trash`. |
 | 6 | Adds SSH hosts: `Credential.Host`. |
+| 7 | Adds passkeys: `Login.Passkeys`. |
 
-- A vault with a newer `Version` than the application supports is rejected, both locally and on sync. Builds that only know version 1 cannot open a version 2 vault. This is intentional: an old build would drop `DeletedCredentials` on its next write and deleted credentials would return. For the same reason builds that only know version 2 cannot open a version 3 vault: they would not find the login fields, which moved into `Login`, and would drop the SSH key data. Builds that only know version 3 cannot open a version 4 vault: they would drop card data. Builds that only know version 4 cannot open a version 5 vault: they would show entries in the trash as regular ones and drop the trash state. Builds that only know version 5 cannot open a version 6 vault: they would drop host data.
+- A vault with a newer `Version` than the application supports is rejected, both locally and on sync. Builds that only know version 1 cannot open a version 2 vault. This is intentional: an old build would drop `DeletedCredentials` on its next write and deleted credentials would return. For the same reason builds that only know version 2 cannot open a version 3 vault: they would not find the login fields, which moved into `Login`, and would drop the SSH key data. Builds that only know version 3 cannot open a version 4 vault: they would drop card data. Builds that only know version 4 cannot open a version 5 vault: they would show entries in the trash as regular ones and drop the trash state. Builds that only know version 5 cannot open a version 6 vault: they would drop host data. Builds that only know version 6 cannot open a version 7 vault: they would drop passkeys.
 - Such a vault is reported as written by a newer Erapkey (`UnsupportedVaultVersionException`): the unlock window and sync ask to update Erapkey instead of asking for another password. Erapkey 1.x cannot tell the two apart and keeps asking for the password of a newer cloud copy; it does not change the copy.
 - Older vaults are upgraded in memory and written as the current version on the next change. For versions before 3, `LoginField`, `PasswordField`, `SiteField`, `Totp` and `PasswordHistory` of every credential are moved into a `Login` object before the JSON is read. This happens in `ReadVault`, so the local vault, backups and the cloud copy are all converted.
 - A missing collection is read as empty; an explicit `null` makes the file invalid.
@@ -110,7 +111,7 @@ A credential holds the fields every entry has, its type and one data block for t
   "Type": 0,                         // 0 login (also when missing), 1 SSH key, 2 card, 3 host
   "NameField": {...}, "OtherField": {...}, "AdditionalFields": [...],
   "CreationTime": "...", "LastModifiedTime": "...",
-  "Login":  { "LoginField": {...}, "PasswordField": {...}, "SiteField": {...}, "Totp": {...} | null, "PasswordHistory": [...] } | null,
+  "Login":  { "LoginField": {...}, "PasswordField": {...}, "SiteField": {...}, "Totp": {...} | null, "PasswordHistory": [...], "Passkeys": [...] } | null,
   "SshKey": { "PrivateKey": "...", "PublicKey": "...", "Passphrase": "..." } | null,
   "Card":   { "Number": "...", "Holder": "...", "Expiry": "MM/YY", "Cvv": "...", "Pin": "...", "Brand": 2 | null } | null,
   "Host":   { "Hostname": "...", "Port": 2222 | null, "Username": "...", "SshKeyId": "<guid>" | null } | null
@@ -121,12 +122,13 @@ A credential holds the fields every entry has, its type and one data block for t
 - `Type` — chosen when the entry is created (**New item** menu) and never changes; editing an entry into another type is rejected.
 - Only the block of the entry's type is set; the others are null. `Credential.EnsureTypeData` enforces this when a vault is read and when an entry is added or edited, so the rule does not depend on the UI.
 - `Login.PasswordHistory` — up to 10 previous passwords, newest first. When a save changes a non-empty password, the old one is added with the current UTC time.
+- `Login.Passkeys` — passkeys of the login, removed ones as tombstones (`Deleted`, no private key). They change only through their own operations (`SavePasskey`, `RemovePasskey`); saving the entry from the editor keeps the passkeys the vault has. Format and rules: [passkeys.md](passkeys.md#data-model).
 - `SshKey.PrivateKey` is the key file text (OpenSSH or PEM, possibly encrypted with `Passphrase`); `PublicKey` is an `authorized_keys` line.
 - `Card.Brand` is the payment network the user chose (`CardBrand`, a number); null means it is detected from the number when shown. The editor accepts only digits in the number, `MM/YY` in the expiry and digits in CVV and PIN (`CardNumbers`, `CardInput`); values saved before these rules stay as they are until edited. A number that fails the Luhn check is still saved, with a warning in the editor.
 - `Host.Port` null means 22. `Host.SshKeyId` is the `Id` of an SSH key entry to sign in with. It is a plain reference: deleting or trashing the key does not change the host, which then shows the key as missing. The private key is used through the SSH agent, see [ssh-agent.md](ssh-agent.md).
 - `LastModifiedTime`, `CreationTime` — UTC, set by the UI on save. Older vaults stored local time with an offset; the model converts any value to UTC when it is assigned, and the UI shows local time.
 
-Merge, tombstones, groups and backups do not depend on the type: an entry wins or loses as a whole. Password histories are combined only for logins.
+Merge, tombstones, groups and backups do not depend on the type: an entry wins or loses as a whole. Password histories and passkeys are combined only for logins.
 
 #### Adding an entry type
 
@@ -174,7 +176,7 @@ Restoring keeps the trash record with `DeletedAt = null` instead of removing it,
 `CredentialsCryptoService.MergeVaults(local, incoming, result)` is a pure function. It returns `local` unchanged when nothing has to be written. Steps, in order:
 
 1. **Tombstones.** Union of both `DeletedCredentials`; for the same id the later time wins.
-2. **Credentials.** An unknown `Id` is added. For a known one, the version with the later `LastModifiedTime` wins as a whole (no per-field merge). Password histories of both versions are combined, deduplicated and cut to 10.
+2. **Credentials.** An unknown `Id` is added. For a known one, the version with the later `LastModifiedTime` wins as a whole (no per-field merge). Password histories of both versions are combined, deduplicated and cut to 10. Passkeys of both versions are combined by credential ID: the later `ModifiedAt` of a passkey wins, a removal wins a tie ([passkeys.md](passkeys.md#merge)).
 3. **Apply tombstones.** A credential with a tombstone is removed, unless its `LastModifiedTime` (converted to UTC) is later than the deletion. In that case the edit wins: the credential stays and the tombstone is dropped.
 4. **Groups.** An unknown group is added. A deleted group stays deleted. Otherwise a deletion wins, then the later `ModifiedAt`.
 5. **Assignments.** Kept only for credentials that exist after step 3. For the same credential the later `ModifiedAt` wins.
@@ -203,7 +205,7 @@ Except for `daily` and `upgrade`, a failed backup cancels the operation.
 
 **Settings → Security → Backups** lists the backups. Restoring one (`CredentialsCryptoService.ApplyBackup`) applies it on top of the current vault as a new change and never removes anything:
 
-- credentials missing now are added back; credentials that differ are reverted to the backup version, and the current password goes to the password history;
+- credentials missing now are added back; credentials that differ are reverted to the backup version, and the current password goes to the password history; current passkeys stay, and passkeys of the backup that are missing or removed now come back;
 - credentials created after the backup stay;
 - groups and group links of the backup credentials are reverted; a group deleted since the backup comes back under a new id, because a group tombstone always wins on sync;
 - entries in the trash now that were not in the trash in the backup are restored from it; entries that were in the trash in the backup are not restored;

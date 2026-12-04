@@ -6,6 +6,7 @@ using Erapkey.Desktop.Helpers;
 using Erapkey.Desktop.Hotkeys;
 using Erapkey.Core.Localization;
 using Erapkey.Desktop.Services;
+using Erapkey.Desktop.Services.Passkeys;
 using Erapkey.Desktop.Services.WindowsHello;
 using Erapkey.Desktop.Settings;
 using Erapkey.Desktop.ViewModels.Dialogs;
@@ -49,6 +50,25 @@ namespace Erapkey.Desktop.ViewModels
         private readonly BrowserPairingStore _browserPairings;
         private readonly NativeMessagingRegistration _nativeMessaging;
         private readonly ILogger<SettingsViewModel> _logger;
+
+        public PasskeyProvider PasskeyProvider { get; }
+
+        public string PasskeyRegistrationButtonText => LocalizationManager.Instance[
+            _appSettingsService?.Settings.PasskeyProviderEnabled == true ? "PasskeyProviderUnregister" : "PasskeyProviderRegister"];
+
+        public bool ShowPasskeysWhileLocked
+        {
+            get => _appSettingsService?.Settings.ShowPasskeysWhileLocked == true;
+            set
+            {
+                if (_appSettingsService == null || _appSettingsService.Settings.ShowPasskeysWhileLocked == value)
+                    return;
+                _appSettingsService.Settings.ShowPasskeysWhileLocked = value;
+                OnPropertyChanged();
+                PasskeyProvider.QueueCacheRefresh();
+                _ = SavePasskeySettingsAsync();
+            }
+        }
 
         [ObservableProperty]
         public partial bool BrowserIntegrationEnabled { get; set; }
@@ -116,8 +136,10 @@ namespace Erapkey.Desktop.ViewModels
             BrowserPipeServer browserServer,
             BrowserPairingStore browserPairings,
             NativeMessagingRegistration nativeMessaging,
+            PasskeyProvider passkeyProvider,
             ILogger<SettingsViewModel> logger)
         {
+            PasskeyProvider = passkeyProvider;
             // Before _windowsHello is set: loading the state must not turn Windows Hello unlock on or off.
             IsWindowsHelloAvailable = WindowsHelloUnlock.IsAvailable;
             WindowsHelloEnabled = windowsHello.IsEnabled;
@@ -144,6 +166,29 @@ namespace Erapkey.Desktop.ViewModels
             _credentialsCryptoService = credentialsCryptoService;
             _hotkeysService = hotkeysService;
             _logger = logger;
+        }
+
+        private bool CanConfigurePasskeys() => PasskeyProvider is { HasIdentity: true, IsSupported: true };
+
+        [RelayCommand(CanExecute = nameof(CanConfigurePasskeys))]
+        private async Task TogglePasskeyRegistrationAsync()
+        {
+            var next = !_appSettingsService.Settings.PasskeyProviderEnabled;
+            if (await PasskeyProvider.SetRegistrationAsync(next))
+            {
+                _appSettingsService.Settings.PasskeyProviderEnabled = next;
+                OnPropertyChanged(nameof(PasskeyRegistrationButtonText));
+                await SavePasskeySettingsAsync();
+            }
+        }
+
+        [RelayCommand(CanExecute = nameof(CanConfigurePasskeys))]
+        private void OpenWindowsPasskeySettings() => PasskeyProvider.OpenWindowsSettings();
+
+        private async Task SavePasskeySettingsAsync()
+        {
+            try { await _appSettingsService.Save(); }
+            catch (Exception error) { _logger.LogError(error, "Could not save Windows passkey provider settings"); }
         }
 
         [RelayCommand]
@@ -304,7 +349,12 @@ namespace Erapkey.Desktop.ViewModels
             }
         }
 
-        partial void OnLanguageChanged(string value) => LocalizationManager.Instance.Apply(value);
+        partial void OnLanguageChanged(string value)
+        {
+            LocalizationManager.Instance.Apply(value);
+            PasskeyProvider?.RefreshLocalization();
+            OnPropertyChanged(nameof(PasskeyRegistrationButtonText));
+        }
 
         partial void OnThemeModeChanged(AppTheme value) => _themeService?.Apply(value);
 

@@ -105,6 +105,39 @@
                 </Hyperlink>
             </TextBlock>
         </StackPanel>
+        <StackPanel Margin="0,12,0,0">
+            <StackPanel.Style>
+                <Style TargetType="StackPanel">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Passkeys.Count, FallbackValue=0}" Value="0">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </StackPanel.Style>
+            <TextBlock FontWeight="SemiBold" Text="{Binding [Passkeys], Source={x:Static loc:LocalizationManager.Instance}}" />
+            <ItemsControl ItemsSource="{Binding Passkeys}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <DockPanel Margin="0,4,0,0">
+                            <Button DockPanel.Dock="Right" Margin="8,0,0,0" Padding="6,4"
+                                    VerticalAlignment="Top" CommandParameter="{Binding}"
+                                    Command="{Binding DataContext.RemovePasskeyCommand, RelativeSource={RelativeSource AncestorType=ctl:CredentialsDetailsControl}}"
+                                    AutomationProperties.Name="{Binding [RemovePasskey], Source={x:Static loc:LocalizationManager.Instance}}"
+                                    ToolTip="{Binding [RemovePasskey], Source={x:Static loc:LocalizationManager.Instance}}">
+                                <TextBlock Style="{StaticResource SymbolText}" Text="&#xE74D;" />
+                            </Button>
+                            <StackPanel>
+                                <TextBlock Text="{Binding Site}" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding Account}" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                <TextBlock FontSize="12" Text="{Binding CreatedAt, StringFormat={}{0:g}}"
+                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            </StackPanel>
+                        </DockPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
         <Expander x:Name="PasswordHistory" Margin="0,12,0,0"
                   AutomationProperties.Name="{Binding Text, ElementName=PasswordHistoryTitle}"
                   IsVisibleChanged="PasswordHistory_IsVisibleChanged">

@@ -45,6 +45,9 @@ namespace Erapkey.Desktop.Settings
         /// </summary>
         public bool BrowserIntegrationEnabled { get; set; }
 
+        public bool PasskeyProviderEnabled { get; set; }
+        public bool ShowPasskeysWhileLocked { get; set; } = true;
+
         /// <summary>Time of the last successful sync on this device, per cloud.</summary>
         public Dictionary<CloudType, DateTimeOffset> LastSyncTimes { get; set => field = value ?? new(); } = new();
 

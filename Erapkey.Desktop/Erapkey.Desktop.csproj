@@ -7,6 +7,9 @@
     <TargetFramework>net11.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <ApplicationIcon>Resources\pass-man.ico</ApplicationIcon>
+    <ApplicationManifest>Package\Erapkey.manifest</ApplicationManifest>
+    <ApplicationManifest Condition="'$(Configuration)' == 'Debug'">Package\Erapkey.Dev.manifest</ApplicationManifest>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 	<ResolveComReferenceSilent>True</ResolveComReferenceSilent>
     <PublishReadyToRun>True</PublishReadyToRun>
     <PublishSingleFile>True</PublishSingleFile>
@@ -104,6 +107,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Windows resolves sparse MSIX logos relative to Erapkey.exe. -->
+    <Content Include="Package\Assets\*.png"
+             Link="Assets\%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest"
+             ExcludeFromSingleFile="true" />
     <None Update="settings.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>

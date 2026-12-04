@@ -15,7 +15,8 @@ namespace Erapkey.Desktop
                 .OnBeforeUninstallFastCallback(_ => Services.NativeMessagingRegistration.Unregister())
                 .Run();
 
-            var app = new App();
+            var app = new App(Array.Exists(args, argument =>
+                string.Equals(argument, "-Embedding", StringComparison.OrdinalIgnoreCase)));
             app.InitializeComponent();
             app.Run();
         }

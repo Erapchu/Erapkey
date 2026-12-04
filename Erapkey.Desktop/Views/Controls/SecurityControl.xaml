@@ -100,6 +100,23 @@
                     </TextBlock>
                 </StackPanel>
             </Border>
+
+            <Border Margin="0,8,0,0" Style="{StaticResource Card}"
+                    Visibility="{Binding PasskeyProvider.IsSupported, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}">
+                <StackPanel>
+                    <TextBlock FontWeight="SemiBold" Text="{Binding [PasskeyProvider], Source={x:Static loc:LocalizationManager.Instance}}" />
+                    <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" Text="{Binding PasskeyProvider.Status}" />
+                    <CheckBox Margin="0,10,0,0" IsChecked="{Binding ShowPasskeysWhileLocked}"
+                              IsEnabled="{Binding PasskeyProvider.HasIdentity}"
+                              Content="{Binding [ShowPasskeysWhileLocked], Source={x:Static loc:LocalizationManager.Instance}}" />
+                    <WrapPanel Margin="0,8,0,0">
+                        <Button Margin="0,0,8,4" Content="{Binding PasskeyRegistrationButtonText}"
+                                Command="{Binding TogglePasskeyRegistrationCommand}" />
+                        <Button Margin="0,0,0,4" Content="{Binding [PasskeyWindowsSettings], Source={x:Static loc:LocalizationManager.Instance}}"
+                                Command="{Binding OpenWindowsPasskeySettingsCommand}" />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
             <Border Margin="0,8,0,0" Style="{StaticResource Card}">
                 <StackPanel>
                     <DockPanel>

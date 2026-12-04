@@ -16,6 +16,7 @@ using Erapkey.Desktop.Hotkeys;
 using Erapkey.Core.Localization;
 using Erapkey.Core.Options;
 using Erapkey.Desktop.Services;
+using Erapkey.Desktop.Services.Passkeys;
 using Erapkey.Desktop.Services.WindowsHello;
 using Erapkey.Desktop.Settings;
 using Erapkey.Desktop.ViewModels;
@@ -44,6 +45,7 @@ namespace Erapkey.Desktop
     public partial class App : System.Windows.Application
     {
         private readonly Mutex _mutex;
+        private readonly bool _comActivation;
         private ServiceProvider _rootServices;
         private IServiceScope _vaultScope;
         private MainWindow _vaultWindow;
@@ -54,8 +56,11 @@ namespace Erapkey.Desktop
         private bool IsFirstInstance { get; }
         public IServiceProvider Services { get; private set; }
 
-        public App()
+        public App() : this(false) { }
+
+        internal App(bool comActivation)
         {
+            _comActivation = comActivation;
             _mutex = new Mutex(true, Constants.SingleInstanceMutexName, out bool isFirstInstance);
             IsFirstInstance = isFirstInstance;
 
@@ -65,7 +70,8 @@ namespace Erapkey.Desktop
             if (!IsFirstInstance)
             {
                 // Show main window and shutdown process
-                InterprocessHelper.ShowMainWindow();
+                if (!comActivation)
+                    InterprocessHelper.ShowMainWindow();
                 Environment.Exit(0);
             }
         }
@@ -126,6 +132,7 @@ namespace Erapkey.Desktop
             services.AddScoped<CredentialViewModelFactory>();
             services.AddSingleton<UpdateService>();
             services.AddSingleton<WindowsHelloUnlock>();
+            services.AddSingleton<PasskeyProvider>();
             services.AddSingleton<IVaultKeyObserver>(sp => sp.GetRequiredService<WindowsHelloUnlock>());
 
             // SSH agent: lives as long as the application and finds the vault of the current unlock itself.
@@ -174,23 +181,47 @@ namespace Erapkey.Desktop
                 .Build();
         }
 
-        private void Application_Startup(object sender, StartupEventArgs e)
+        private async void Application_Startup(object sender, StartupEventArgs e)
         {
             Constants.EnsurePaths();
             var settings = AppSettingsService.Load(out var settingsReadError);
             LocalizationManager.Instance.Apply(settings.Language);
             ThemeService.ApplyTheme(settings.ThemeMode);
 
+            var hiw = new HiddenInterprocessWindow(ShowVault);
+            var traySource = hiw.InitWithoutShowing();
+            var autoLock = new VaultAutoLock(traySource, settings, LockVault);
+            hiw.Closing += (_, _) => autoLock.Dispose();
+
+            if (_comActivation)
+            {
+                if (!settings.PasskeyProviderEnabled || !WindowsPasskeyApi.HasIdentity)
+                {
+                    Shutdown();
+                    return;
+                }
+                try
+                {
+                    await PrepareServicesAsync(settings, settingsReadError);
+                    StartBackgroundServices(hiw, traySource, settings);
+                    if (settings.BrowserIntegrationEnabled)
+                        StartBrowserIntegration(_rootServices);
+                    if (!await _rootServices.GetRequiredService<PasskeyProvider>().SetRegistrationAsync(true))
+                        Shutdown();
+                }
+                catch (Exception ex)
+                {
+                    Trace.TraceError("Erapkey COM startup failed: {0}", ex);
+                    Shutdown();
+                }
+                return;
+            }
+
             var preparation = new Lazy<Task<IServiceProvider>>(() => PrepareLoginAsync(settings, settingsReadError));
             var loginViewModel = new LoginWindowViewModel(
                 () => preparation.Value, File.Exists(Constants.PasswordsFilePath), WindowsHelloUnlock.IsOfferedFor(settings));
             var loginWindow = new LoginWindow(loginViewModel);
             _loginWindow = loginWindow;
-
-            var hiw = new HiddenInterprocessWindow(ShowVault);
-            var traySource = hiw.InitWithoutShowing();
-            var autoLock = new VaultAutoLock(traySource, settings, LockVault);
-            hiw.Closing += (_, _) => autoLock.Dispose();
 
             async void OnLoginContentRendered(object sender, EventArgs args)
             {
@@ -201,6 +232,7 @@ namespace Erapkey.Desktop
                     // Before the unlock: the extension can pair and learn that the vault is locked.
                     if (settings.BrowserIntegrationEnabled)
                         StartBrowserIntegration(_rootServices);
+                    await _rootServices.GetRequiredService<PasskeyProvider>().RestoreRegistrationAsync();
                 }
                 catch (Exception ex)
                 {
@@ -221,6 +253,12 @@ namespace Erapkey.Desktop
             }
 
             _loginWindow = null;
+            StartBackgroundServices(hiw, traySource, settings);
+            OpenVault();
+        }
+
+        private void StartBackgroundServices(HiddenInterprocessWindow hiw, System.Windows.Interop.HwndSource traySource, AppSettings settings)
+        {
             var trayIcon = new TrayIcon(traySource, ShowVault, _rootServices.GetRequiredService<ILogger<TrayIcon>>());
             hiw.Closing += (_, _) => trayIcon.Dispose();
 
@@ -230,14 +268,15 @@ namespace Erapkey.Desktop
 
             if (settings.SshAgentEnabled)
                 StartSshAgent(_rootServices);
-
-            OpenVault();
         }
 
         private void OpenVault()
         {
             _vaultWindow = Services.GetRequiredService<MainWindow>();
             MainWindow = _vaultWindow;
+            var passkeys = _rootServices.GetRequiredService<PasskeyProvider>();
+            passkeys.SetVault(Services.GetRequiredService<CredentialsCryptoService>());
+            _vaultWindow.Activated += (_, _) => _ = passkeys.RefreshStatusAsync();
             _vaultWindow.Show();
             _rootServices.GetRequiredService<BrowserPipeServer>().NotifyUnlocked();
             Dispatcher.BeginInvoke(PromptUpdate, DispatcherPriority.ApplicationIdle);
@@ -290,6 +329,9 @@ namespace Erapkey.Desktop
         internal CredentialsCryptoService UnlockedVault =>
             _vaultWindow != null && !_locking ? Services?.GetService<CredentialsCryptoService>() : null;
 
+        internal Task ReloadAfterPasskeyChangeAsync(CredentialsCryptoService vault) =>
+            UnlockedVault == vault ? Services.GetRequiredService<PasswordsViewModel>().ReloadCredentialsAsync() : Task.CompletedTask;
+
         /// <summary>Shows the unlock window, or brings the vault forward, without waiting for it.</summary>
         internal void RequestUnlock() => Dispatcher.BeginInvoke(ShowVault, DispatcherPriority.Normal);
 
@@ -314,9 +356,15 @@ namespace Erapkey.Desktop
             return true;
         }
 
-        private void ShowVault()
+        internal bool IsUnlockPromptOpen => _loginWindow != null;
+
+        internal void ShowPasskeyUnlock(nint owner, CancellationToken cancellation) => ShowVault(owner, cancellation);
+
+        private void ShowVault() => ShowVault(0, CancellationToken.None);
+
+        private void ShowVault(nint owner, CancellationToken cancellation)
         {
-            if (_locking)
+            if (cancellation.IsCancellationRequested || _locking || (_rootServices == null && _loginWindow == null))
                 return;
 
             if (_vaultWindow != null)
@@ -333,9 +381,19 @@ namespace Erapkey.Desktop
 
             _vaultScope = _rootServices.CreateScope();
             Services = _vaultScope.ServiceProvider;
-            var login = new LoginWindow(new LoginWindowViewModel(() => Task.FromResult(Services), true,
+            var login = new LoginWindow(new LoginWindowViewModel(() => Task.FromResult(Services), File.Exists(Constants.PasswordsFilePath),
                 _rootServices.GetRequiredService<WindowsHelloUnlock>().IsOffered));
+            if (owner != 0)
+            {
+                new System.Windows.Interop.WindowInteropHelper(login).Owner = owner;
+                login.WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            }
             _loginWindow = login;
+            using var registration = cancellation.Register(() => Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (_loginWindow == login)
+                    login.Close();
+            })));
             var accepted = login.ShowDialog() == true;
             _loginWindow = null;
             if (accepted)
@@ -362,6 +420,7 @@ namespace Erapkey.Desktop
             var scope = _vaultScope;
             _vaultScope = null;
             Services = null;
+            _rootServices.GetRequiredService<PasskeyProvider>().SetVault(null);
             var clearVault = scope.ServiceProvider.GetRequiredService<CredentialsCryptoService>().LockAsync();
             _rootServices.GetRequiredService<BrowserPipeServer>().NotifyLocked();
             WindowsClipboard.ClearIfOwned();
@@ -384,6 +443,14 @@ namespace Erapkey.Desktop
         }
 
         private async Task<IServiceProvider> PrepareLoginAsync(AppSettings settings, Exception settingsReadError)
+        {
+            await PrepareServicesAsync(settings, settingsReadError);
+            _vaultScope = _rootServices.CreateScope();
+            Services = _vaultScope.ServiceProvider;
+            return Services;
+        }
+
+        private async Task PrepareServicesAsync(AppSettings settings, Exception settingsReadError)
         {
             await Dispatcher.Yield(DispatcherPriority.ContextIdle);
             _rootServices = await Task.Run(() =>
@@ -408,14 +475,12 @@ namespace Erapkey.Desktop
                     throw;
                 }
             });
-            _vaultScope = _rootServices.CreateScope();
-            Services = _vaultScope.ServiceProvider;
-            return Services;
         }
 
         private void Application_Exit(object sender, ExitEventArgs e)
         {
             WindowsClipboard.ClearIfOwned();
+            _rootServices?.GetService<PasskeyProvider>()?.Stop();
             _rootServices?.GetService<SshAgentServer>()?.Stop();
             _rootServices?.GetService<BrowserPipeServer>()?.Stop();
             var logger = _rootServices?.GetService<ILogger<App>>();

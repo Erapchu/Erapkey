@@ -1087,4 +1087,58 @@
   <data name="BrowserPairingAllow" xml:space="preserve">
     <value>Подключить</value>
   </data>
+  <data name="Passkeys" xml:space="preserve">
+    <value>Ключи доступа</value>
+  </data>
+  <data name="PasskeyProvider" xml:space="preserve">
+    <value>Провайдер ключей доступа Windows</value>
+  </data>
+  <data name="PasskeyProviderNeedsIdentity" xml:space="preserve">
+    <value>Для регистрации провайдера установите пакет идентификации Erapkey.</value>
+  </data>
+  <data name="PasskeyProviderOff" xml:space="preserve">
+    <value>Провайдер выключен.</value>
+  </data>
+  <data name="PasskeyProviderOn" xml:space="preserve">
+    <value>Включён в Windows.</value>
+  </data>
+  <data name="PasskeyProviderEnableInWindows" xml:space="preserve">
+    <value>Провайдер зарегистрирован. Включите Erapkey в параметрах ключей доступа Windows.</value>
+  </data>
+  <data name="PasskeyProviderError" xml:space="preserve">
+    <value>Ошибка провайдера ключей доступа Windows</value>
+  </data>
+  <data name="PasskeyProviderRegister" xml:space="preserve">
+    <value>Зарегистрировать провайдер</value>
+  </data>
+  <data name="PasskeyProviderUnregister" xml:space="preserve">
+    <value>Удалить регистрацию провайдера</value>
+  </data>
+  <data name="PasskeyWindowsSettings" xml:space="preserve">
+    <value>Параметры ключей доступа Windows</value>
+  </data>
+  <data name="ShowPasskeysWhileLocked" xml:space="preserve">
+    <value>Показывать ключи доступа при заблокированном хранилище</value>
+  </data>
+  <data name="PasskeyCreate" xml:space="preserve">
+    <value>Сохранение ключа доступа</value>
+  </data>
+  <data name="PasskeySignIn" xml:space="preserve">
+    <value>Вход по ключу доступа</value>
+  </data>
+  <data name="PasskeyAccount" xml:space="preserve">
+    <value>Учётная запись</value>
+  </data>
+  <data name="PasskeyNewLogin" xml:space="preserve">
+    <value>Создать запись логина</value>
+  </data>
+  <data name="PasskeyContinueWithHello" xml:space="preserve">
+    <value>Продолжить с Windows Hello</value>
+  </data>
+  <data name="RemovePasskey" xml:space="preserve">
+    <value>Удалить ключ доступа</value>
+  </data>
+  <data name="RemovePasskeyConfirmation" xml:space="preserve">
+    <value>Удалить из Erapkey ключ доступа для {0} на {1}? Перед удалением убедитесь, что у вас есть другой способ входа.</value>
+  </data>
 </root>

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111927">
+  <meta name="description" content="Erapkey is an open-source password manager for Windows with a local encrypted vault and optional cloud sync.">
+  <title>Erapkey — Password manager for Windows</title>
+  <link rel="canonical" href="https://erapchu.github.io/erapkey/">
+  <link rel="icon" href="./icon.ico">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="site-header wrap">
+    <a class="brand" href="./"><img src="./icon.ico" width="32" height="32" alt=""> Erapkey</a>
+    <nav aria-label="Main navigation">
+      <a href="#features">Features</a>
+      <a href="https://github.com/Erapchu/Erapkey">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero wrap" aria-labelledby="headline">
+      <div>
+        <p class="platform">Open source · Windows x64</p>
+        <h1 id="headline">A password manager <em>for Windows.</em></h1>
+        <p class="intro">Keep passwords, verification codes and SSH keys in an encrypted vault on your PC. Sync with your cloud drive whenever you choose.</p>
+        <div class="downloads">
+          <a class="button" href="https://github.com/Erapchu/Erapkey/releases/latest/download/Erapkey.App-win-Setup.exe">Download for Windows</a>
+          <a class="button secondary" href="https://github.com/Erapchu/Erapkey/releases/latest/download/Erapkey.App-win-Portable.zip">Portable ZIP</a>
+        </div>
+        <a class="release-link" href="https://github.com/Erapchu/Erapkey/releases">Release notes and all downloads</a>
+      </div>
+
+      <figure class="preview">
+        <div class="window">
+          <div class="window-bar"><img src="./icon.ico" width="18" height="18" alt=""> Erapkey</div>
+          <div class="vault">
+            <div class="vault-list">
+              <p class="vault-heading">All entries</p>
+              <div class="entry active"><span class="entry-icon" aria-hidden="true">@</span><div>Example Mail<small>alex@example.com</small></div></div>
+              <div class="entry"><span class="entry-icon" aria-hidden="true">◇</span><div>Studio Wiki<small>wiki.example.com</small></div></div>
+              <div class="entry"><span class="entry-icon" aria-hidden="true">›_</span><div>Build server<small>SSH host</small></div></div>
+            </div>
+            <div class="vault-detail">
+              <p class="vault-heading">Example Mail</p>
+              <dl>
+                <dt>Login</dt><dd>alex@example.com</dd>
+                <dt>Password</dt><dd><span aria-label="Hidden password">••••••••••••</span></dd>
+                <dt>Website</dt><dd>mail.example.com</dd>
+              </dl>
+            </div>
+          </div>
+        </div>
+        <figcaption>Erapkey vault with sample entries</figcaption>
+      </figure>
+    </section>
+
+    <section class="features wrap" id="features" aria-labelledby="features-heading">
+      <h2 id="features-heading">Everyday tools for your vault</h2>
+      <div class="feature-list">
+        <article>
+          <span class="feature-icon" aria-hidden="true">◇</span>
+          <h3>Unlock with Windows Hello</h3>
+          <p>Use your PIN, fingerprint or face to open the vault. Erapkey locks it automatically when you step away.</p>
+        </article>
+        <article>
+          <span class="feature-icon" aria-hidden="true">#</span>
+          <h3>Passwords and 2FA codes</h3>
+          <p>Keep time-based verification codes alongside your logins and reach your accounts with a global shortcut.</p>
+        </article>
+        <article>
+          <span class="feature-icon" aria-hidden="true">›_</span>
+          <h3>SSH keys and hosts</h3>
+          <p>Connect with OpenSSH using keys from the built-in agent and approve each use from Erapkey.</p>
+        </article>
+      </div>
+      <div class="sync">
+        <div>
+          <h2>Bring your own cloud storage</h2>
+          <p>Keep your encrypted vault on this PC or sync it across Windows devices with Google Drive or Yandex Disk.</p>
+        </div>
+        <a class="button secondary" href="https://github.com/Erapchu/Erapkey#readme">Read the documentation</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer wrap">
+    <span>Erapkey</span>
+    <a href="https://github.com/Erapchu/Erapkey/blob/master/LICENSE">GPL-3.0 license</a>
+    <a href="https://github.com/Erapchu/Erapkey/issues">Report an issue</a>
+  </footer>
+</body>
+</html>

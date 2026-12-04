@@ -2,6 +2,8 @@
 
 Erapkey is a Windows password manager with a local encrypted vault, a quick-access popup for filling credentials in other applications, and optional cloud synchronization.
 
+[Erapkey website](https://erapchu.github.io/erapkey/)
+
 ## Features
 
 - Create, edit, delete, search and sort credentials. Each entry can contain a name, login, password, website, notes and additional fields.

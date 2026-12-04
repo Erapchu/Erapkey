@@ -1908,6 +1908,60 @@ namespace Erapkey.Language.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Password strength: fair.
+        /// </summary>
+        public static string PasswordStrengthFair {
+            get {
+                return ResourceManager.GetString("PasswordStrengthFair", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Password too long to estimate.
+        /// </summary>
+        public static string PasswordStrengthNotRated {
+            get {
+                return ResourceManager.GetString("PasswordStrengthNotRated", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Password strength: strong.
+        /// </summary>
+        public static string PasswordStrengthStrong {
+            get {
+                return ResourceManager.GetString("PasswordStrengthStrong", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Password strength: very strong.
+        /// </summary>
+        public static string PasswordStrengthVeryStrong {
+            get {
+                return ResourceManager.GetString("PasswordStrengthVeryStrong", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Password strength: very weak.
+        /// </summary>
+        public static string PasswordStrengthVeryWeak {
+            get {
+                return ResourceManager.GetString("PasswordStrengthVeryWeak", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Password strength: weak.
+        /// </summary>
+        public static string PasswordStrengthWeak {
+            get {
+                return ResourceManager.GetString("PasswordStrengthWeak", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to The password must fit in 32 UTF-8 bytes..
         /// </summary>
         public static string PasswordTooLong {

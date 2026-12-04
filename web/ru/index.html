@@ -9,9 +9,10 @@
   <link rel="alternate" hreflang="en" href="https://erapchu.github.io/erapkey/">
   <link rel="alternate" hreflang="ru" href="https://erapchu.github.io/erapkey/ru/">
   <link rel="stylesheet" href="../assets/style.css">
+  <script src="../assets/reveal.js" defer></script>
   <meta property="og:title" content="Erapkey — менеджер паролей для Windows">
   <meta property="og:description" content="Локальное зашифрованное хранилище, вход через Windows Hello, заполнение в браузере, SSH-агент и синхронизация по желанию.">
-  <meta property="og:image" content="https://erapchu.github.io/erapkey/images/main.png">
+  <meta property="og:image" content="https://erapchu.github.io/erapkey/images/main-concept.png">
   <meta property="og:url" content="https://erapchu.github.io/erapkey/ru/">
 </head>
 <body>
@@ -31,30 +32,52 @@
   <main>
     <div class="hero">
       <div class="wrap">
-        <h1>Ваши пароли — на вашем компьютере</h1>
-        <p class="lead">Erapkey — бесплатный менеджер паролей для Windows с открытым кодом. Он хранит зашифрованное хранилище на вашем диске, открывается через Windows Hello и, если нужно, синхронизируется через ваш Google Диск или Яндекс Диск.</p>
+        <p class="hero-label">Бесплатно и с открытым кодом</p>
+        <h1>Ваши пароли. <span>Ваши правила.</span></h1>
+        <p class="lead">Менеджер паролей для Windows. Зашифрованное хранилище всегда на вашем компьютере.</p>
         <div class="actions">
-          <a class="btn primary" href="https://github.com/Erapchu/Erapkey/releases/latest/download/Erapkey.App-win-Setup.exe">Скачать для Windows</a>
+          <a class="btn primary" href="https://github.com/Erapchu/Erapkey/releases/latest/download/Erapkey.App-win-Setup.exe"><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#i-windows"/></svg>Скачать для Windows</a>
           <a class="btn" href="https://github.com/Erapchu/Erapkey/releases/latest">Все файлы</a>
         </div>
-        <p class="hint">Windows 10 и 11, x64. Устанавливается для текущего пользователя без прав администратора. Есть и портативная версия в ZIP.</p>
-        <img class="shot" src="../images/main.png" width="1272" height="1002" alt="Главное окно Erapkey: банковские карты, SSH-ключи и хосты в одном списке и подробности выбранного хоста">
+        <p class="hint">Windows 10 и 11 · x64 · Установщик и портативный ZIP</p>
+        <figure class="preview">
+          <figcaption>Интерактивное демо · Пример данных</figcaption>
+          <iframe class="preview-frame" src="../preview/?lang=ru" title="Интерактивное демо Erapkey для Windows" allow="clipboard-write"></iframe>
+        </figure>
       </div>
+    </div>
+    <div class="trust">
+      <ul class="wrap">
+        <li><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#i-lock"/></svg>Шифрование AES-256</li>
+        <li><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#i-code"/></svg>Открытый код</li>
+        <li><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#i-device"/></svg>Без центрального сервера</li>
+      </ul>
     </div>
 
     <section id="features">
       <div class="wrap">
-        <h2>Возможности</h2>
+        <p class="section-label">Приватность по умолчанию</p>
+        <h2>Всё на своём месте.</h2>
         <div class="grid">
+          <div class="card">
+            <svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#i-lock"/></svg>
+            <h3>Ваше хранилище. Ваш компьютер.</h3>
+            <p>Пароли хранятся на вашем устройстве в зашифрованном виде. Учётная запись Erapkey не нужна.</p>
+          </div>
+          <div class="card">
+            <svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#i-face"/></svg>
+            <h3>Windows Hello</h3>
+            <p>Открывайте хранилище по лицу, отпечатку пальца или PIN-коду.</p>
+          </div>
+          <div class="card">
+            <svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#i-cloud"/></svg>
+            <h3>Ваше облако</h3>
+            <p>Синхронизируйте хранилище через Google Диск или Яндекс Диск. Erapkey объединяет изменения с нескольких компьютеров.</p>
+          </div>
           <div class="card">
             <svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#i-key"/></svg>
             <h3>Логины, заметки и группы</h3>
             <p>В каждой записи — логин, пароль, сайт, заметки и свои поля. Записи раскладываются по группам, поиск работает по названию, логину и сайту, в том числе в транслите.</p>
-          </div>
-          <div class="card">
-            <svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#i-eye"/></svg>
-            <h3>Вход через Windows Hello</h3>
-            <p>Открывайте хранилище PIN-кодом, отпечатком пальца или по лицу, а не вводите мастер-пароль каждый раз.</p>
           </div>
           <div class="card">
             <svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#i-lock-clock"/></svg>
@@ -77,11 +100,6 @@
             <p>Храните SSH-ключи в хранилище. <code>ssh</code>, <code>git</code> и другие клиенты OpenSSH входят с ними, а Erapkey спрашивает разрешения перед каждым использованием.</p>
           </div>
           <div class="card">
-            <svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#i-cloud"/></svg>
-            <h3>Синхронизация</h3>
-            <p>Синхронизируйте хранилище через Google Диск или Яндекс Диск. Изменения с нескольких компьютеров объединяются, а не затирают друг друга.</p>
-          </div>
-          <div class="card">
             <svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#i-gauge"/></svg>
             <h3>Надёжность пароля</h3>
             <p>Видно, насколько надёжен новый пароль, прямо при вводе. Оценка считается локально, ничего никуда не отправляется.</p>
@@ -96,29 +114,26 @@
     </section>
 
     <section id="security" class="alt">
-      <div class="wrap two-col">
-        <div>
-          <h2>Безопасность</h2>
-          <div class="grid" style="grid-template-columns: 1fr;">
-            <div class="card">
-              <h3>Надёжное шифрование</h3>
-              <p>Хранилище зашифровано AES-256-GCM. Его ключ защищён мастер-паролем через Argon2id.</p>
-            </div>
-            <div class="card">
-              <h3>Без нашего сервера</h3>
-              <p>Хранилище лежит в <code>%LocalAppData%\Erapkey</code>. При синхронизации в вашем облаке хранится только зашифрованный файл.</p>
-            </div>
-            <div class="card">
-              <h3>Блокируется само</h3>
-              <p>Хранилище блокируется вместе с Windows и после простоя, длительность которого вы выбираете сами: от 5 минут до 2 часов. Автоматические резервные копии восстанавливаются из настроек.</p>
-            </div>
-            <div class="card">
-              <h3>Открытый код</h3>
-              <p>Весь код на GitHub под лицензией GPL-3.0. <a href="https://github.com/Erapchu/Erapkey/blob/master/docs/ru/vault.md">Формат хранилища</a> описан.</p>
-            </div>
+      <div class="wrap">
+        <h2>Безопасность</h2>
+        <div class="grid security-grid">
+          <div class="card">
+            <h3>Надёжное шифрование</h3>
+            <p>Хранилище зашифровано AES-256-GCM. Его ключ защищён мастер-паролем через Argon2id.</p>
+          </div>
+          <div class="card">
+            <h3>Без нашего сервера</h3>
+            <p>Хранилище лежит в <code>%LocalAppData%\Erapkey</code>. При синхронизации в вашем облаке хранится только зашифрованный файл.</p>
+          </div>
+          <div class="card">
+            <h3>Блокируется само</h3>
+            <p>Хранилище блокируется вместе с Windows и после простоя, длительность которого вы выбираете сами: от 5 минут до 2 часов. Автоматические резервные копии восстанавливаются из настроек.</p>
+          </div>
+          <div class="card">
+            <h3>Открытый код</h3>
+            <p>Весь код на GitHub под лицензией GPL-3.0. <a href="https://github.com/Erapchu/Erapkey/blob/master/docs/ru/vault.md">Формат хранилища</a> описан.</p>
           </div>
         </div>
-        <img src="../images/settings.png" width="1272" height="1002" loading="lazy" alt="Настройки Erapkey: оформление, язык, безопасность, синхронизация и окно быстрого доступа">
       </div>
     </section>
 
@@ -126,7 +141,7 @@
       <div class="wrap">
         <h2>Начало работы</h2>
         <ol class="steps">
-          <li>Скачайте <a href="https://github.com/Erapchu/Erapkey/releases/latest/download/Erapkey.App-win-Setup.exe"><code>Erapkey.App-win-Setup.exe</code></a> и запустите его. Для портативной версии возьмите <code>Erapkey.App-win-Portable.zip</code> на <a href="https://github.com/Erapchu/Erapkey/releases/latest">странице релиза</a>.</li>
+          <li>Скачайте <a href="https://github.com/Erapchu/Erapkey/releases/latest/download/Erapkey.App-win-Setup.exe"><code>Erapkey.App-win-Setup.exe</code></a> и запустите его. Установщик работает для текущей учётной записи Windows без прав администратора. Для портативной версии возьмите <code>Erapkey.App-win-Portable.zip</code> на <a href="https://github.com/Erapchu/Erapkey/releases/latest">странице релиза</a>.</li>
           <li>Придумайте мастер-пароль не короче восьми символов. Восстановить его нельзя, поэтому запомните его и храните резервную копию хранилища.</li>
           <li>Если нужно, включите в настройках вход через Windows Hello, окно быстрого доступа и синхронизацию.</li>
         </ol>

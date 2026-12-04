@@ -14,7 +14,7 @@ Erapkey is a Windows password manager with a local encrypted vault, a quick-acce
 - Fill logins in Chrome and Edge with the Erapkey browser extension, which matches entries by the site of the tab, so a look-alike site gets nothing. In development; see [docs/browser-extension.md](docs/browser-extension.md).
 - Synchronize credentials with Google Drive or Yandex Disk after signing in.
 - Change the master password, choose a theme and select English, Russian or the system language.
-- Automatically lock the vault when the Windows session locks or after five minutes without keyboard or mouse input. Enter the master password to reopen it.
+- Automatically lock the vault when the Windows session locks and after a chosen period without keyboard or mouse input, from 5 minutes to 2 hours (5 minutes by default). Both can be turned off in **Settings → Security**. Enter the master password to reopen it.
 - Unlock the vault with Windows Hello (PIN, fingerprint or face) instead of the master password. See [Windows Hello unlock](#windows-hello-unlock).
 - Access the application from the Windows notification area.
 

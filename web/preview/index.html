@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Erapkey demo</title>
+  <link rel="stylesheet" href="preview.css">
+  <script src="settings.js" defer></script>
+  <script src="preview.js" defer></script>
+</head>
+<body>
+  <div class="window" hidden>
+    <header class="titlebar">
+      <img src="../favicon.ico" alt="" width="17" height="17">Erapkey
+      <div class="caption-controls" aria-hidden="true">
+        <span><svg viewBox="0 0 12 12"><path d="M1 6h10"/></svg></span>
+        <span><svg viewBox="0 0 12 12"><rect x="1.5" y="1.5" width="9" height="9"/></svg></span>
+        <span><svg viewBox="0 0 12 12"><path d="m1.5 1.5 9 9m0-9-9 9"/></svg></span>
+      </div>
+    </header>
+    <aside class="sidebar"></aside>
+    <section class="vault" aria-labelledby="heading">
+      <h1 id="heading"></h1>
+      <div class="toolbar">
+        <label class="search">
+          <input type="search" autocomplete="off">
+        </label>
+        <button type="button" class="sort">
+          <svg aria-hidden="true"><use href="../assets/icons.svg#i-sort"/></svg>
+        </button>
+        <button type="button" class="new-item"></button>
+      </div>
+      <div class="entries"></div>
+    </section>
+    <section class="details" tabindex="-1"></section>
+    <section class="settings-view" aria-labelledby="settings-heading" hidden></section>
+    <output class="status"></output>
+  </div>
+  <dialog class="dialog" aria-labelledby="dialog-title">
+    <form>
+      <h2 id="dialog-title"></h2>
+      <div class="dialog-body"></div>
+      <div class="dialog-actions">
+        <button type="submit" class="dialog-submit primary"></button>
+        <button type="button" class="dialog-cancel"></button>
+      </div>
+    </form>
+  </dialog>
+  <noscript><img class="fallback" src="../images/main-concept.png" alt="Erapkey for Windows"></noscript>
+</body>
+</html>

@@ -9,9 +9,10 @@
   <link rel="alternate" hreflang="en" href="https://erapchu.github.io/erapkey/">
   <link rel="alternate" hreflang="ru" href="https://erapchu.github.io/erapkey/ru/">
   <link rel="stylesheet" href="assets/style.css">
+  <script src="assets/reveal.js" defer></script>
   <meta property="og:title" content="Erapkey — password manager for Windows">
   <meta property="og:description" content="A local encrypted vault with Windows Hello unlock, browser filling, an SSH agent and optional cloud sync.">
-  <meta property="og:image" content="https://erapchu.github.io/erapkey/images/main.png">
+  <meta property="og:image" content="https://erapchu.github.io/erapkey/images/main-concept.png">
   <meta property="og:url" content="https://erapchu.github.io/erapkey/">
 </head>
 <body>
@@ -31,30 +32,52 @@
   <main>
     <div class="hero">
       <div class="wrap">
-        <h1>Your passwords, on your computer</h1>
-        <p class="lead">Erapkey is a free, open-source password manager for Windows. It keeps an encrypted vault on your disk, unlocks with Windows Hello and syncs through your own Google Drive or Yandex Disk if you want it to.</p>
+        <p class="hero-label">Free &amp; open source</p>
+        <h1>Your passwords. <span>Your rules.</span></h1>
+        <p class="lead">A private password manager for Windows. Keep your encrypted vault on your device.</p>
         <div class="actions">
-          <a class="btn primary" href="https://github.com/Erapchu/Erapkey/releases/latest/download/Erapkey.App-win-Setup.exe">Download for Windows</a>
+          <a class="btn primary" href="https://github.com/Erapchu/Erapkey/releases/latest/download/Erapkey.App-win-Setup.exe"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-windows"/></svg>Download for Windows</a>
           <a class="btn" href="https://github.com/Erapchu/Erapkey/releases/latest">All downloads</a>
         </div>
-        <p class="hint">Windows 10 and 11, x64. Installs for the current user without administrator rights. A portable ZIP is also available.</p>
-        <img class="shot" src="images/main.png" width="1272" height="1002" alt="Erapkey main window: bank cards, SSH keys and hosts in one list, and the details of the selected host">
+        <p class="hint">Windows 10 &amp; 11 · x64 · Installer and portable ZIP</p>
+        <figure class="preview">
+          <figcaption>Interactive demo · Sample data</figcaption>
+          <iframe class="preview-frame" src="preview/" title="Interactive demo of Erapkey for Windows" allow="clipboard-write"></iframe>
+        </figure>
       </div>
+    </div>
+    <div class="trust">
+      <ul class="wrap">
+        <li><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-lock"/></svg>AES-256 encryption</li>
+        <li><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-code"/></svg>Open source</li>
+        <li><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-device"/></svg>No central vault server</li>
+      </ul>
     </div>
 
     <section id="features">
       <div class="wrap">
-        <h2>Features</h2>
+        <p class="section-label">Designed for privacy</p>
+        <h2>Everything in its right place.</h2>
         <div class="grid">
+          <div class="card">
+            <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-lock"/></svg>
+            <h3>Your vault. Your device.</h3>
+            <p>Your encrypted vault lives on your computer. No Erapkey account required.</p>
+          </div>
+          <div class="card">
+            <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-face"/></svg>
+            <h3>Windows Hello</h3>
+            <p>Unlock the vault with your face, fingerprint or PIN.</p>
+          </div>
+          <div class="card">
+            <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-cloud"/></svg>
+            <h3>Your own cloud</h3>
+            <p>Sync the vault through Google Drive or Yandex Disk. Erapkey merges changes from several computers.</p>
+          </div>
           <div class="card">
             <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-key"/></svg>
             <h3>Logins, notes and groups</h3>
             <p>Store a login, password, website, notes and custom fields in each entry. Sort entries into groups, search by name, login or site, including transliterated text.</p>
-          </div>
-          <div class="card">
-            <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-eye"/></svg>
-            <h3>Windows Hello unlock</h3>
-            <p>Open the vault with a PIN, fingerprint or face instead of typing the master password every time.</p>
           </div>
           <div class="card">
             <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-lock-clock"/></svg>
@@ -77,11 +100,6 @@
             <p>Keep SSH keys in the vault. <code>ssh</code>, <code>git</code> and other OpenSSH clients sign in with them, and Erapkey asks before each use.</p>
           </div>
           <div class="card">
-            <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-cloud"/></svg>
-            <h3>Cloud sync</h3>
-            <p>Sync the vault through Google Drive or Yandex Disk. Changes from several computers are merged, not overwritten.</p>
-          </div>
-          <div class="card">
             <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-gauge"/></svg>
             <h3>Password strength</h3>
             <p>See how strong a new password is while you type it. The estimate runs locally; nothing is sent anywhere.</p>
@@ -96,29 +114,26 @@
     </section>
 
     <section id="security" class="alt">
-      <div class="wrap two-col">
-        <div>
-          <h2>Security</h2>
-          <div class="grid" style="grid-template-columns: 1fr;">
-            <div class="card">
-              <h3>Strong encryption</h3>
-              <p>The vault is encrypted with AES-256-GCM. Its key is protected by your master password through Argon2id.</p>
-            </div>
-            <div class="card">
-              <h3>No server of ours</h3>
-              <p>The vault lives in <code>%LocalAppData%\Erapkey</code>. Cloud sync stores only the encrypted file in your own cloud account.</p>
-            </div>
-            <div class="card">
-              <h3>Locks itself</h3>
-              <p>The vault locks when Windows locks and after a period without input that you choose, from 5 minutes to 2 hours. Automatic backups can be restored from Settings.</p>
-            </div>
-            <div class="card">
-              <h3>Open source</h3>
-              <p>All code is on GitHub under the GPL-3.0 license. The <a href="https://github.com/Erapchu/Erapkey/blob/master/docs/vault.md">vault format</a> is documented.</p>
-            </div>
+      <div class="wrap">
+        <h2>Security</h2>
+        <div class="grid security-grid">
+          <div class="card">
+            <h3>Strong encryption</h3>
+            <p>The vault is encrypted with AES-256-GCM. Its key is protected by your master password through Argon2id.</p>
+          </div>
+          <div class="card">
+            <h3>No server of ours</h3>
+            <p>The vault lives in <code>%LocalAppData%\Erapkey</code>. Cloud sync stores only the encrypted file in your own cloud account.</p>
+          </div>
+          <div class="card">
+            <h3>Locks itself</h3>
+            <p>The vault locks when Windows locks and after a period without input that you choose, from 5 minutes to 2 hours. Automatic backups can be restored from Settings.</p>
+          </div>
+          <div class="card">
+            <h3>Open source</h3>
+            <p>All code is on GitHub under the GPL-3.0 license. The <a href="https://github.com/Erapchu/Erapkey/blob/master/docs/vault.md">vault format</a> is documented.</p>
           </div>
         </div>
-        <img src="images/settings.png" width="1272" height="1002" loading="lazy" alt="Erapkey settings: appearance, language, security, cloud sync and the quick-access popup">
       </div>
     </section>
 
@@ -126,7 +141,7 @@
       <div class="wrap">
         <h2>Get started</h2>
         <ol class="steps">
-          <li>Download <a href="https://github.com/Erapchu/Erapkey/releases/latest/download/Erapkey.App-win-Setup.exe"><code>Erapkey.App-win-Setup.exe</code></a> and run it. For a portable copy, take <code>Erapkey.App-win-Portable.zip</code> from <a href="https://github.com/Erapchu/Erapkey/releases/latest">the release page</a>.</li>
+          <li>Download <a href="https://github.com/Erapchu/Erapkey/releases/latest/download/Erapkey.App-win-Setup.exe"><code>Erapkey.App-win-Setup.exe</code></a> and run it. It installs for your Windows account without requiring administrator rights. For a portable copy, take <code>Erapkey.App-win-Portable.zip</code> from <a href="https://github.com/Erapchu/Erapkey/releases/latest">the release page</a>.</li>
           <li>Choose a master password of at least eight characters. It cannot be recovered, so remember it and keep a backup of the vault.</li>
           <li>Turn on Windows Hello unlock, the quick-access popup and cloud sync in Settings, if you need them.</li>
         </ol>

@@ -10,6 +10,7 @@
   <link rel="alternate" hreflang="ru" href="https://erapchu.github.io/erapkey/ru/">
   <link rel="stylesheet" href="../assets/style.css">
   <script src="../assets/reveal.js" defer></script>
+  <script src="../assets/vault-diagram.js" defer></script>
   <meta property="og:title" content="Erapkey — менеджер паролей для Windows">
   <meta property="og:description" content="Локальное зашифрованное хранилище, вход через Windows Hello, заполнение в браузере, SSH-агент и синхронизация по желанию.">
   <meta property="og:image" content="https://erapchu.github.io/erapkey/images/main-concept.png">
@@ -140,6 +141,119 @@
             <p>Весь код на GitHub под лицензией GPL-3.0. <a href="https://github.com/Erapchu/Erapkey/blob/master/docs/ru/vault.md">Формат хранилища</a> описан.</p>
           </div>
         </div>
+        <section class="vault-protection" aria-labelledby="vault-protection-title">
+          <h3 id="vault-protection-title">Как Erapkey.dat защищает ваши данные</h3>
+          <p class="vault-intro">Данные шифруются случайным 256-битным ключом хранилища. Получить этот ключ можно через мастер-пароль или из защищённой копии на устройстве.</p>
+          <div class="vault-diagram">
+            <details class="vault-container">
+              <summary>
+                <span class="vault-file" aria-hidden="true">
+                  <span class="vault-file-tab"></span>
+                  <span class="vault-file-body"><svg aria-hidden="true"><use href="../assets/icons.svg#i-lock"/></svg></span>
+                </span>
+                <span class="vault-file-name">erapkey.dat</span>
+                <span class="vault-file-format">Формат файла 2</span>
+                <span class="vault-inspect">Посмотреть структуру файла <svg aria-hidden="true"><use href="../assets/icons.svg#i-chevron"/></svg></span>
+              </summary>
+              <ol class="vault-parts">
+                <li>
+                  <span class="vault-offset">Байты 0–49</span>
+                  <strong>Метаданные</strong>
+                  <p>Сигнатура <code>SPVAULT!</code>, версия формата, параметры и соль Argon2id, идентификатор ключа хранилища.</p>
+                </li>
+                <li>
+                  <span class="vault-offset">Байты 50–109</span>
+                  <strong>Зашифрованный ключ хранилища</strong>
+                  <p>Парольный слот: nonce AES-256-GCM (12 байт), зашифрованный ключ (32 байта) и тег аутентификации (16 байт).</p>
+                </li>
+                <li>
+                  <span class="vault-offset">С байта 110</span>
+                  <strong>Зашифрованные данные хранилища</strong>
+                  <p>Nonce AES-256-GCM (12 байт) и тег аутентификации (16 байт), затем зашифрованный JSON хранилища с байта 138.</p>
+                </li>
+              </ol>
+            </details>
+            <div class="vault-flow">
+              <h4>Как открывается хранилище</h4>
+              <div class="vault-branches">
+                <div class="vault-branch">
+                  <h5>Через мастер-пароль</h5>
+                  <ol class="vault-steps vault-branch-steps">
+                    <li>
+                      <details class="vault-step">
+                        <summary><svg aria-hidden="true"><use href="../assets/icons.svg#i-key"/></svg><span>Мастер-пароль</span></summary>
+                        <p>Разблокировка начинается с мастер-пароля, который вы вводите на своём устройстве.</p>
+                      </details>
+                    </li>
+                    <li>
+                      <details class="vault-step">
+                        <summary><svg aria-hidden="true"><use href="../assets/icons.svg#i-settings"/></svg><span>Argon2id</span></summary>
+                        <p>Использует соль и параметры из файла, чтобы вывести 256-битный ключ шифрования ключа.</p>
+                      </details>
+                    </li>
+                    <li>
+                      <details class="vault-step">
+                        <summary><svg aria-hidden="true"><use href="../assets/icons.svg#i-key"/></svg><span>Ключ шифрования ключа (KEK)</span></summary>
+                        <p>Ключ, выведенный из мастер-пароля, проверяет и расшифровывает парольный слот через AES-256-GCM.</p>
+                      </details>
+                    </li>
+                    <li>
+                      <details class="vault-step">
+                        <summary><svg aria-hidden="true"><use href="../assets/icons.svg#i-lock"/></svg><span>Расшифровка Vault Key<small>Зашифрованный ключ из файла</small></span></summary>
+                        <p>Парольный слот хранит зашифрованный ключ хранилища, nonce и тег аутентификации. При открытии слота восстанавливается исходный ключ.</p>
+                      </details>
+                    </li>
+                  </ol>
+                </div>
+                <span class="vault-alternative">или</span>
+                <div class="vault-branch">
+                  <h5>Через устройство</h5>
+                  <ol class="vault-steps vault-branch-steps">
+                    <li class="vault-device-methods">
+                      <details class="vault-step">
+                        <summary><svg aria-hidden="true"><use href="../assets/icons.svg#i-face"/></svg><span>Windows Hello<small>Доступно в Windows</small></span></summary>
+                        <p>Если функция включена, Windows Hello открывает защищённую RSA копию ключа из отдельного локального файла windowsHello.dat.</p>
+                      </details>
+                      <span class="vault-alternative">или</span>
+                      <details class="vault-step vault-step-possible">
+                        <summary><svg aria-hidden="true"><use href="../assets/icons.svg#i-face"/></svg><span>Face ID<small>Возможный вариант для iOS</small></span></summary>
+                        <p>Клиент для iOS мог бы использовать Face ID для доступа к защищённому ключу хранилища в Keychain устройства.</p>
+                      </details>
+                    </li>
+                    <li>
+                      <details class="vault-step">
+                        <summary><svg aria-hidden="true"><use href="../assets/icons.svg#i-lock"/></svg><span>Получение ключа с устройства</span></summary>
+                        <p>После проверки пользователя приложение получает ранее сохранённую защищённую копию ключа этого хранилища.</p>
+                      </details>
+                    </li>
+                  </ol>
+                </div>
+              </div>
+              <div class="vault-join" aria-hidden="true"></div>
+              <ol class="vault-steps vault-common">
+                <li>
+                  <details class="vault-step">
+                    <summary><svg aria-hidden="true"><use href="../assets/icons.svg#i-key"/></svg><span>Ключ хранилища (VK)<small>Случайный · 256 бит</small></span></summary>
+                    <p>Обе ветки дают один и тот же ключ хранилища. Приложение проверяет его соответствие заголовку файла.</p>
+                  </details>
+                </li>
+                <li class="vault-inputs">
+                  <details class="vault-step">
+                    <summary><svg aria-hidden="true"><use href="../assets/icons.svg#i-lock"/></svg><span>AES-256-GCM</span></summary>
+                    <p>С ключом хранилища AES-256-GCM проверяет подлинность заголовка и расшифровывает данные.</p>
+                  </details>
+                  <span class="vault-input-arrow" aria-hidden="true">←</span>
+                  <details class="vault-step">
+                    <summary><svg aria-hidden="true"><use href="../assets/icons.svg#i-code"/></svg><span>Зашифрованные данные</span></summary>
+                    <p>Шифротекст, nonce и тег аутентификации считываются из erapkey.dat.</p>
+                  </details>
+                </li>
+                <li class="vault-flow-result">Расшифрованные данные хранилища</li>
+              </ol>
+            </div>
+          </div>
+          <p class="vault-note"><strong>Единый формат хранилища, независимый от ОС.</strong> Клиенты с поддержкой формата 2 используют ту же структуру <code>erapkey.dat</code> и то же шифрование AES-256-GCM. Защищённая копия ключа для разблокировки остаётся на устройстве. Место синхронизации зашифрованного файла выбираете вы.</p>
+        </section>
       </div>
     </section>
 

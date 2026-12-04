@@ -1,4 +1,7 @@
+using Erapkey.Core.Helpers;
+using Erapkey.Desktop.Helpers;
 using System;
+using System.Threading;
 using Velopack;
 
 namespace Erapkey.Desktop
@@ -14,6 +17,16 @@ namespace Erapkey.Desktop
                 // Browsers must not keep starting a host that is gone.
                 .OnBeforeUninstallFastCallback(_ => Services.NativeMessagingRegistration.Unregister())
                 .Run();
+
+            // The named mutex marks the running instance. It must stay alive until the application ends:
+            // once its handle is closed (Dispose or the finalizer), the next start considers itself the first.
+            using var instanceMutex = new Mutex(true, Constants.SingleInstanceMutexName, out var isFirstInstance);
+            if (!isFirstInstance)
+            {
+                // Bring the running instance forward and leave.
+                InterprocessHelper.ShowMainWindow();
+                return;
+            }
 
             var app = new App();
             app.InitializeComponent();

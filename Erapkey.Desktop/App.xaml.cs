@@ -1,20 +1,9 @@
-﻿using AsyncKeyedLock;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
+﻿using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-using NLog.Extensions.Logging;
-using Erapkey.FavIcons.Application;
-using Erapkey.FavIcons.Repository;
-using Erapkey.Core.Authorization.Brokers;
 using Erapkey.Core.Authorization.TokenHolders;
-using Erapkey.Core.Clouds.Services;
 using Erapkey.Desktop.Extensions;
 using Erapkey.Desktop.Helpers;
-using Erapkey.Desktop.Hotkeys;
 using Erapkey.Core.Localization;
-using Erapkey.Core.Options;
 using Erapkey.Desktop.Services;
 using Erapkey.Desktop.Services.WindowsHello;
 using Erapkey.Desktop.Settings;
@@ -24,11 +13,9 @@ using Erapkey.Desktop.Views.Helpers;
 using Erapkey.Desktop.Views;
 using Erapkey.Desktop.Views.Windows;
 using System;
-using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
@@ -43,7 +30,6 @@ namespace Erapkey.Desktop
     /// </summary>
     public partial class App : System.Windows.Application
     {
-        private readonly Mutex _mutex;
         private ServiceProvider _rootServices;
         private IServiceScope _vaultScope;
         private MainWindow _vaultWindow;
@@ -51,127 +37,12 @@ namespace Erapkey.Desktop
         private bool _locking;
         private bool _updatePrompted;
 
-        private bool IsFirstInstance { get; }
         public IServiceProvider Services { get; private set; }
 
         public App()
         {
-            _mutex = new Mutex(true, Constants.SingleInstanceMutexName, out bool isFirstInstance);
-            IsFirstInstance = isFirstInstance;
-
             AppDomain.CurrentDomain.UnhandledException += CurrentDomain_UnhandledException;
             Current.DispatcherUnhandledException += Current_DispatcherUnhandledException;
-
-            if (!IsFirstInstance)
-            {
-                // Show main window and shutdown process
-                InterprocessHelper.ShowMainWindow();
-                Environment.Exit(0);
-            }
-        }
-
-        private static ServiceProvider ConfigureServices(IConfiguration configuration, AppSettings settings)
-        {
-            var services = new ServiceCollection();
-
-            services.AddOptions();
-
-            // NLog
-            services.AddLogging(lb =>
-            {
-                lb.ClearProviders();
-                lb.SetMinimumLevel(Microsoft.Extensions.Logging.LogLevel.Trace);
-                lb.AddNLog(configuration);
-            });
-
-            services.AddHttpClient();
-            services.AddSingleton<IUserDataProtector, DpapiUserDataProtector>();
-
-            // Clouds
-            // Google
-            services.Configure<GoogleDriveConfig>(configuration.GetSection("Settings:GoogleDriveConfig"));
-            services.AddHttpClient(nameof(OAuthProvider)).RemoveAllLoggers();
-            services.AddTransient<GoogleOAuthProvider>();
-            services.AddSingleton<GoogleDriveTokenHolder>();
-            services.AddSingleton<GoogleDriveCloudService>();
-
-            services.Configure<YandexDiskConfig>(configuration.GetSection("Settings:YandexDiskConfig"));
-            services.AddHttpClient(YandexDiskCloudService.HttpClientName).RemoveAllLoggers();
-            services.AddSingleton<YandexOAuthProvider>();
-            services.AddSingleton<YandexDiskTokenHolder>();
-            services.AddSingleton<YandexDiskCloudService>();
-            services.AddTransient<CryptoService>();
-            services.AddSingleton<CloudServiceProvider>();
-
-            // Windows
-            services.AddScoped<MainWindow>();
-            services.AddScoped<MainWindowViewModel>();
-            services.AddScoped<PasswordsViewModel>();
-            services.AddScoped<CloudSyncViewModel>();
-            services.AddScoped<SettingsViewModel>();
-            services.AddScoped<TrashViewModel>();
-
-            // Popup
-            services.AddTransient<PopupWindow>();
-            services.AddTransient<PopupViewModel>();
-
-            // Main services
-            services.AddScoped<CredentialsCryptoService>();
-            services.AddSingleton<ThemeService>();
-            services.AddSingleton(settings);
-            services.AddSingleton<AppSettingsService>();
-            services.AddScoped<SyncService>();
-            services.AddSingleton<HotkeysService>();
-            services.AddSingleton<ImageService>();
-            services.AddScoped<CredentialViewModelFactory>();
-            services.AddSingleton<UpdateService>();
-            services.AddSingleton<WindowsHelloUnlock>();
-            services.AddSingleton<IVaultKeyObserver>(sp => sp.GetRequiredService<WindowsHelloUnlock>());
-
-            // SSH agent: lives as long as the application and finds the vault of the current unlock itself.
-            services.AddSingleton<SshAgentKeyStore>();
-            services.AddSingleton<ISshAgentKeyStore>(sp => sp.GetRequiredService<SshAgentKeyStore>());
-            services.AddSingleton<SshAgent>();
-            services.AddSingleton<SshAgentServer>();
-
-            // Browser extension: the pipe for Erapkey.NativeHost.exe, see docs/browser-extension.md.
-            services.AddSingleton(sp => new BrowserPairingStore(
-                Path.Combine(Constants.LocalAppDataDirectoryPath, "browserPairings.dat"), sp.GetRequiredService<IUserDataProtector>(),
-                sp.GetRequiredService<ILogger<BrowserPairingStore>>()));
-            services.AddSingleton<IBrowserBackend, BrowserBackend>();
-            services.AddSingleton<BrowserPipeServer>();
-            services.AddSingleton<NativeMessagingRegistration>();
-            services.AddSingleton(new AsyncKeyedLocker<string>(o =>
-            {
-                o.PoolSize = 20;
-                o.PoolInitialFill = 1;
-            }));
-
-            // favicons
-            services.AddSingleton<IFavIconCollector, FavIconCollector>();
-            services.Configure<FavIconCacheOptions>(configuration.GetSection("FavIconCacheOptions"));
-            services.AddScoped<FavIconCacheService>();
-            services.AddScoped<IFavIconRepository, FavIconRepository>();
-            services.AddDbContext<FavIconDbContext>((sp, options) => options.UseSqlite(sp.GetService<IOptions<FavIconCacheOptions>>().Value.ConnectionString));
-
-            return services.BuildServiceProvider();
-        }
-
-        private static IConfiguration BuildConfiguration()
-        {
-            return new ConfigurationBuilder()
-                .SetBasePath(AppDomain.CurrentDomain.BaseDirectory)
-                .AddJsonFile("settings.json", optional: false, reloadOnChange: true)
-                // OAuth client credentials; not in git, generated by CI from repository secrets.
-                .AddJsonFile("settings.secrets.json", optional: true, reloadOnChange: false)
-                .AddEnvironmentVariables()
-                // Logs and the favicon cache go to the data folder of this instance (Erapkey or Erapkey.Dev).
-                .AddInMemoryCollection(new Dictionary<string, string>
-                {
-                    ["NLog:variables:logDir"] = Constants.LogsDirectoryPath,
-                    ["FavIconCacheOptions:ConnectionString"] = "Data Source=" + Path.Combine(Constants.CacheDirectoryPath, "FavIcon.db"),
-                })
-                .Build();
         }
 
         private void Application_Startup(object sender, StartupEventArgs e)
@@ -388,8 +259,7 @@ namespace Erapkey.Desktop
             await Dispatcher.Yield(DispatcherPriority.ContextIdle);
             _rootServices = await Task.Run(() =>
             {
-                var configuration = BuildConfiguration();
-                var services = ConfigureServices(configuration, settings);
+                var services = AppServices.Build(settings);
                 try
                 {
                     if (settingsReadError is not null)

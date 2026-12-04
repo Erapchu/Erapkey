@@ -27,6 +27,16 @@ namespace Erapkey.Desktop.Views.Controls.Entries
             TotpQrStatus.Text = string.Empty;
         }
 
+        private void Editor_Loaded(object sender, RoutedEventArgs e) => UpdatePasswordStrength();
+
+        private void PasswordEditBox_TextChanged(object sender, TextChangedEventArgs e) => UpdatePasswordStrength();
+
+        private void UpdatePasswordStrength()
+        {
+            if (PasswordEditBox is { } input)
+                PasswordStrengthMeter?.Schedule(() => input.Text, input.Text.Length != 0);
+        }
+
         private void ReplaceTotp_Click(object sender, RoutedEventArgs e)
         {
             if (Draft is { } draft)

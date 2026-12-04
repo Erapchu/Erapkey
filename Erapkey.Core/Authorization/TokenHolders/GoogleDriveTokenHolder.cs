@@ -1,10 +1,10 @@
 using Microsoft.Extensions.Logging;
 using Erapkey.Core.Helpers;
+using Erapkey.Core.Services;
 using System.IO;
 
 namespace Erapkey.Core.Authorization.TokenHolders
 {
-    public class GoogleDriveTokenHolder(ILogger<GoogleDriveTokenHolder> logger) : ProtectedTokenHolder(
-        Path.Combine(Constants.LocalAppDataDirectoryPath, "googleDrive.token"), logger,
-        Constants.GoogleDriveFilePath);
+    public class GoogleDriveTokenHolder(IUserDataProtector protector, ILogger<GoogleDriveTokenHolder> logger) : ProtectedTokenHolder(
+        Path.Combine(Constants.LocalAppDataDirectoryPath, "googleDrive.token"), protector, logger);
 }

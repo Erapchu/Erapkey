@@ -6,6 +6,7 @@
     xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:loc="clr-namespace:Erapkey.Core.Localization;assembly=Erapkey.Core"
+    xmlns:controls="clr-namespace:Erapkey.Desktop.Views.Controls"
     xmlns:vm="clr-namespace:Erapkey.Desktop.ViewModels"
     Title="{Binding [Authorize], Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay}"
     Icon="/Erapkey;component/Resources/pass-man.ico"
@@ -86,7 +87,11 @@
                     Visibility="Collapsed" />
             </Grid>
         </DockPanel>
-        <TextBlock Grid.Row="2" Margin="0,6,0,0" VerticalAlignment="Top" Text="{Binding HelperText}" TextWrapping="Wrap" />
+        <StackPanel Grid.Row="2">
+            <controls:PasswordStrengthIndicator x:Name="PasswordStrengthMeter"
+                Visibility="{Binding IsCreatingVault, Converter={StaticResource BooleanToVisibilityConverter}}" />
+            <TextBlock Margin="0,6,0,0" Text="{Binding HelperText}" TextWrapping="Wrap" />
+        </StackPanel>
         <ProgressBar
             Grid.Row="3"
             Height="4"

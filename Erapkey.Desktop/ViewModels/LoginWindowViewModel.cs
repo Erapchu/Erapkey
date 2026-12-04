@@ -43,6 +43,8 @@ namespace Erapkey.Desktop.ViewModels
 
         public string HintText { get; }
 
+        public bool IsCreatingVault => _allowCreate;
+
         public bool IsCapsLockEnabled => Console.CapsLock;
 
         public string Password { get; set; }

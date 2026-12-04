@@ -1087,4 +1087,22 @@
   <data name="BrowserPairingAllow" xml:space="preserve">
     <value>Подключить</value>
   </data>
+  <data name="PasswordStrengthVeryWeak" xml:space="preserve">
+    <value>Надёжность пароля: очень слабый</value>
+  </data>
+  <data name="PasswordStrengthWeak" xml:space="preserve">
+    <value>Надёжность пароля: слабый</value>
+  </data>
+  <data name="PasswordStrengthFair" xml:space="preserve">
+    <value>Надёжность пароля: средний</value>
+  </data>
+  <data name="PasswordStrengthStrong" xml:space="preserve">
+    <value>Надёжность пароля: сильный</value>
+  </data>
+  <data name="PasswordStrengthVeryStrong" xml:space="preserve">
+    <value>Надёжность пароля: очень сильный</value>
+  </data>
+  <data name="PasswordStrengthNotRated" xml:space="preserve">
+    <value>Пароль слишком длинный для оценки</value>
+  </data>
 </root>

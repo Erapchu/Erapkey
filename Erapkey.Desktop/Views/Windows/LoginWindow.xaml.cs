@@ -38,7 +38,13 @@ namespace Erapkey.Desktop.Views.Windows
             if (sender is not PasswordBox passwordBox)
                 return;
 
-            ViewModel.Password = passwordBox.Password;
+            if (ViewModel is not { } model)
+                return;
+
+            var password = passwordBox.Password;
+            model.Password = password;
+            if (model.IsCreatingVault)
+                PasswordStrengthMeter?.Schedule(() => passwordBox.Password, password.Length != 0);
         }
 
         private void ShowPassword_Changed(object sender, RoutedEventArgs e)

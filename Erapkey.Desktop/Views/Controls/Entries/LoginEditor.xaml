@@ -4,12 +4,14 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:controls="clr-namespace:Erapkey.Desktop.Views.Controls"
     xmlns:entries="clr-namespace:Erapkey.Desktop.Views.Controls.Entries"
     xmlns:evm="clr-namespace:Erapkey.Desktop.ViewModels.Entries"
     xmlns:loc="clr-namespace:Erapkey.Core.Localization;assembly=Erapkey.Core"
     d:DataContext="{d:DesignInstance Type=evm:LoginViewModel}"
     mc:Ignorable="d"
     IsTabStop="False" Focusable="False"
+    Loaded="Editor_Loaded"
     DataContextChanged="Editor_DataContextChanged">
     <UserControl.Resources>
         <ResourceDictionary Source="EntryResources.xaml" />
@@ -22,7 +24,8 @@
         <Label Margin="0,12,0,0" Padding="0,0,0,6" Content="{Binding [Password], Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay}" Target="{Binding ElementName=PasswordEditBox}" />
         <TextBox x:Name="PasswordEditBox" MaxLength="200"
                  FontFamily="{StaticResource PasswordFontFamily}" FontSize="{StaticResource PasswordFontSize}"
-                 Text="{Binding PasswordFieldVM.Value, UpdateSourceTrigger=PropertyChanged}" />
+                 Text="{Binding PasswordFieldVM.Value, UpdateSourceTrigger=PropertyChanged}" TextChanged="PasswordEditBox_TextChanged" />
+        <controls:PasswordStrengthIndicator x:Name="PasswordStrengthMeter" />
         <StackPanel Margin="0,12,0,0"
                     Visibility="{Binding ShowCurrentTotp, Converter={StaticResource BooleanToVisibilityConverter}}">
             <TextBlock Margin="0,0,0,6" Text="{Binding [TotpCode], Source={x:Static loc:LocalizationManager.Instance}}" />

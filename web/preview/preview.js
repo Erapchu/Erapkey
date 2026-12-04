@@ -109,6 +109,7 @@ const heading = document.querySelector("#heading");
 const entries = document.querySelector(".entries");
 const details = document.querySelector(".details");
 const windowDemo = document.querySelector(".window");
+const fallback = document.querySelector(".fallback");
 const vault = document.querySelector(".vault");
 const settingsView = document.querySelector(".settings-view");
 const status = document.querySelector(".status");
@@ -130,6 +131,11 @@ let submitDialog;
 function renderChrome() {
   document.documentElement.lang = text("en", "ru");
   document.title = text("Erapkey demo", "Демо Erapkey");
+  const screenshot = text("../images/main-concept.png", "../images/main-concept-ru.png");
+  fallback.setAttribute("href", screenshot);
+  const screenshotImage = fallback.querySelector("img");
+  screenshotImage.setAttribute("src", screenshot);
+  screenshotImage.alt = text("Erapkey for Windows", "Erapkey для Windows");
   monthFormat = new Intl.DateTimeFormat(document.documentElement.lang, { month: "long", year: "numeric", timeZone: "UTC" });
   dateFormat = new Intl.DateTimeFormat(document.documentElement.lang, { dateStyle: "medium", timeZone: "UTC" });
   sidebar.innerHTML = `
@@ -170,7 +176,6 @@ function showSettings(show) {
   settingsView.hidden = !show;
   vault.hidden = show;
   details.hidden = show;
-  windowDemo.classList.toggle("show-settings", show);
   sidebar.querySelector('[data-action="settings"]').setAttribute("aria-pressed", String(show));
 }
 
@@ -474,6 +479,11 @@ details.addEventListener("click", (event) => {
 });
 
 const renderSettings = setupSettingsPreview(settingsView, { text, icon, option, onLanguageChange: setDemoLanguage });
+const narrowPreview = matchMedia("(max-width: 720px), (hover: none) and (pointer: coarse)");
+narrowPreview.addEventListener("change", (event) => {
+  if (event.matches && dialog.open) dialog.close();
+});
 renderChrome();
-windowDemo.hidden = false;
 renderList();
+document.documentElement.classList.add("demo-ready");
+windowDemo.hidden = false;

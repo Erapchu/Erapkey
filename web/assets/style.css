@@ -220,18 +220,25 @@ code {
   font-size: 0.8rem;
 }
 
-.preview-frame {
+.preview-frame,
+.preview-static {
   display: block;
   width: 100%;
-  height: 510px;
   border: 0;
   border-radius: 14px 14px 0 0;
   background: #191f28;
   box-shadow: 0 20px 70px #10151180;
 }
 
-@media (max-width: 708px) {
-  .preview-frame { height: 760px; }
+.preview-frame { height: 510px; }
+.preview-static, .preview-static-label { display: none; }
+.preview-static img { display: block; width: 100%; height: auto; border-radius: inherit; }
+
+/* Leave room for the page gutters and scrollbar around the desktop demo. */
+@media (max-width: 800px), (hover: none) and (pointer: coarse) {
+  .preview-frame, .preview-interactive-label { display: none; }
+  .preview-static { display: block; }
+  .preview-static-label { display: inline; }
 }
 
 .trust {

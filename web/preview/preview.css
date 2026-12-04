@@ -47,7 +47,9 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 }
 svg { width: 18px; height: 18px; flex: none; }
 [hidden] { display: none !important; }
-.fallback { display: block; width: 100%; }
+.fallback { display: block; }
+.fallback img { display: block; width: 100%; height: auto; }
+.demo-ready .fallback { display: none; }
 
 .window {
   display: grid;
@@ -242,20 +244,7 @@ small { font-size: 11px; color: var(--muted); }
   from { transform: translateX(6px); opacity: 0.6; }
 }
 
-@media (max-width: 660px) {
-  .window { grid-template: 36px auto 255px minmax(0, 1fr) / minmax(0, 1fr); }
-  .sidebar { flex-direction: row; flex-wrap: wrap; padding: 6px; gap: 3px; border: 0; border-bottom: 1px solid var(--line); }
-  .nav-item { width: auto; padding: 4px 6px; min-height: 28px; font-size: 12px; gap: 4px; }
-  .nav-item svg { width: 14px; height: 14px; }
-  .nav-title { display: none; }
-  .nav-title.group-heading { display: contents; }
-  .group-heading > span { display: none; }
-  .nav-bottom { display: contents; }
-  .vault { border: 0; border-bottom: 1px solid var(--line); padding-top: 8px; }
-  .vault h1 { font-size: 18px; margin-bottom: 7px; }
-  .details { padding: 7px; }
-  .window.show-settings { grid-template-rows: 36px auto minmax(0, 1fr); }
-  .settings-view { grid-column: 1; padding: 10px 7px; }
-  .setting-row { gap: 7px; padding-inline: 8px; }
-  .setting-block p { margin-left: 33px; }
+@media (max-width: 720px), (hover: none) and (pointer: coarse) {
+  .window { display: none; }
+  .demo-ready .fallback { display: block; }
 }

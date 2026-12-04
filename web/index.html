@@ -10,6 +10,7 @@
   <link rel="alternate" hreflang="ru" href="https://erapchu.github.io/erapkey/ru/">
   <link rel="stylesheet" href="assets/style.css">
   <script src="assets/reveal.js" defer></script>
+  <script src="assets/vault-diagram.js" defer></script>
   <meta property="og:title" content="Erapkey — password manager for Windows">
   <meta property="og:description" content="A local encrypted vault with Windows Hello unlock, browser filling, an SSH agent and optional cloud sync.">
   <meta property="og:image" content="https://erapchu.github.io/erapkey/images/main-concept.png">
@@ -41,8 +42,14 @@
         </div>
         <p class="hint">Windows 10 &amp; 11 · x64 · Installer and portable ZIP</p>
         <figure class="preview">
-          <figcaption>Interactive demo · Sample data</figcaption>
-          <iframe class="preview-frame" src="preview/" title="Interactive demo of Erapkey for Windows" allow="clipboard-write"></iframe>
+          <figcaption>
+            <span class="preview-interactive-label">Interactive demo · Sample data</span>
+            <span class="preview-static-label">Erapkey for Windows · Tap to enlarge</span>
+          </figcaption>
+          <iframe class="preview-frame" src="preview/" title="Interactive demo of Erapkey for Windows" allow="clipboard-write" loading="lazy"></iframe>
+          <a class="preview-static" href="images/main-concept.png">
+            <img src="images/main-concept.png" width="1880" height="1020" alt="Erapkey desktop window with the entry list and selected host">
+          </a>
         </figure>
       </div>
     </div>
@@ -134,6 +141,119 @@
             <p>All code is on GitHub under the GPL-3.0 license. The <a href="https://github.com/Erapchu/Erapkey/blob/master/docs/vault.md">vault format</a> is documented.</p>
           </div>
         </div>
+        <section class="vault-protection" aria-labelledby="vault-protection-title">
+          <h3 id="vault-protection-title">How Erapkey.dat protects your data</h3>
+          <p class="vault-intro">A random 256-bit vault key encrypts the data. A master password or a device-protected copy can recover that same key.</p>
+          <div class="vault-diagram">
+            <details class="vault-container">
+              <summary>
+                <span class="vault-file" aria-hidden="true">
+                  <span class="vault-file-tab"></span>
+                  <span class="vault-file-body"><svg aria-hidden="true"><use href="assets/icons.svg#i-lock"/></svg></span>
+                </span>
+                <span class="vault-file-name">erapkey.dat</span>
+                <span class="vault-file-format">File format 2</span>
+                <span class="vault-inspect">Inspect file structure <svg aria-hidden="true"><use href="assets/icons.svg#i-chevron"/></svg></span>
+              </summary>
+              <ol class="vault-parts">
+                <li>
+                  <span class="vault-offset">Bytes 0–49</span>
+                  <strong>Metadata</strong>
+                  <p>Magic <code>SPVAULT!</code>, format version, Argon2id parameters and salt, and the vault key ID.</p>
+                </li>
+                <li>
+                  <span class="vault-offset">Bytes 50–109</span>
+                  <strong>Encrypted Vault Key</strong>
+                  <p>The password slot. AES-256-GCM nonce (12 B), wrapped vault key (32 B), and authentication tag (16 B).</p>
+                </li>
+                <li>
+                  <span class="vault-offset">Byte 110 onward</span>
+                  <strong>Encrypted Vault Data</strong>
+                  <p>AES-256-GCM nonce (12 B) and authentication tag (16 B), followed by encrypted vault JSON from byte 138.</p>
+                </li>
+              </ol>
+            </details>
+            <div class="vault-flow">
+              <h4>Unlock flow</h4>
+              <div class="vault-branches">
+                <div class="vault-branch">
+                  <h5>Master password</h5>
+                  <ol class="vault-steps vault-branch-steps">
+                    <li>
+                      <details class="vault-step">
+                        <summary><svg aria-hidden="true"><use href="assets/icons.svg#i-key"/></svg><span>Master Password</span></summary>
+                        <p>Password unlock starts with the master password you enter on your device.</p>
+                      </details>
+                    </li>
+                    <li>
+                      <details class="vault-step">
+                        <summary><svg aria-hidden="true"><use href="assets/icons.svg#i-settings"/></svg><span>Argon2id</span></summary>
+                        <p>Uses the salt and parameters in the file to derive a 256-bit key-encryption key.</p>
+                      </details>
+                    </li>
+                    <li>
+                      <details class="vault-step">
+                        <summary><svg aria-hidden="true"><use href="assets/icons.svg#i-key"/></svg><span>Key-encryption key (KEK)</span></summary>
+                        <p>The password-derived key authenticates and decrypts the password slot with AES-256-GCM.</p>
+                      </details>
+                    </li>
+                    <li>
+                      <details class="vault-step">
+                        <summary><svg aria-hidden="true"><use href="assets/icons.svg#i-lock"/></svg><span>Unwrap Vault Key<small>Encrypted Vault Key from the file</small></span></summary>
+                        <p>The password slot contains the encrypted vault key, its nonce and authentication tag. Opening it recovers the original vault key.</p>
+                      </details>
+                    </li>
+                  </ol>
+                </div>
+                <span class="vault-alternative">or</span>
+                <div class="vault-branch">
+                  <h5>Device unlock</h5>
+                  <ol class="vault-steps vault-branch-steps">
+                    <li class="vault-device-methods">
+                      <details class="vault-step">
+                        <summary><svg aria-hidden="true"><use href="assets/icons.svg#i-face"/></svg><span>Windows Hello<small>Available on Windows</small></span></summary>
+                        <p>When enabled, Windows Hello unlocks the RSA-protected copy in the separate local file windowsHello.dat.</p>
+                      </details>
+                      <span class="vault-alternative">or</span>
+                      <details class="vault-step vault-step-possible">
+                        <summary><svg aria-hidden="true"><use href="assets/icons.svg#i-face"/></svg><span>Face ID<small>Possible on iOS</small></span></summary>
+                        <p>An iOS client could use Face ID to authorize access to a protected vault key in the device’s Keychain.</p>
+                      </details>
+                    </li>
+                    <li>
+                      <details class="vault-step">
+                        <summary><svg aria-hidden="true"><use href="assets/icons.svg#i-lock"/></svg><span>Recover the device-protected key</span></summary>
+                        <p>Device authentication grants access to a previously saved copy of the vault key associated with this vault.</p>
+                      </details>
+                    </li>
+                  </ol>
+                </div>
+              </div>
+              <div class="vault-join" aria-hidden="true"></div>
+              <ol class="vault-steps vault-common">
+                <li>
+                  <details class="vault-step">
+                    <summary><svg aria-hidden="true"><use href="assets/icons.svg#i-key"/></svg><span>Vault Key (VK)<small>Random · 256-bit</small></span></summary>
+                    <p>Either path supplies the same vault key. The app verifies that the key matches the vault header.</p>
+                  </details>
+                </li>
+                <li class="vault-inputs">
+                  <details class="vault-step">
+                    <summary><svg aria-hidden="true"><use href="assets/icons.svg#i-lock"/></svg><span>AES-256-GCM</span></summary>
+                    <p>With the vault key, AES-256-GCM authenticates the header and decrypts the vault data.</p>
+                  </details>
+                  <span class="vault-input-arrow" aria-hidden="true">←</span>
+                  <details class="vault-step">
+                    <summary><svg aria-hidden="true"><use href="assets/icons.svg#i-code"/></svg><span>Encrypted Vault Data</span></summary>
+                    <p>The ciphertext, nonce and authentication tag come from erapkey.dat.</p>
+                  </details>
+                </li>
+                <li class="vault-flow-result">Decrypted vault data</li>
+              </ol>
+            </div>
+          </div>
+          <p class="vault-note"><strong>One vault format, independent of the operating system.</strong> Clients that implement format 2 use the same <code>erapkey.dat</code> layout and AES-256-GCM encryption. Device unlock keeps its protected copy of the key locally. You choose where the encrypted vault syncs.</p>
+        </section>
       </div>
     </section>
 

@@ -220,18 +220,25 @@ code {
   font-size: 0.8rem;
 }
 
-.preview-frame {
+.preview-frame,
+.preview-static {
   display: block;
   width: 100%;
-  height: 510px;
   border: 0;
   border-radius: 14px 14px 0 0;
   background: #191f28;
   box-shadow: 0 20px 70px #10151180;
 }
 
-@media (max-width: 708px) {
-  .preview-frame { height: 760px; }
+.preview-frame { height: 510px; }
+.preview-static, .preview-static-label { display: none; }
+.preview-static img { display: block; width: 100%; height: auto; border-radius: inherit; }
+
+/* Leave room for the page gutters and scrollbar around the desktop demo. */
+@media (max-width: 800px), (hover: none) and (pointer: coarse) {
+  .preview-frame, .preview-interactive-label { display: none; }
+  .preview-static { display: block; }
+  .preview-static-label { display: inline; }
 }
 
 .trust {
@@ -394,6 +401,283 @@ section h2 {
 }
 
 .alt { background: var(--surface); border-block: 1px solid var(--border); }
+
+/* Vault file and unlock flow */
+
+.vault-protection {
+  margin-top: 40px;
+  padding: clamp(20px, 4vw, 36px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: linear-gradient(155deg, var(--surface-raised), var(--bg));
+}
+
+.vault-protection h3 {
+  margin: 0 0 8px;
+  font-size: clamp(1.45rem, 3.2vw, 2rem);
+  line-height: 1.18;
+  letter-spacing: -0.035em;
+}
+
+.vault-intro, .vault-note {
+  max-width: 70ch;
+  margin: 0;
+  color: var(--muted);
+}
+
+.vault-diagram {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  align-items: start;
+  gap: clamp(16px, 3vw, 32px);
+  margin-block: 24px;
+}
+
+.vault-diagram summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.vault-diagram summary::-webkit-details-marker { display: none; }
+.vault-diagram summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.vault-diagram svg { width: 19px; height: 19px; flex: none; color: var(--accent); }
+
+.vault-container {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.vault-container > summary {
+  display: grid;
+  justify-items: center;
+  padding: 22px 14px 16px;
+  border-radius: 12px;
+  background: radial-gradient(ellipse at 50% 35%, #4cc2ff13, transparent 70%);
+  text-align: center;
+}
+
+.vault-file {
+  display: grid;
+  width: 126px;
+  margin-bottom: 12px;
+  color: var(--accent);
+}
+
+.vault-file-tab {
+  width: 52px;
+  height: 11px;
+  margin-bottom: -1px;
+  border: 1px solid #4cc2ff65;
+  border-bottom: 0;
+  border-radius: 7px 8px 0 0;
+  background: #25404b;
+}
+
+.vault-file-body {
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  height: 83px;
+  border: 1px solid #4cc2ff65;
+  border-radius: 0 9px 9px 9px;
+  background: linear-gradient(155deg, #25404b, #1d2b2e);
+  box-shadow: 0 6px 0 -3px #4cc2ff34, 0 12px 0 -6px #4cc2ff22;
+}
+
+.vault-file-body svg { width: 30px; height: 30px; }
+.vault-file-name { font: 600 1.1rem "Cascadia Mono", Consolas, monospace; }
+.vault-file-format { color: var(--muted); font-size: 0.8rem; }
+.vault-inspect { display: flex; align-items: center; gap: 5px; margin-top: 12px; color: var(--accent); font-size: 0.88rem; }
+.vault-inspect svg { width: 14px; height: 14px; transform: rotate(90deg); }
+.vault-container[open] .vault-inspect svg { transform: rotate(-90deg); }
+
+.vault-parts {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0 12px 12px;
+}
+
+.vault-parts li {
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-inline-start: 2px solid #4cc2ff80;
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.vault-offset {
+  display: block;
+  color: var(--accent);
+  font: 0.78rem "Cascadia Mono", Consolas, monospace;
+}
+
+.vault-parts strong { font-size: 0.9rem; }
+.vault-parts p, .vault-step p { margin: 2px 0 0; color: var(--muted); font-size: 0.84rem; }
+.vault-flow { --vault-wire: #4cc2ff9c; }
+.vault-flow h4 { margin: 0 0 8px; font-size: 1rem; }
+.vault-branches {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.vault-branch {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #4cc2ff05;
+}
+
+.vault-branch h5 { margin: 0 0 8px; color: var(--accent); font-size: 0.8rem; }
+.vault-alternative { display: none; color: var(--muted); text-align: center; font-size: 0.8rem; }
+.vault-steps { display: grid; gap: 16px; list-style: none; margin: 0; padding: 0; }
+.vault-branch-steps { position: relative; flex: 1; display: flex; flex-direction: column; }
+.vault-branch-steps > li:last-child { margin-top: auto; }
+.vault-branch-steps::before {
+  content: "";
+  position: absolute;
+  inset: 20px auto 20px 50%;
+  border-left: 1px solid var(--vault-wire);
+}
+
+.vault-steps > li { position: relative; min-width: 0; }
+.vault-steps > li:not(:first-child)::before,
+.vault-common > li:first-child::before {
+  content: "";
+  position: absolute;
+  top: -16px;
+  left: 50%;
+  height: 13px;
+  border-left: 1px solid var(--vault-wire);
+}
+
+.vault-steps > li:not(:first-child)::after,
+.vault-common > li:first-child::after {
+  content: "";
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  border-bottom: 1px solid var(--vault-wire);
+  border-right: 1px solid var(--vault-wire);
+  transform: translateX(-45%) rotate(45deg);
+}
+
+.vault-device-methods { display: grid; gap: 6px; background: var(--bg); border-radius: 8px; }
+.vault-device-methods .vault-alternative { display: block; }
+.vault-join { position: relative; height: 26px; }
+.vault-join::before {
+  content: "";
+  position: absolute;
+  inset: 0 24% auto;
+  height: 11px;
+  border-inline: 1px solid var(--vault-wire);
+  border-bottom: 1px solid var(--vault-wire);
+  border-radius: 0 0 5px 5px;
+}
+
+.vault-step {
+  position: relative;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+.vault-step > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.vault-step > summary:hover, .vault-step[open] > summary { background: #4cc2ff0d; }
+.vault-step-possible { border-style: dashed; }
+.vault-step summary small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.74rem;
+  font-weight: 400;
+}
+.vault-step p { padding: 0 8px 8px; }
+.vault-step[data-peek] { z-index: 1; }
+.vault-step[data-peek] p {
+  position: absolute;
+  inset: calc(100% + 2px) -1px auto;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-raised);
+  box-shadow: 0 6px 18px #0006;
+  pointer-events: none;
+}
+
+.vault-flow-result { color: var(--accent); text-align: center; font-size: 0.85rem; font-weight: 600; }
+.vault-inputs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.25fr);
+  align-items: start;
+  gap: 5px;
+}
+
+.vault-input-arrow { align-self: start; padding-top: 5px; color: var(--accent); }
+.vault-steps.vault-common > .vault-inputs::before {
+  left: 22%;
+  width: 28%;
+  border-top: 1px solid var(--vault-wire);
+}
+.vault-steps.vault-common > .vault-inputs::after { left: 22%; }
+.vault-steps.vault-common > .vault-flow-result::before {
+  left: 22%;
+  width: 28%;
+  height: 7px;
+  border-bottom: 1px solid var(--vault-wire);
+}
+.vault-note { font-size: 0.9rem; }
+
+@media (max-width: 700px) {
+  .vault-diagram { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 500px) {
+  .vault-branches { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .vault-alternative { display: block; }
+  .vault-join { height: 16px; }
+  .vault-join::before { display: none; }
+}
+
+@media (max-width: 380px) {
+  .vault-inputs .vault-step svg { display: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .vault-file { transition: transform 200ms ease; }
+  .vault-container > summary:is(:hover, :focus-visible) .vault-file { transform: scale(1.05); }
+  .vault-diagram-visible .vault-step { animation: vault-trace 480ms ease-out backwards; }
+  .vault-diagram-visible .vault-branch-steps > li:nth-child(2) .vault-step { animation-delay: 80ms; }
+  .vault-diagram-visible .vault-branch-steps > li:nth-child(3) .vault-step { animation-delay: 160ms; }
+  .vault-diagram-visible .vault-branch-steps > li:nth-child(4) .vault-step { animation-delay: 240ms; }
+  .vault-diagram-visible .vault-common .vault-step { animation-delay: 320ms; }
+  .vault-diagram-visible .vault-inputs .vault-step { animation-delay: 400ms; }
+}
+
+@keyframes vault-trace {
+  0%, 100% { border-color: var(--border); }
+  45% { border-color: var(--accent); }
+}
 
 /* Footer */
 

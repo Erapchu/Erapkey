@@ -1,0 +1,95 @@
+// Data passed between Rust (src/main.rs) and the UI.
+
+// One line of the entry list: a group header (header != "") or an entry.
+export struct Row {
+    header: string,
+    id: int,
+    kind: int, // 0 login, 1 SSH key, 2 card, 3 host
+    brand: int, // payment network of a card, see CardBrandIcon
+    title: string,
+    subtitle: string,
+}
+
+export struct Field {
+    label: string,
+    value: string,
+    secret: bool, // shows `masked` until revealed
+    masked: string,
+    copy: bool, // has a copy button
+    mono: bool, // password font
+}
+
+export struct Details {
+    id: int,
+    kind: int,
+    brand: int,
+    title: string,
+    fields: [Field],
+    notes: string,
+    website-prefix: string,
+    website-host: string,
+    website-suffix: string,
+    key-name: string, // host: linked SSH key
+    key-type: string,
+    ssh-command: string,
+    group: string,
+    group-glyph: string,
+    modified: string,
+    created: string,
+}
+
+export struct NavItem {
+    name: string,
+    glyph: string,
+}
+
+// Navigation targets, shared with Rust.
+export global Nav {
+    out property <int> all: 0;
+    // Categories are 1 + kind.
+    out property <int> first-group: 10;
+    out property <int> trash: 100;
+    out property <int> settings: 200;
+}
+
+export global Vault {
+    in property <[NavItem]> groups;
+    in property <[string]> group-options; // "No group" + group names, for the editor
+    in property <[Row]> rows;
+    // Incremented when the rows change; makes the sticky header re-evaluate.
+    in property <int> rows-revision;
+    // Incremented when navigation, search or sort change; scrolls the list to the top.
+    in property <int> rows-reset;
+    in property <string> heading: "All entries";
+    in property <int> nav: 0;
+    in property <bool> has-details;
+    in property <Details> details;
+    in property <int> selected-id: -1;
+    in property <int> sort: 2; // 0 name, 1 created, 2 modified
+    in property <bool> descending: true;
+    in property <bool> can-edit: true;
+
+    // Editor draft (edit or new entry).
+    in property <int> draft-kind;
+    in property <int> draft-brand;
+    in property <string> draft-title;
+    in property <[Field]> draft-fields;
+    in property <string> draft-notes;
+    in property <int> draft-group; // 0 = no group, else 1 + group index
+
+    callback navigate(int);
+    callback search(string);
+    callback select(int);
+    callback sort-by(int);
+    callback order(bool);
+    callback delete-entry(int);
+    callback begin-edit(int);
+    callback begin-new(int);
+    callback draft-title-edited(string);
+    callback draft-field-edited(int, string);
+    callback draft-notes-edited(string);
+    callback draft-group-chosen(int);
+    callback save-draft();
+    // Group of the first visible list row, for the sticky header.
+    pure callback sticky-header(length, int) -> string;
+}

@@ -1,0 +1,432 @@
+// CredentialsDetailsControl (view mode), its editor and CredentialDeleteConfirmation.
+import { ScrollView, LineEdit, TextEdit, ComboBox } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { Vault, Field, Details } from "state.slint";
+import { Glyph, FluentButton, ValueBox, Card, EntryIcon } from "controls.slint";
+
+// Copy (E8C8) and reveal (E890/ED1A) buttons next to a value: Padding="6,4".
+component SmallButton inherits FluentButton {
+    padding-x: 6px;
+    padding-y: 4px;
+    min-width: 30px;
+}
+
+component FieldView {
+    in property <Field> field;
+    property <bool> revealed;
+    callback copy(string);
+
+    VerticalLayout {
+        spacing: 6px;
+        Text {
+            text: root.field.label;
+            color: Theme.text;
+        }
+        HorizontalLayout {
+            spacing: 4px;
+            ValueBox {
+                horizontal-stretch: 1;
+                text: root.field.secret && !root.revealed ? root.field.masked : root.field.value;
+                mono: root.field.mono;
+            }
+            if root.field.secret: SmallButton {
+                // A ToggleButton: accent fill while checked.
+                accent: root.revealed;
+                glyph: root.revealed ? "\u{ED1A}" : "\u{E890}";
+                clicked => {
+                    root.revealed = !root.revealed;
+                }
+            }
+            if root.field.copy: SmallButton {
+                glyph: "\u{E8C8}";
+                clicked => {
+                    root.copy(root.field.value);
+                }
+            }
+        }
+    }
+}
+
+// Header of the card: icon, title and the right-hand buttons.
+component CardHeader {
+    in property <int> kind;
+    in property <int> brand;
+    width: root.kind == 2 ? 38px : 32px;
+    VerticalLayout {
+        alignment: center;
+        HorizontalLayout {
+            alignment: center;
+            EntryIcon {
+                kind: root.kind;
+                brand: root.brand;
+                glyph-size: 24px;
+                favicon-size: 32px;
+                card-scale: 1;
+                width: root.kind == 0 ? 32px : root.kind == 2 ? 38px : 24px;
+                height: root.kind == 0 ? 32px : 24px;
+            }
+        }
+    }
+}
+
+export component DetailsCard inherits Card {
+    in property <Details> d: Vault.details;
+    callback copy(string);
+    callback edit();
+    callback delete();
+
+    VerticalLayout {
+        HorizontalLayout {
+            padding: 16px;
+            padding-bottom: 12px;
+            spacing: 8px;
+            CardHeader {
+                kind: root.d.kind;
+                brand: root.d.brand;
+            }
+            Text {
+                text: root.d.title;
+                font-size: 18px;
+                font-weight: 600;
+                color: Theme.text;
+                vertical-alignment: center;
+                overflow: elide;
+                horizontal-stretch: 1;
+            }
+            HorizontalLayout {
+                padding-left: 4px;
+                spacing: 4px;
+                alignment: center;
+                SmallButton {
+                    glyph: "\u{E70F}";
+                    enabled: Vault.can-edit;
+                    clicked => {
+                        root.edit();
+                    }
+                }
+                SmallButton {
+                    glyph: "\u{E74D}";
+                    enabled: Vault.can-edit;
+                    clicked => {
+                        root.delete();
+                    }
+                }
+            }
+        }
+
+        ScrollView {
+            content-width: self.visible-width;
+            // WPF: ScrollViewer Margin="16,0,16,16", StackPanel Margin="0,0,4,0".
+            VerticalLayout {
+                alignment: start;
+                padding-left: 16px;
+                padding-right: 20px;
+                padding-bottom: 16px;
+                spacing: 12px;
+                for field in root.d.fields: FieldView {
+                    field: field;
+                    copy(text) => {
+                        root.copy(text);
+                    }
+                }
+
+                if root.d.website-host != "": VerticalLayout {
+                    spacing: 6px;
+                    Text {
+                        text: "Website";
+                        color: Theme.text;
+                    }
+                    HorizontalLayout {
+                        alignment: start;
+                        Text {
+                            text: root.d.website-prefix;
+                            color: Theme.text-secondary;
+                        }
+                        Text {
+                            text: root.d.website-host;
+                            color: Theme.accent-text;
+                        }
+                        Text {
+                            text: root.d.website-suffix;
+                            color: Theme.text-secondary;
+                        }
+                    }
+                }
+
+                // HostDetailsView: linked SSH key and the connect buttons.
+                if root.d.kind == 3: VerticalLayout {
+                    spacing: 6px;
+                    Text {
+                        text: "SSH key";
+                        color: Theme.text;
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        alignment: start;
+                        Glyph {
+                            text: "\u{E756}";
+                        }
+                        VerticalLayout {
+                            Text {
+                                text: root.d.key-name;
+                                color: Theme.text;
+                            }
+                            Text {
+                                text: root.d.key-type;
+                                font-size: 12px;
+                                color: Theme.text;
+                            }
+                        }
+                    }
+                    HorizontalLayout {
+                        padding-top: 10px;
+                        spacing: 8px;
+                        alignment: start;
+                        FluentButton {
+                            accent: true;
+                            glyph: "\u{E756}";
+                            text: "Connect";
+                            clicked => {
+                                root.copy(root.d.ssh-command);
+                            }
+                        }
+                        FluentButton {
+                            glyph: "\u{E8C8}";
+                            text: "Copy SSH command";
+                            clicked => {
+                                root.copy(root.d.ssh-command);
+                            }
+                        }
+                    }
+                }
+
+                if root.d.notes != "": VerticalLayout {
+                    spacing: 6px;
+                    Text {
+                        text: "Notes";
+                        color: Theme.text;
+                    }
+                    ValueBox {
+                        text: root.d.notes;
+                        wrap: true;
+                    }
+                }
+
+                VerticalLayout {
+                    spacing: 4px;
+                    HorizontalLayout {
+                        alignment: start;
+                        spacing: 8px;
+                        Text {
+                            text: "Group:";
+                            color: Theme.text;
+                            vertical-alignment: center;
+                        }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            Glyph {
+                                text: root.d.group-glyph;
+                                font-size: 14px;
+                            }
+                            Text {
+                                text: root.d.group;
+                                color: Theme.text;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+                    Rectangle {
+                        height: 4px;
+                    }
+                    Text {
+                        text: "Modified:  " + root.d.modified;
+                        color: Theme.text;
+                        wrap: word-wrap;
+                    }
+                    Text {
+                        text: "Created: " + root.d.created;
+                        color: Theme.text;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+        }
+    }
+}
+
+// The footer of modal cards (App.xaml "ModalFooter"): solid strip with a top divider.
+export component ModalFooter inherits Rectangle {
+    in property <length> padding-x: 16px;
+    in property <length> padding-y: 14px;
+    background: Theme.solid-base;
+    border-bottom-left-radius: 7px;
+    border-bottom-right-radius: 7px;
+    Rectangle {
+        y: 0;
+        height: 1px;
+        background: Theme.divider;
+    }
+    HorizontalLayout {
+        padding-left: root.padding-x;
+        padding-right: root.padding-x;
+        padding-top: root.padding-y;
+        padding-bottom: root.padding-y;
+        spacing: 10px;
+        @children
+    }
+}
+
+// Editor of an entry (LoginEditor, HostEditor, ... share one generic form here).
+export component EditForm {
+    in property <float> footer-opacity: 1;
+    callback save();
+    callback cancel();
+
+    VerticalLayout {
+        HorizontalLayout {
+            padding: 16px;
+            padding-bottom: 12px;
+            spacing: 8px;
+            CardHeader {
+                kind: Vault.draft-kind;
+                brand: Vault.draft-brand;
+            }
+            LineEdit {
+                text: Vault.draft-title;
+                placeholder-text: "Name";
+                edited(text) => {
+                    Vault.draft-title-edited(text);
+                }
+            }
+        }
+        ScrollView {
+            content-width: self.visible-width;
+            VerticalLayout {
+                alignment: start;
+                padding-left: 16px;
+                padding-right: 20px;
+                padding-bottom: 12px;
+                spacing: 12px;
+                for field[i] in Vault.draft-fields: VerticalLayout {
+                    spacing: 6px;
+                    Text {
+                        text: field.label;
+                        color: Theme.text;
+                    }
+                    LineEdit {
+                        text: field.value;
+                        input-type: field.secret ? InputType.password : InputType.text;
+                        edited(text) => {
+                            Vault.draft-field-edited(i, text);
+                        }
+                    }
+                }
+                VerticalLayout {
+                    spacing: 6px;
+                    Text {
+                        text: "Notes";
+                        color: Theme.text;
+                    }
+                    TextEdit {
+                        min-height: 64px;
+                        text: Vault.draft-notes;
+                        edited(text) => {
+                            Vault.draft-notes-edited(text);
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    alignment: start;
+                    spacing: 8px;
+                    Text {
+                        text: "Group:";
+                        color: Theme.text;
+                        vertical-alignment: center;
+                    }
+                    ComboBox {
+                        min-width: 110px;
+                        model: Vault.group-options;
+                        current-index: Vault.draft-group;
+                        selected(value) => {
+                            Vault.draft-group-chosen(self.current-index);
+                        }
+                    }
+                }
+            }
+        }
+        ModalFooter {
+            padding-x: 25px;
+            padding-y: 20px;
+            opacity: root.footer-opacity;
+            FluentButton {
+                accent: true;
+                text: "Save";
+                min-height: 36px;
+                horizontal-stretch: 1;
+                clicked => {
+                    root.save();
+                }
+            }
+            FluentButton {
+                text: "Cancel";
+                min-height: 36px;
+                horizontal-stretch: 1;
+                clicked => {
+                    root.cancel();
+                }
+            }
+        }
+    }
+}
+
+export component DeleteDialog {
+    in property <string> name;
+    in property <float> footer-opacity: 1;
+    callback confirm();
+    callback cancel();
+
+    VerticalLayout {
+        VerticalLayout {
+            padding: 16px;
+            padding-bottom: 14px;
+            spacing: 8px;
+            Text {
+                text: "Delete item?";
+                font-size: 16px;
+                font-weight: 600;
+                color: Theme.text;
+                wrap: word-wrap;
+            }
+            Text {
+                text: root.name;
+                color: Theme.text;
+                wrap: word-wrap;
+            }
+            Text {
+                text: "The item will be moved to Deleted and kept there for 30 days.";
+                font-size: 12px;
+                color: Theme.text-secondary;
+                wrap: word-wrap;
+            }
+        }
+        ModalFooter {
+            opacity: root.footer-opacity;
+            FluentButton {
+                text: "Delete";
+                min-height: 36px;
+                horizontal-stretch: 1;
+                clicked => {
+                    root.confirm();
+                }
+            }
+            FluentButton {
+                text: "Cancel";
+                min-height: 36px;
+                horizontal-stretch: 1;
+                clicked => {
+                    root.cancel();
+                }
+            }
+        }
+    }
+}

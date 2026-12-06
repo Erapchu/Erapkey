@@ -1,0 +1,475 @@
+// Small Fluent controls matching the WPF Fluent theme (ThemeMode) look.
+import { Theme } from "theme.slint";
+
+// Segoe MDL2 Assets glyph (App.xaml "SymbolText").
+export component Glyph inherits Text {
+    font-family: Theme.symbol-font;
+    font-size: 16px;
+    color: Theme.text;
+    vertical-alignment: center;
+    horizontal-alignment: center;
+}
+
+// Fluent Button / AccentButtonStyle.
+export component FluentButton inherits Rectangle {
+    in property <string> text;
+    in property <string> glyph;
+    in property <length> glyph-size: 16px;
+    in property <bool> accent;
+    in property <bool> enabled: true;
+    in property <length> padding-x: 11px;
+    in property <length> padding-y: 5px;
+    in property <length> spacing: 6px;
+    out property <bool> pressed: touch.pressed;
+    callback clicked;
+
+    property <color> foreground: !enabled ? Theme.text-disabled
+        : accent ? Theme.text-on-accent
+        : touch.pressed ? Theme.text-secondary : Theme.text;
+
+    min-height: 32px;
+    horizontal-stretch: 0;
+    border-radius: 4px;
+    border-width: accent ? 0 : 1px;
+    border-color: Theme.control-stroke;
+    background: accent
+        ? (!enabled ? Theme.text-disabled : touch.pressed ? Theme.accent-pressed : touch.has-hover ? Theme.accent-hover : Theme.accent)
+        : (!enabled ? Theme.control-pressed : touch.pressed ? Theme.control-pressed : touch.has-hover ? Theme.control-hover : Theme.control);
+
+    HorizontalLayout {
+        padding-left: root.padding-x;
+        padding-right: root.padding-x;
+        padding-top: root.padding-y;
+        padding-bottom: root.padding-y;
+        spacing: root.spacing;
+        alignment: center;
+        if root.glyph != "": Glyph {
+            text: root.glyph;
+            font-size: root.glyph-size;
+            color: root.foreground;
+        }
+        @children
+        if root.text != "": Text {
+            text: root.text;
+            color: root.foreground;
+            vertical-alignment: center;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+// Read-only Fluent TextBox; the text can still be selected and copied.
+export component ValueBox inherits Rectangle {
+    in property <string> text;
+    in property <bool> mono;
+    in property <bool> wrap;
+
+    min-height: 32px;
+    border-radius: 4px;
+    background: Theme.control;
+    border-width: 1px;
+    border-color: Theme.control-stroke;
+    clip: true;
+
+    // TextControlElevationBorder: the bottom edge is drawn stronger.
+    Rectangle {
+        y: parent.height - 1px;
+        height: 1px;
+        background: Theme.textbox-bottom;
+    }
+
+    HorizontalLayout {
+        padding-left: 11px;
+        padding-right: 8px;
+        padding-top: 5px;
+        padding-bottom: 6px;
+        TextInput {
+            // Long values are clipped instead of widening the card.
+            min-width: 0;
+            horizontal-stretch: 1;
+            text: root.text;
+            read-only: true;
+            single-line: !root.wrap;
+            wrap: root.wrap ? word-wrap : no-wrap;
+            color: Theme.text;
+            selection-background-color: Theme.accent;
+            selection-foreground-color: Theme.text-on-accent;
+            font-family: root.mono ? Theme.mono-font : "";
+            vertical-alignment: center;
+        }
+    }
+}
+
+// Controls/ToggleSwitch.cs with the Generic.xaml template and its animations.
+export component ToggleSwitch {
+    in-out property <bool> checked;
+    in property <bool> show-label: true;
+    callback toggled(bool);
+
+    min-height: 32px;
+
+    HorizontalLayout {
+        spacing: 20px;
+        alignment: end;
+        if root.show-label: Rectangle {
+            // Both labels share one cell in WPF, so the width does not jump.
+            min-width: max(on-label.preferred-width, off-label.preferred-width);
+            off-label := Text {
+                x: 0;
+                text: "Off";
+                color: Theme.text;
+                vertical-alignment: center;
+                visible: !root.checked;
+            }
+            on-label := Text {
+                x: 0;
+                text: "On";
+                color: Theme.text;
+                vertical-alignment: center;
+                visible: root.checked;
+            }
+        }
+        Rectangle {
+            width: 40px;
+            track := Rectangle {
+                y: (parent.height - self.height) / 2;
+                height: 20px;
+                border-radius: 10px;
+                background: touch.pressed ? Theme.control-alt-pressed : touch.has-hover ? Theme.control-alt-hover : Theme.control-alt;
+                border-width: 1px;
+                border-color: Theme.control-strong-stroke;
+                Rectangle {
+                    border-radius: 10px;
+                    background: touch.pressed ? Theme.accent-pressed : touch.has-hover ? Theme.accent-hover : Theme.accent;
+                    opacity: root.checked ? 1 : 0;
+                    animate opacity {
+                        duration: Theme.toggle-duration;
+                        easing: cubic-bezier(0.33, 1, 0.68, 1); // CubicEase EaseOut
+                    }
+                }
+
+                property <float> scale-x: touch.pressed ? 1.35 : touch.has-hover ? 1.15 : 1;
+                property <float> scale-y: touch.pressed || touch.has-hover ? 1.15 : 1;
+                property <length> offset: root.checked ? 20px : 0;
+                animate scale-x, scale-y {
+                    duration: Theme.press-duration;
+                    easing: cubic-bezier(0.33, 1, 0.68, 1); // CubicEase EaseOut
+                }
+                animate offset {
+                    duration: Theme.toggle-duration;
+                    easing: cubic-bezier(0.33, 1, 0.68, 1); // CubicEase EaseOut
+                }
+                Rectangle {
+                    // 12px thumb with a 4px margin, scaled around its centre.
+                    width: 12px * track.scale-x;
+                    height: 12px * track.scale-y;
+                    x: 4px + track.offset + (12px - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                    border-radius: self.height / 2;
+                    background: root.checked ? Theme.text-on-accent : Theme.text-secondary;
+                }
+            }
+        }
+    }
+
+    touch := TouchArea {
+        clicked => {
+            root.checked = !root.checked;
+            root.toggled(root.checked);
+        }
+    }
+}
+
+// Sidebar item (MainWindow NavigationRow + NavigationButton + NavigationItemTemplate).
+export component NavButton {
+    in property <string> glyph;
+    in property <string> text;
+    in property <bool> selected;
+    in property <length> text-padding-right: 12px;
+    out property <bool> has-hover: touch.has-hover;
+    callback clicked;
+
+    min-height: 38px;
+
+    Rectangle {
+        border-radius: 5px;
+        background: touch.pressed ? Theme.subtle-tertiary : (touch.has-hover || root.selected) ? Theme.subtle-secondary : transparent;
+    }
+
+    if root.selected: Rectangle {
+        x: 0;
+        y: (parent.height - self.height) / 2;
+        width: 3px;
+        height: 16px;
+        border-radius: 2px;
+        background: Theme.accent;
+    }
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: root.text-padding-right;
+        padding-top: 7px;
+        padding-bottom: 7px;
+        spacing: 10px;
+        Glyph {
+            text: root.glyph;
+        }
+        Text {
+            text: root.text;
+            color: Theme.text;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+    }
+
+    touch := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+// App.xaml "Card" border style.
+export component Card inherits Rectangle {
+    border-radius: 8px;
+    border-width: 1px;
+    background: Theme.card;
+    border-color: Theme.card-stroke;
+}
+
+// App.xaml DefaultFavIcon: the globe shown for logins without a site icon.
+export component FavIcon inherits Path {
+    viewbox-width: 32;
+    viewbox-height: 32;
+    stroke: Theme.favicon-stroke;
+    stroke-width: 1.6px * self.width / 32px;
+    commands: "M 25.5 16 A 9.5 9.5 0 1 1 6.5 16 A 9.5 9.5 0 1 1 25.5 16 Z M 20.4 16 A 4.4 9.5 0 1 1 11.6 16 A 4.4 9.5 0 1 1 20.4 16 Z M 8 11 Q 16 14 24 11 M 6.5 16 L 25.5 16 M 8 21 Q 16 18 24 21";
+}
+
+// Entries/CardBrandIcon.xaml: a 38x24 badge drawn at `scale`.
+export component CardBrandIcon {
+    in property <int> brand; // 0 generic, 1 Visa, 2 Mastercard, 3 Maestro, 4 Mir, 5 Amex, 6 UnionPay, 7 JCB, 8 Discover
+    in property <float> scale: 1;
+    property <length> u: 1px * root.scale;
+
+    width: 38 * u;
+    height: 24 * u;
+
+    if root.brand == 1 || root.brand == 4 || root.brand == 8: Rectangle {
+        background: white;
+        border-color: #d0d0d0;
+        border-width: 1 * u;
+        border-radius: 3 * u;
+        if root.brand == 1: Text {
+            text: "VISA";
+            font-size: 11 * u;
+            font-weight: 900;
+            font-italic: true;
+            color: #1a1f71;
+        }
+        if root.brand == 4: Text {
+            text: "МИР";
+            font-size: 11 * u;
+            font-weight: 900;
+            color: #0f754e;
+        }
+        if root.brand == 8: HorizontalLayout {
+            alignment: center;
+            Text {
+                text: "DISC";
+                font-size: 7 * u;
+                font-weight: 700;
+                color: #231f20;
+                vertical-alignment: center;
+            }
+            Rectangle {
+                width: 7 * u;
+                Rectangle {
+                    width: 6 * u;
+                    height: 6 * u;
+                    border-radius: 3 * u;
+                    background: #f58220;
+                }
+            }
+            Text {
+                text: "VER";
+                font-size: 7 * u;
+                font-weight: 700;
+                color: #231f20;
+                vertical-alignment: center;
+            }
+        }
+    }
+    if root.brand == 2 || root.brand == 3: Rectangle {
+        Rectangle {
+            x: 6 * u;
+            y: 3 * u;
+            width: 18 * u;
+            height: 18 * u;
+            border-radius: 9 * u;
+            background: #eb001b;
+        }
+        Rectangle {
+            x: 14 * u;
+            y: 3 * u;
+            width: 18 * u;
+            height: 18 * u;
+            border-radius: 9 * u;
+            background: root.brand == 2 ? #f79e1b : #00a2e5;
+        }
+        // Intersection of the two circles.
+        Path {
+            viewbox-width: 38;
+            viewbox-height: 24;
+            fill: root.brand == 2 ? #ff5f00 : #7375cf;
+            commands: "M 19 3.938 A 9 9 0 0 1 19 20.062 A 9 9 0 0 1 19 3.938 Z";
+        }
+    }
+    if root.brand == 5: Rectangle {
+        background: #2e77bc;
+        border-radius: 3 * u;
+        Text {
+            text: "AMEX";
+            font-size: 9.5 * u;
+            font-weight: 900;
+            color: white;
+        }
+    }
+    if root.brand == 6: Rectangle {
+        Path {
+            viewbox-width: 38;
+            viewbox-height: 24;
+            fill: #e21836;
+            commands: "M 6 2 L 16 2 L 13 22 L 3 22 Z";
+        }
+        Path {
+            viewbox-width: 38;
+            viewbox-height: 24;
+            fill: #00447c;
+            commands: "M 15 2 L 25 2 L 22 22 L 12 22 Z";
+        }
+        Path {
+            viewbox-width: 38;
+            viewbox-height: 24;
+            fill: #007b84;
+            commands: "M 24 2 L 35 2 L 32 22 L 21 22 Z";
+        }
+    }
+    if root.brand == 7: HorizontalLayout {
+        alignment: center;
+        padding-top: 2 * u;
+        padding-bottom: 2 * u;
+        spacing: 2 * u;
+        for letter[i] in ["J", "C", "B"]: Rectangle {
+            width: 10 * u;
+            border-radius: 3 * u;
+            background: i == 0 ? #0e4c96 : i == 1 ? #e0261a : #007940;
+            Text {
+                text: letter;
+                font-size: 9 * u;
+                font-weight: 700;
+                color: white;
+            }
+        }
+    }
+    if root.brand == 0: Glyph {
+        text: "\u{E8C7}";
+        font-size: 18 * u;
+    }
+}
+
+// Icon of an entry: site icon for logins, brand badge for cards, glyph otherwise.
+export component EntryIcon {
+    in property <int> kind;
+    in property <int> brand;
+    in property <length> glyph-size: 18px;
+    in property <length> favicon-size: 24px;
+    in property <float> card-scale: 32 / 38;
+
+    if root.kind == 0: FavIcon {
+        width: root.favicon-size;
+        height: root.favicon-size;
+    }
+    if root.kind == 1: Glyph {
+        text: "\u{E756}";
+        font-size: root.glyph-size;
+    }
+    if root.kind == 2: CardBrandIcon {
+        brand: root.brand;
+        scale: root.card-scale;
+    }
+    if root.kind == 3: Glyph {
+        text: "\u{E977}";
+        font-size: root.glyph-size;
+    }
+}
+
+// One row of a context menu (sort and "New item" menus).
+export component MenuRow {
+    in property <string> text;
+    in property <string> glyph;
+    callback clicked;
+
+    height: 34px;
+    Rectangle {
+        x: 4px;
+        width: parent.width - 8px;
+        border-radius: 4px;
+        background: touch.pressed ? Theme.subtle-tertiary : touch.has-hover ? Theme.subtle-secondary : transparent;
+    }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 16px;
+        spacing: 12px;
+        Rectangle {
+            width: 16px;
+            if root.glyph != "": Glyph {
+                text: root.glyph;
+            }
+        }
+        Text {
+            text: root.text;
+            color: Theme.text;
+            vertical-alignment: center;
+        }
+    }
+    touch := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+export component MenuSeparator {
+    height: 9px;
+    Rectangle {
+        y: 4px;
+        height: 1px;
+        background: Theme.divider;
+    }
+}
+
+// Fluent context menu surface.
+export component MenuSurface inherits Rectangle {
+    background: Theme.flyout;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: Theme.flyout-stroke;
+    drop-shadow-blur: 16px;
+    drop-shadow-offset-y: 4px;
+    drop-shadow-color: #00000042;
+    VerticalLayout {
+        padding-top: 4px;
+        padding-bottom: 4px;
+        @children
+    }
+}

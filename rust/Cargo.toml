@@ -1,0 +1,42 @@
+[package]
+name = "erapkey-slint"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+description = "Experimental Rust + Slint port of the Erapkey UI (no crypto, no real vault)"
+license = "GPL-3.0-only"
+publish = false
+
+[[bin]]
+name = "erapkey-slint"
+path = "src/main.rs"
+
+[dependencies]
+# Only what the UI needs: std, the winit backend and the CPU-only Skia renderer.
+# Left out on purpose: femtovg/OpenGL, the Slint software renderer, accessibility
+# (AccessKit), the system tray and the extra image formats of `image-default-formats`
+# (Slint core itself still decodes PNG and JPEG).
+slint = { version = "1.19", default-features = false, features = [
+    "std",
+    "compat-1-2",
+    "backend-winit",
+    "renderer-skia-software",
+] }
+
+[build-dependencies]
+# The Slint software renderer is not used, so its font/image embedding is not needed either.
+slint-build = { version = "1.19", default-features = false, features = ["compat-1-18"] }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+# Quick local iteration without LTO.
+[profile.fast]
+inherits = "release"
+lto = "off"
+codegen-units = 64
+incremental = true

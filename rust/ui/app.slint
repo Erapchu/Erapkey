@@ -1,0 +1,555 @@
+// MainWindow.xaml: sidebar, page header, pages, ModalHost and the status banner.
+import { ScrollView, Palette } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { Vault, Nav, NavItem, Row, Field, Details } from "state.slint";
+import { Glyph, FluentButton, NavButton, Card, MenuRow, MenuSurface } from "controls.slint";
+import { PasswordsPage, ListMetrics } from "passwords.slint";
+import { EditForm, DeleteDialog } from "details.slint";
+import { SettingsMain, AppearancePage, SecurityPage, InfoPage, SettingsPages } from "settings.slint";
+
+export { Theme, Vault, Nav, ListMetrics }
+
+// Plays the WPF page entrance once, when created: offset and opacity ease to rest.
+component PageTransition {
+    in property <length> from-x;
+    in property <length> from-y;
+    in property <float> from-opacity: 1;
+    in property <duration> duration;
+    property <float> t: 0;
+    width: 100%;
+    height: 100%;
+    init => {
+        self.t = 1;
+    }
+    animate t {
+        duration: root.duration;
+        easing: ease-out-quad;
+    }
+    Rectangle {
+        x: root.from-x * (1 - root.t);
+        y: root.from-y * (1 - root.t);
+        width: root.width;
+        height: root.height;
+        opacity: root.from-opacity + (1 - root.from-opacity) * root.t;
+        VerticalLayout {
+            @children
+        }
+    }
+}
+
+component SectionTitle inherits Text {
+    font-size: 12px;
+    font-weight: 600;
+    color: Theme.text-secondary;
+    vertical-alignment: center;
+}
+
+// A sidebar row of a group with its "..." button, shown while the row is hovered.
+component GroupNavButton {
+    in property <NavItem> item;
+    in property <bool> selected;
+    callback clicked;
+    callback menu(length, length);
+
+    min-height: 38px;
+    nav := NavButton {
+        width: parent.width;
+        height: parent.height;
+        glyph: root.item.glyph;
+        text: root.item.name;
+        selected: root.selected;
+        text-padding-right: 36px;
+        clicked => {
+            root.clicked();
+        }
+    }
+    more := Rectangle {
+        x: parent.width - 32px;
+        y: (parent.height - 28px) / 2;
+        width: 28px;
+        height: 28px;
+        opacity: nav.has-hover || more-touch.has-hover ? 1 : 0;
+        border-radius: 4px;
+        background: more-touch.pressed ? Theme.subtle-tertiary : more-touch.has-hover ? Theme.subtle-secondary : transparent;
+        Glyph {
+            text: "\u{E712}";
+            font-size: 13px;
+        }
+        more-touch := TouchArea {
+            enabled: more.opacity > 0;
+            clicked => {
+                root.menu(more.absolute-position.x, more.absolute-position.y + more.height);
+            }
+        }
+    }
+}
+
+export component AppWindow inherits Window {
+    title: "Erapkey";
+    icon: @image-url("../assets/erapkey.png");
+    preferred-width: 1000px;
+    preferred-height: 760px;
+    min-width: 620px;
+    min-height: 300px;
+    default-font-family: "Segoe UI";
+    default-font-size: 14px;
+    background: Theme.window-background;
+
+    in-out property <int> theme-mode: 0;
+    property <bool> navigated; // no entrance animation on start-up, as in WPF
+    property <int> settings-page; // see SettingsPages
+    property <length> settings-from-x;
+    property <bool> popup-enabled;
+
+    // ModalHost state: 0 none, 1 edit, 2 new entry, 3 delete confirmation.
+    property <int> modal;
+    property <bool> closing;
+    property <float> modal-t; // eased 0 (closed) .. 1 (open)
+    animate modal-t {
+        duration: Theme.modal-duration;
+        easing: cubic-bezier(0.65, 0, 0.35, 1); // CubicEase EaseInOut
+    }
+    property <length> origin-x;
+    property <length> origin-y;
+    property <length> origin-width;
+    property <length> origin-height;
+
+    property <string> status;
+
+    function navigate(target: int) {
+        close-modal();
+        if (target == Nav.settings) != (Vault.nav == Nav.settings) {
+            root.navigated = true;
+        }
+        root.settings-page = 0;
+        Vault.navigate(target);
+    }
+
+    function open-settings-page(page: int) {
+        root.settings-from-x = page == 0 ? -64px : 64px;
+        root.settings-page = page;
+    }
+
+    function apply-theme(mode: int) {
+        root.theme-mode = mode;
+        Palette.color-scheme = mode == 1 ? ColorScheme.light : mode == 2 ? ColorScheme.dark : ColorScheme.unknown;
+    }
+
+    function copy-text(text: string) {
+        // Slint has no clipboard API of its own: copy through a hidden TextInput.
+        clipboard.text = text;
+        clipboard.select-all();
+        clipboard.copy();
+        clipboard.text = "";
+        show-status("Copied to clipboard");
+    }
+
+    function show-status(text: string) {
+        root.status = text;
+        status-timer.running = false;
+        status-timer.running = true;
+    }
+
+    function open-modal(kind: int) {
+        root.closing = false;
+        root.modal = kind;
+        root.modal-t = 1;
+        modal-keys.focus();
+    }
+
+    function close-modal() {
+        if root.modal != 0 && !root.closing {
+            root.closing = true;
+            root.modal-t = 0;
+        }
+    }
+
+    clipboard := TextInput {
+        visible: false;
+        width: 0;
+        height: 0;
+    }
+
+    status-timer := Timer {
+        interval: 3s;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.status = "";
+        }
+    }
+
+    // Removes the modal layer once the closing animation has played.
+    Timer {
+        interval: Theme.modal-duration + 30ms;
+        running: root.closing;
+        triggered => {
+            root.closing = false;
+            root.modal = 0;
+        }
+    }
+
+    HorizontalLayout {
+        padding: 8px;
+        spacing: 8px;
+
+        // Sidebar
+        VerticalLayout {
+            width: 200px;
+            NavButton {
+                glyph: "\u{E72E}";
+                text: "All entries";
+                selected: Vault.nav == Nav.all;
+                clicked => {
+                    navigate(Nav.all);
+                }
+            }
+            Rectangle {
+                height: 2px;
+            }
+            ScrollView {
+                VerticalLayout {
+                    alignment: start;
+                    spacing: 2px;
+                    // Margin="12,10,4,6"
+                    HorizontalLayout {
+                        padding-left: 12px;
+                        padding-top: 10px;
+                        padding-bottom: 6px;
+                        SectionTitle {
+                            text: "Categories";
+                        }
+                    }
+                    for category[i] in [
+                        { name: "Passwords", glyph: "\u{E8D7}" },
+                        { name: "SSH keys", glyph: "\u{E756}" },
+                        { name: "Bank cards", glyph: "\u{E8C7}" },
+                        { name: "Hosts", glyph: "\u{E977}" },
+                    ]: NavButton {
+                        glyph: category.glyph;
+                        text: category.name;
+                        selected: Vault.nav == i + 1;
+                        clicked => {
+                            navigate(i + 1);
+                        }
+                    }
+                    HorizontalLayout {
+                        padding-left: 12px;
+                        padding-right: 4px;
+                        padding-top: 6px;
+                        padding-bottom: 4px;
+                        SectionTitle {
+                            text: "Groups";
+                            horizontal-stretch: 1;
+                        }
+                        add-group := Rectangle {
+                            width: 28px;
+                            height: 28px;
+                            border-radius: 4px;
+                            background: add-touch.pressed ? Theme.subtle-tertiary : add-touch.has-hover ? Theme.subtle-secondary : transparent;
+                            Glyph {
+                                text: "\u{E710}";
+                                font-size: 12px;
+                            }
+                            add-touch := TouchArea {
+                                clicked => {
+                                    show-status("Groups are read-only in this prototype");
+                                }
+                            }
+                        }
+                    }
+                    for group[i] in Vault.groups: GroupNavButton {
+                        item: group;
+                        selected: Vault.nav == Nav.first-group + i;
+                        clicked => {
+                            navigate(Nav.first-group + i);
+                        }
+                        menu(x, y) => {
+                            root.group-menu-x = x;
+                            root.group-menu-y = y;
+                            group-menu.show();
+                        }
+                    }
+                }
+            }
+            Rectangle {
+                height: 7px;
+                Rectangle {
+                    x: 4px;
+                    y: 4px;
+                    width: parent.width - 8px;
+                    height: 1px;
+                    background: Theme.divider;
+                }
+            }
+            NavButton {
+                glyph: "\u{E74D}";
+                text: "Deleted";
+                selected: Vault.nav == Nav.trash;
+                clicked => {
+                    navigate(Nav.trash);
+                }
+            }
+            Rectangle {
+                height: 2px;
+            }
+            NavButton {
+                glyph: "\u{E713}";
+                text: "Settings";
+                selected: Vault.nav == Nav.settings;
+                clicked => {
+                    navigate(Nav.settings);
+                }
+            }
+        }
+
+        // Content
+        VerticalLayout {
+            // Page heading: Margin="2,4,8,8", Height="39", FontSize 24 SemiBold.
+            HorizontalLayout {
+                height: 39px;
+                padding-left: Vault.nav == Nav.settings ? 8px : 2px;
+                padding-right: 8px;
+                Rectangle {
+                    height: 39px;
+                    y: 4px;
+                    HorizontalLayout {
+                        alignment: start;
+                        Text {
+                            text: Vault.nav == Nav.settings ? "Settings" : Vault.heading;
+                            font-size: 24px;
+                            font-weight: 600;
+                            color: Vault.nav == Nav.settings && root.settings-page != 0 ? Theme.text-secondary : Theme.text;
+                            overflow: elide;
+                            TouchArea {
+                                enabled: Vault.nav == Nav.settings && root.settings-page != 0;
+                                clicked => {
+                                    open-settings-page(0);
+                                }
+                            }
+                        }
+                        if Vault.nav == Nav.settings && root.settings-page != 0: Glyph {
+                            text: "\u{E76C}";
+                            width: 40px;
+                        }
+                        if Vault.nav == Nav.settings && root.settings-page != 0: Text {
+                            text: SettingsPages.titles[root.settings-page];
+                            font-size: 24px;
+                            font-weight: 600;
+                            color: Theme.text;
+                            overflow: elide;
+                        }
+                    }
+                }
+            }
+            Rectangle {
+                height: 12px;
+            }
+            Rectangle {
+                clip: true;
+                if Vault.nav != Nav.settings: PageTransition {
+                    from-y: root.navigated ? 8px : 0;
+                    from-opacity: root.navigated ? 0.85 : 1;
+                    duration: Theme.page-duration;
+                    PasswordsPage {
+                        copy(text) => {
+                            copy-text(text);
+                        }
+                        edit-requested(x, y, w, h) => {
+                            root.origin-x = x;
+                            root.origin-y = y;
+                            root.origin-width = w;
+                            root.origin-height = h;
+                            Vault.begin-edit(Vault.selected-id);
+                            open-modal(1);
+                        }
+                        delete-requested(w) => {
+                            root.origin-width = w;
+                            open-modal(3);
+                        }
+                        new-requested(kind) => {
+                            Vault.begin-new(kind);
+                            open-modal(2);
+                        }
+                    }
+                }
+                if Vault.nav == Nav.settings && root.settings-page == 0: PageTransition {
+                    from-x: root.settings-from-x;
+                    from-y: root.settings-from-x == 0 ? 8px : 0;
+                    from-opacity: root.settings-from-x == 0 ? 0.85 : 0;
+                    duration: root.settings-from-x == 0 ? Theme.page-duration : Theme.subpage-duration;
+                    SettingsMain {
+                        popup-enabled <=> root.popup-enabled;
+                        open(page) => {
+                            open-settings-page(page);
+                        }
+                    }
+                }
+                if Vault.nav == Nav.settings && root.settings-page != 0: PageTransition {
+                    from-x: root.settings-from-x;
+                    from-opacity: 0;
+                    duration: Theme.subpage-duration;
+                    if root.settings-page == 1: AppearancePage {
+                        theme-mode: root.theme-mode;
+                        theme-chosen(mode) => {
+                            apply-theme(mode);
+                        }
+                    }
+                    if root.settings-page == 2: SecurityPage { }
+                    if root.settings-page == 3: InfoPage {
+                        text: "Cloud sync (Google Drive and Yandex Disk) is not part of this UI experiment.";
+                    }
+                    if root.settings-page == 4: InfoPage {
+                        text: "Erapkey is a password manager for Windows with a local encrypted vault, quick credential filling, and optional cloud synchronization.\n\nThis build is an experimental Rust + Slint port of the interface. It uses generated test data and never opens a real vault.";
+                    }
+                }
+            }
+        }
+    }
+
+    // ModalHost: backdrop, then the card of the open modal.
+    if root.modal != 0: Rectangle {
+        width: root.width;
+        height: root.height;
+        background: rgba(0, 0, 0, 0.32 * root.modal-t);
+        TouchArea {
+            clicked => {
+                close-modal();
+            }
+        }
+    }
+
+    // Editing: the details card lifts off its place (ModalHost.GetLayout for an existing entry).
+    property <length> edit-width: min(root.origin-width, root.width - 16px);
+    property <length> edit-height: min(root.origin-height, root.height - 16px);
+    property <length> edit-x: max(8px + root.edit-width, min(root.origin-x + root.origin-width - 10px, root.width - 8px)) - root.edit-width;
+    property <length> edit-y: max(8px, min(root.origin-y + 12px, root.height - 8px - root.edit-height));
+    if root.modal == 1: Card {
+        x: root.origin-x + (root.edit-x - root.origin-x) * root.modal-t;
+        y: root.origin-y + (root.edit-y - root.origin-y) * root.modal-t;
+        width: root.origin-width + (root.edit-width - root.origin-width) * root.modal-t;
+        height: root.origin-height + (root.edit-height - root.origin-height) * root.modal-t;
+        background: Theme.solid-tertiary;
+        drop-shadow-blur: 24px;
+        drop-shadow-offset-y: 5px;
+        drop-shadow-color: rgba(0, 0, 0, 0.36 * root.modal-t);
+        clip: true;
+        EditForm {
+            width: 100%;
+            height: 100%;
+            save => {
+                Vault.save-draft();
+                close-modal();
+            }
+            cancel => {
+                close-modal();
+            }
+        }
+    }
+
+    // A new entry and dialogs: a centred card that fades in while it scales from 1.05 to 1.
+    if root.modal == 2: Card {
+        width: min(560px, root.width - 16px);
+        height: min(new-form.preferred-height, root.height - 16px);
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        background: Theme.solid-tertiary;
+        opacity: root.modal-t;
+        transform-scale: 1.05 - 0.05 * root.modal-t;
+        drop-shadow-blur: 24px;
+        drop-shadow-offset-y: 5px;
+        drop-shadow-color: #0000005c;
+        clip: true;
+        new-form := EditForm {
+            width: 100%;
+            height: 100%;
+            save => {
+                Vault.save-draft();
+                close-modal();
+            }
+            cancel => {
+                close-modal();
+            }
+        }
+    }
+    if root.modal == 3: Card {
+        width: min(400px, root.origin-width, root.width - 16px);
+        height: min(delete-dialog.preferred-height, root.height - 16px);
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        background: Theme.solid-tertiary;
+        opacity: root.modal-t;
+        transform-scale: 1.05 - 0.05 * root.modal-t;
+        drop-shadow-blur: 24px;
+        drop-shadow-offset-y: 5px;
+        drop-shadow-color: #0000005c;
+        clip: true;
+        delete-dialog := DeleteDialog {
+            width: 100%;
+            height: 100%;
+            name: Vault.details.title;
+            footer-opacity: clamp(root.modal-t * 1.5 - 0.5, 0, 1);
+            confirm => {
+                Vault.delete-entry(Vault.details.id);
+                show-status("Moved to Deleted");
+                close-modal();
+            }
+            cancel => {
+                close-modal();
+            }
+        }
+    }
+
+    modal-keys := FocusScope {
+        width: 0;
+        height: 0;
+        key-pressed(event) => {
+            if event.text == Key.Escape {
+                close-modal();
+                return accept;
+            }
+            reject
+        }
+    }
+
+    property <length> group-menu-x;
+    property <length> group-menu-y;
+    group-menu := PopupWindow {
+        x: root.group-menu-x;
+        y: root.group-menu-y;
+        width: 140px;
+        MenuSurface {
+            MenuRow {
+                text: "Edit";
+                clicked => {
+                    show-status("Groups are read-only in this prototype");
+                }
+            }
+            MenuRow {
+                text: "Delete";
+                clicked => {
+                    show-status("Groups are read-only in this prototype");
+                }
+            }
+        }
+    }
+
+    // Status banner: Margin="208,8,8,8", bottom centre.
+    if root.status != "": Card {
+        width: min(status-layout.preferred-width, root.width - 216px);
+        height: status-layout.preferred-height;
+        x: 208px + (root.width - 216px - self.width) / 2;
+        y: root.height - 8px - self.height;
+        background: Theme.solid-base;
+        status-layout := HorizontalLayout {
+            padding-left: 14px;
+            padding-right: 14px;
+            padding-top: 8px;
+            padding-bottom: 8px;
+            Text {
+                text: root.status;
+                color: Theme.text;
+            }
+        }
+    }
+}

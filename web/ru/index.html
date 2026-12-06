@@ -175,81 +175,53 @@
             </details>
             <div class="vault-flow">
               <h4>Как открывается хранилище</h4>
-              <div class="vault-branches">
-                <div class="vault-branch">
-                  <h5>Через мастер-пароль</h5>
-                  <ol class="vault-steps vault-branch-steps">
-                    <li>
-                      <details class="vault-step">
-                        <summary><svg aria-hidden="true"><use href="../assets/icons.svg#i-key"/></svg><span>Мастер-пароль</span></summary>
-                        <p>Разблокировка начинается с мастер-пароля, который вы вводите на своём устройстве.</p>
-                      </details>
-                    </li>
-                    <li>
-                      <details class="vault-step">
-                        <summary><svg aria-hidden="true"><use href="../assets/icons.svg#i-settings"/></svg><span>Argon2id</span></summary>
-                        <p>Использует соль и параметры из файла, чтобы вывести 256-битный ключ шифрования ключа.</p>
-                      </details>
-                    </li>
-                    <li>
-                      <details class="vault-step">
-                        <summary><svg aria-hidden="true"><use href="../assets/icons.svg#i-key"/></svg><span>Ключ шифрования ключа (KEK)</span></summary>
-                        <p>Ключ, выведенный из мастер-пароля, проверяет и расшифровывает парольный слот через AES-256-GCM.</p>
-                      </details>
-                    </li>
-                    <li>
-                      <details class="vault-step">
-                        <summary><svg aria-hidden="true"><use href="../assets/icons.svg#i-lock"/></svg><span>Расшифровка Vault Key<small>Зашифрованный ключ из файла</small></span></summary>
-                        <p>Парольный слот хранит зашифрованный ключ хранилища, nonce и тег аутентификации. При открытии слота восстанавливается исходный ключ.</p>
-                      </details>
-                    </li>
-                  </ol>
-                </div>
-                <span class="vault-alternative">или</span>
-                <div class="vault-branch">
-                  <h5>Через устройство</h5>
-                  <ol class="vault-steps vault-branch-steps">
-                    <li class="vault-device-methods">
-                      <details class="vault-step">
-                        <summary><svg aria-hidden="true"><use href="../assets/icons.svg#i-face"/></svg><span>Windows Hello<small>Доступно в Windows</small></span></summary>
-                        <p>Если функция включена, Windows Hello открывает защищённую RSA копию ключа из отдельного локального файла windowsHello.dat.</p>
-                      </details>
-                      <span class="vault-alternative">или</span>
-                      <details class="vault-step vault-step-possible">
-                        <summary><svg aria-hidden="true"><use href="../assets/icons.svg#i-face"/></svg><span>Face ID<small>Возможный вариант для iOS</small></span></summary>
-                        <p>Клиент для iOS мог бы использовать Face ID для доступа к защищённому ключу хранилища в Keychain устройства.</p>
-                      </details>
-                    </li>
-                    <li>
-                      <details class="vault-step">
-                        <summary><svg aria-hidden="true"><use href="../assets/icons.svg#i-lock"/></svg><span>Получение ключа с устройства</span></summary>
-                        <p>После проверки пользователя приложение получает ранее сохранённую защищённую копию ключа этого хранилища.</p>
-                      </details>
-                    </li>
-                  </ol>
-                </div>
-              </div>
-              <div class="vault-join" aria-hidden="true"></div>
-              <ol class="vault-steps vault-common">
-                <li>
-                  <details class="vault-step">
-                    <summary><svg aria-hidden="true"><use href="../assets/icons.svg#i-key"/></svg><span>Ключ хранилища (VK)<small>Случайный · 256 бит</small></span></summary>
-                    <p>Обе ветки дают один и тот же ключ хранилища. Приложение проверяет его соответствие заголовку файла.</p>
+              <fieldset class="vault-methods">
+                <legend>Способ разблокировки</legend>
+                <input type="radio" name="vault-unlock-method" id="vault-method-password" value="password" checked>
+                <label for="vault-method-password">Мастер-пароль</label>
+                <input type="radio" name="vault-unlock-method" id="vault-method-hello" value="hello">
+                <label for="vault-method-hello">Windows Hello</label>
+              </fieldset>
+              <div class="vault-flow-track">
+                <details class="vault-step vault-flow-origin" data-unlock-path="password">
+                  <summary><span class="vault-node-icon"><svg aria-hidden="true"><use href="../assets/icons.svg#i-key"/></svg></span><strong>Мастер-пароль</strong><small>Введите мастер-пароль</small></summary>
+                  <p>Argon2id использует соль и параметры из файла, чтобы вывести ключ защиты.</p>
+                </details>
+                <details class="vault-step vault-flow-origin" data-unlock-path="hello">
+                  <summary><span class="vault-node-icon"><svg aria-hidden="true"><use href="../assets/icons.svg#i-face"/></svg></span><strong>Windows Hello</strong><small>Подтвердите вход лицом, отпечатком или PIN-кодом</small></summary>
+                  <p>Windows Hello проверяет пользователя и даёт доступ к ключу, которым защищена сохранённая копия.</p>
+                </details>
+                <div class="vault-flow-link" data-unlock-path="password">
+                  <span class="vault-flow-dot" aria-hidden="true"></span>
+                  <details class="vault-step vault-flow-chip">
+                    <summary><strong>Argon2id → KEK</strong><small>Расшифровывает парольный слот</small></summary>
+                    <p>AES-256-GCM использует выведенный из мастер-пароля ключ защиты (KEK), чтобы проверить и расшифровать ключ хранилища в erapkey.dat.</p>
                   </details>
-                </li>
-                <li class="vault-inputs">
-                  <details class="vault-step">
-                    <summary><svg aria-hidden="true"><use href="../assets/icons.svg#i-lock"/></svg><span>AES-256-GCM</span></summary>
-                    <p>С ключом хранилища AES-256-GCM проверяет подлинность заголовка и расшифровывает данные.</p>
+                </div>
+                <div class="vault-flow-link" data-unlock-path="hello">
+                  <span class="vault-flow-dot" aria-hidden="true"></span>
+                  <details class="vault-step vault-flow-chip">
+                    <summary><strong>Ключ, защищённый на устройстве</strong><small>windowsHello.dat</small></summary>
+                    <p>Windows Hello использует свой RSA-ключ, чтобы открыть защищённую копию ключа хранилища из этого отдельного локального файла.</p>
                   </details>
-                  <span class="vault-input-arrow" aria-hidden="true">←</span>
-                  <details class="vault-step">
-                    <summary><svg aria-hidden="true"><use href="../assets/icons.svg#i-code"/></svg><span>Зашифрованные данные</span></summary>
+                </div>
+                <details class="vault-step vault-flow-key">
+                  <summary><span class="vault-node-icon"><svg aria-hidden="true"><use href="../assets/icons.svg#i-key"/></svg></span><strong>Ключ хранилища</strong><small>Случайный ключ · 256 бит</small></summary>
+                  <p>Оба способа дают один и тот же ключ хранилища. Приложение сверяет его с идентификатором ключа в erapkey.dat.</p>
+                </details>
+                <div class="vault-flow-link">
+                  <span class="vault-flow-dot" aria-hidden="true"></span>
+                  <details class="vault-step vault-flow-chip">
+                    <summary><strong>Зашифрованные данные</strong></summary>
                     <p>Шифротекст, nonce и тег аутентификации считываются из erapkey.dat.</p>
                   </details>
-                </li>
-                <li class="vault-flow-result">Расшифрованные данные хранилища</li>
-              </ol>
+                </div>
+                <details class="vault-step vault-flow-result">
+                  <summary><span class="vault-node-icon"><svg aria-hidden="true"><use href="../assets/icons.svg#i-unlock"/></svg></span><strong>Хранилище открыто</strong><small>AES-256-GCM · Расшифровка на устройстве</small></summary>
+                  <p>AES-256-GCM использует ключ хранилища, чтобы проверить подлинность заголовка и расшифровать данные.</p>
+                </details>
+              </div>
+              <p class="vault-platform-note" data-unlock-path="hello">На iOS Face ID мог бы открывать доступ к защищённой копии ключа хранилища в Keychain.</p>
             </div>
           </div>
           <p class="vault-note"><strong>Единый формат хранилища, независимый от ОС.</strong> Клиенты с поддержкой формата 2 используют ту же структуру <code>erapkey.dat</code> и то же шифрование AES-256-GCM. Защищённая копия ключа для разблокировки остаётся на устройстве. Место синхронизации зашифрованного файла выбираете вы.</p>

@@ -28,3 +28,39 @@ jobs:
           name: Erapkey-WinUI-win-x64
           path: ${{ runner.temp }}\erapkey-winui
           if-no-files-found: error
+      - name: Capture sample windows
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          npm_config_ignore_scripts: "true"
+          npm_config_audit: "false"
+          npm_config_fund: "false"
+        run: |
+          $exe = Join-Path $env:RUNNER_TEMP erapkey-winui\Erapkey.WinUI.exe
+          $out = New-Item -ItemType Directory -Force (Join-Path $env:RUNNER_TEMP erapkey-winui-shots)
+          $variants = @(
+            @{ Name = "01-light";  Args = "--preview --light";     Ready = "Edit login" },
+            @{ Name = "02-dark";   Args = "--preview --dark";      Ready = "Edit login" },
+            @{ Name = "03-unlock"; Args = "--preview --dark --unlock"; Ready = "Master password" },
+            @{ Name = "04-editor"; Args = "--preview --light --editor"; Ready = "Save" }
+          )
+          $cli = @("--yes", "--package=@microsoft/winappcli@0.8.0", "--", "winapp")
+          & npx @cli --version
+          if ($LASTEXITCODE -ne 0) { throw "Windows App CLI is unavailable." }
+          foreach ($variant in $variants) {
+            $app = Start-Process -FilePath $exe -ArgumentList $variant.Args -WorkingDirectory (Split-Path $exe) -PassThru
+            try {
+              & npx @cli ui wait-for $variant.Ready -a $app.Id --timeout 15000
+              if ($LASTEXITCODE -ne 0) { throw "Could not reach $($variant.Name)." }
+              Start-Sleep -Milliseconds 600
+              & npx @cli ui screenshot -a $app.Id --focus -o (Join-Path $out.FullName "$($variant.Name).png")
+              if ($LASTEXITCODE -ne 0) { throw "Could not capture $($variant.Name)." }
+            } finally {
+              Stop-Process -Id $app.Id -ErrorAction SilentlyContinue
+            }
+          }
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Erapkey-WinUI-native-screens
+          path: ${{ runner.temp }}\erapkey-winui-shots\*.png
+          if-no-files-found: warn

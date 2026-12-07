@@ -9,6 +9,7 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json.Serialization;
+using Erapkey.Core.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -70,7 +71,7 @@ namespace Erapkey.Core.Clouds.Services
                 return null;
 
             response.EnsureSuccessStatusCode();
-            var resource = await response.Content.ReadFromJsonAsync<ResourceInfo>(cancellationToken).ConfigureAwait(false);
+            var resource = await response.Content.ReadFromJsonAsync(CoreWebJsonContext.Default.ResourceInfo, cancellationToken).ConfigureAwait(false);
             if (string.IsNullOrEmpty(resource?.Md5))
                 throw new InvalidDataException("Yandex Disk did not return the file checksum.");
 
@@ -83,7 +84,7 @@ namespace Erapkey.Core.Clouds.Services
             using var response = await GetAuthorizedAsync(client, "https://login.yandex.ru/info?format=json",
                 cancellationToken).ConfigureAwait(false);
             response.EnsureSuccessStatusCode();
-            var profile = await response.Content.ReadFromJsonAsync<UserProfile>(cancellationToken).ConfigureAwait(false)
+            var profile = await response.Content.ReadFromJsonAsync(CoreWebJsonContext.Default.UserProfile, cancellationToken).ConfigureAwait(false)
                 ?? throw new InvalidDataException("Yandex ID returned an empty profile.");
 
             return new BaseUserInfo
@@ -157,18 +158,18 @@ namespace Erapkey.Core.Clouds.Services
         private static async Task<Uri> ReadLinkAsync(HttpResponseMessage response, CancellationToken cancellationToken)
         {
             response.EnsureSuccessStatusCode();
-            var link = await response.Content.ReadFromJsonAsync<TransferLink>(cancellationToken).ConfigureAwait(false);
+            var link = await response.Content.ReadFromJsonAsync(CoreWebJsonContext.Default.TransferLink, cancellationToken).ConfigureAwait(false);
             if (!Uri.TryCreate(link?.Href, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps)
                 throw new InvalidDataException("Yandex Disk returned an invalid transfer link.");
 
             return uri;
         }
 
-        private sealed record TransferLink(string Href);
+        internal sealed record TransferLink(string Href);
 
-        private sealed record ResourceInfo([property: JsonPropertyName("md5")] string Md5);
+        internal sealed record ResourceInfo([property: JsonPropertyName("md5")] string Md5);
 
-        private sealed record UserProfile(
+        internal sealed record UserProfile(
             string Login,
             [property: JsonPropertyName("display_name")] string DisplayName,
             [property: JsonPropertyName("is_avatar_empty")] bool IsAvatarEmpty,

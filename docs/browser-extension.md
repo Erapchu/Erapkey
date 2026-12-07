@@ -2,12 +2,12 @@
 
 Status: **first version for Chrome and Edge** (steps 1–5 and the popup of step 6 of the [implementation order](#implementation-order)). This document describes how the Erapkey browser extension talks to the desktop application, what it may ask for and how the parts are installed. The pipe code shared with the SSH agent is described in [ssh-agent.md](ssh-agent.md).
 
-Code: `Erapkey.Core/Services/Browser/` (protocol, pairing, session crypto), `Erapkey.Core/Services/WebsiteMatcher.cs` and `PublicSuffixList.cs`, `Erapkey.NativeHost/`, `Erapkey.Desktop/Services/BrowserBackend.cs` and `NativeMessagingRegistration.cs`, `extension/`. Tests: `Erapkey.Core.Tests/BrowserPipeServerTests.cs`, `WebsiteMatcherTests.cs`, and `BrowserExtensionInteropTests.cs`, which runs the extension's TypeScript protocol code in Node against the C# server.
+Code: `Erapkey.Core/Services/Browser/` (protocol, pairing, session crypto), `Erapkey.Core/Services/WebsiteMatcher.cs` and `PublicSuffixList.cs`, `Erapkey.NativeHost/`, `Erapkey.Desktop/Services/BrowserBackend.cs`, `Erapkey.Windows/Browser/NativeMessagingRegistration.cs`, `extension/`. Tests: `Erapkey.Core.Tests/BrowserPipeServerTests.cs`, `WebsiteMatcherTests.cs`, and `BrowserExtensionInteropTests.cs`, which runs the extension's TypeScript protocol code in Node against the C# server.
 
 ## Goals
 
 - Suggest and fill logins in Chrome, Edge and Firefox (and other Chromium-based browsers) from the vault of the running Erapkey.
-- Match entries by the address the browser reports for the tab, so a look-alike site gets no suggestions. The quick-access popup no longer reads the browser address bar (UI Automation could not tell the scheme, the right edit field or text being typed from the page address); it is off by default and stays for other applications.
+- Match entries by the address the browser reports for the tab, so a look-alike site gets no suggestions.
 - The vault never leaves the desktop application. The extension gets one entry at a time, after a user action, and keeps no secrets in browser storage.
 
 Not in the first version: saving new logins from the browser, passkeys (planned in [passkeys.md](passkeys.md)), cards and identities, filling without Erapkey running.

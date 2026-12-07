@@ -1,7 +1,8 @@
 using Erapkey.Core.Helpers;
-using Erapkey.Desktop.Helpers;
 using System;
 using System.Threading;
+using Erapkey.Windows.Browser;
+using Erapkey.Windows.Interprocess;
 using Velopack;
 
 namespace Erapkey.Desktop
@@ -15,7 +16,7 @@ namespace Erapkey.Desktop
             // and applies an update downloaded during the previous session.
             VelopackApp.Build()
                 // Browsers must not keep starting a host that is gone.
-                .OnBeforeUninstallFastCallback(_ => Services.NativeMessagingRegistration.Unregister())
+                .OnBeforeUninstallFastCallback(_ => NativeMessagingRegistration.Unregister())
                 .Run();
 
             // The named mutex marks the running instance. It must stay alive until the application ends:
@@ -24,7 +25,7 @@ namespace Erapkey.Desktop
             if (!isFirstInstance)
             {
                 // Bring the running instance forward and leave.
-                InterprocessHelper.ShowMainWindow();
+                RunningInstance.ShowMainWindow();
                 return;
             }
 

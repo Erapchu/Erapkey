@@ -1,18 +1,16 @@
 ﻿using AsyncKeyedLock;
 using Microsoft.Extensions.Logging;
-using Newtonsoft.Json;
 using Erapkey.Desktop.Helpers;
-using Erapkey.Desktop.Hotkeys;
 using System;
-using System.Globalization;
 using System.IO;
-using System.Text;
+using System.Text.Json;
 using System.Threading.Tasks;
 using Erapkey.Core.Helpers;
+using Erapkey.Windows.WindowsHello;
 
 namespace Erapkey.Desktop.Settings
 {
-    public class AppSettingsService
+    public class AppSettingsService : IWindowsHelloSettings
     {
         private readonly AsyncKeyedLocker<string> _asyncKeyedLocker;
         private readonly ILogger<AppSettingsService> _logger;
@@ -32,20 +30,12 @@ namespace Erapkey.Desktop.Settings
             set => Settings.Language = value;
         }
 
-        public Hotkey ShowPopupHotkey
-        {
-            get => Settings.ShowPopupHotkey;
-            set => Settings.ShowPopupHotkey = value;
-        }
+        bool IWindowsHelloSettings.WindowsHelloEnabled => Settings.WindowsHelloEnabled;
 
-        /// <summary>
-        /// Whether the popup hotkey is registered. Settings saved before the switch existed have no value:
-        /// the hotkey stays on for those who set one.
-        /// </summary>
-        public bool PopupHotkeyEnabled
+        async Task IWindowsHelloSettings.SetWindowsHelloEnabledAsync(bool enabled)
         {
-            get => Settings.PopupHotkeyEnabled ?? Settings.ShowPopupHotkey is { Key: not System.Windows.Input.Key.None };
-            set => Settings.PopupHotkeyEnabled = value;
+            Settings.WindowsHelloEnabled = enabled;
+            await Save();
         }
 
         public WindowSettings MainWindowSettings
@@ -90,13 +80,8 @@ namespace Erapkey.Desktop.Settings
             // Read existing
             try
             {
-                using var fileStream = File.OpenText(path);
-                var serializer = JsonSerializer.Create(new JsonSerializerSettings
-                {
-                    TypeNameHandling = TypeNameHandling.None,
-                    Culture = CultureInfo.InvariantCulture
-                });
-                var loaded = serializer.Deserialize(fileStream, typeof(AppSettings)) as AppSettings;
+                using var fileStream = File.OpenRead(path);
+                var loaded = JsonSerializer.Deserialize(fileStream, SettingsJsonContext.Default.AppSettings);
                 return loaded ?? new AppSettings();
             }
             catch (Exception ex)
@@ -127,16 +112,7 @@ namespace Erapkey.Desktop.Settings
                         tmp, FileMode.Create, FileAccess.Write, FileShare.None,
                         4096, FileOptions.WriteThrough | FileOptions.SequentialScan))
                     {
-                        using var sw = new StreamWriter(fs, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
-                        var serializer = JsonSerializer.Create(new JsonSerializerSettings
-                        {
-                            Formatting = Formatting.Indented,
-                            TypeNameHandling = TypeNameHandling.None,
-                            Culture = CultureInfo.InvariantCulture,
-                            // Converters = { new HotkeyJsonConverter() } // если нужен кастом
-                        });
-                        serializer.Serialize(sw, Settings);
-                        await sw.FlushAsync().ConfigureAwait(false);
+                        await JsonSerializer.SerializeAsync(fs, Settings, SettingsJsonContext.Default.AppSettings).ConfigureAwait(false);
                         await fs.FlushAsync().ConfigureAwait(false);
                     }
 

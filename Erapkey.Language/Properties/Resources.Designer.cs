@@ -594,24 +594,6 @@ namespace Erapkey.Language.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Clear shortcut.
-        /// </summary>
-        public static string ClearHotkey {
-            get {
-                return ResourceManager.GetString("ClearHotkey", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Clear search.
-        /// </summary>
-        public static string ClearSearch {
-            get {
-                return ResourceManager.GetString("ClearSearch", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Google Drive and Yandex Disk.
         /// </summary>
         public static string CloudProviders {
@@ -1323,24 +1305,6 @@ namespace Erapkey.Language.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Hotkey.
-        /// </summary>
-        public static string Hotkey {
-            get {
-                return ResourceManager.GetString("Hotkey", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to {0} is already used by another program. Choose another key combination..
-        /// </summary>
-        public static string HotkeyInUse {
-            get {
-                return ResourceManager.GetString("HotkeyInUse", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Hotkeys.
         /// </summary>
         public static string Hotkeys {
@@ -2025,24 +1989,6 @@ namespace Erapkey.Language.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Quick-access popup.
-        /// </summary>
-        public static string PopupHotkey {
-            get {
-                return ResourceManager.GetString("PopupHotkey", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to A hotkey opens a list of logins and types the chosen one into the active window, for example into a desktop application. The popup does not check which site is open in a browser..
-        /// </summary>
-        public static string PopupHotkeyDescription {
-            get {
-                return ResourceManager.GetString("PopupHotkeyDescription", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Port.
         /// </summary>
         public static string Port {
@@ -2185,15 +2131,6 @@ namespace Erapkey.Language.Properties {
         public static string SaveAppearanceSettingsFailed {
             get {
                 return ResourceManager.GetString("SaveAppearanceSettingsFailed", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Could not save the hotkey settings..
-        /// </summary>
-        public static string SaveHotkeySettingsFailed {
-            get {
-                return ResourceManager.GetString("SaveHotkeySettingsFailed", resourceCulture);
             }
         }
         
@@ -2572,24 +2509,6 @@ namespace Erapkey.Language.Properties {
         public static string ToggleSwitchOn {
             get {
                 return ResourceManager.GetString("ToggleSwitchOn", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to to paste combination.
-        /// </summary>
-        public static string ToPasteCombination {
-            get {
-                return ResourceManager.GetString("ToPasteCombination", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to to paste login or password.
-        /// </summary>
-        public static string ToPasteLoginOrPassword {
-            get {
-                return ResourceManager.GetString("ToPasteLoginOrPassword", resourceCulture);
             }
         }
         

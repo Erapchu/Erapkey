@@ -1,5 +1,4 @@
 ﻿using Erapkey.Core.Clouds.Enums;
-using Erapkey.Desktop.Hotkeys;
 using System;
 using System.Collections.Generic;
 
@@ -20,14 +19,6 @@ namespace Erapkey.Desktop.Settings
         public AppTheme ThemeMode { get; set; }
         public bool AnimationsEnabled { get; set; } = true;
         public string Language { get; set; } = "system";
-        public Hotkey ShowPopupHotkey { get; set; }
-
-        /// <summary>
-        /// Whether <see cref="ShowPopupHotkey"/> is registered. Off by default: logins are mostly filled in browsers,
-        /// where the extension does it. Null in settings saved before the switch existed; see
-        /// <see cref="AppSettingsService.PopupHotkeyEnabled"/>.
-        /// </summary>
-        public bool? PopupHotkeyEnabled { get; set; }
         public WindowSettings MainWindowSettings { get; set; }
         public SortType Sort { get; set; }
         public OrderType Order { get; set; }
@@ -47,10 +38,5 @@ namespace Erapkey.Desktop.Settings
 
         /// <summary>Time of the last successful sync on this device, per cloud.</summary>
         public Dictionary<CloudType, DateTimeOffset> LastSyncTimes { get; set => field = value ?? new(); } = new();
-
-        public AppSettings()
-        {
-            ShowPopupHotkey = Hotkey.Empty;
-        }
     }
 }

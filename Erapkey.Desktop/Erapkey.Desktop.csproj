@@ -7,13 +7,14 @@
     <TargetFramework>net11.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <ApplicationIcon>Resources\pass-man.ico</ApplicationIcon>
-	<ResolveComReferenceSilent>True</ResolveComReferenceSilent>
     <PublishReadyToRun>True</PublishReadyToRun>
     <PublishSingleFile>True</PublishSingleFile>
 	<RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <!--Custom Main runs Velopack hooks before WPF starts-->
     <StartupObject>Erapkey.Desktop.Program</StartupObject>
+    <!-- services.Configure<T>(section) without reflection, as Native AOT needs. -->
+    <EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>
       
 	<!--ReadyToRun uses Composite mode by default https://github.com/dotnet/wpf/issues/7282-->
 	<!--Composite image crashes the app https://github.com/dotnet/runtime/issues/65879-->
@@ -26,26 +27,15 @@
   </ItemGroup>
 
   <ItemGroup>
-    <COMReference Include="UIAutomationClient">
-      <WrapperTool>tlbimp</WrapperTool>
-      <VersionMinor>0</VersionMinor>
-      <VersionMajor>1</VersionMajor>
-      <Guid>944de083-8fb8-45cf-bcb7-c477acb2f897</Guid>
-      <Lcid>0</Lcid>
-      <Isolated>false</Isolated>
-      <EmbedInteropTypes>true</EmbedInteropTypes>
-    </COMReference>
-  </ItemGroup>
-
-  <ItemGroup>
     <PackageReference Include="AsyncKeyedLock" Version="8.1.3" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-    <PackageReference Include="Microsoft.Extensions.Hosting" Version="11.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Binder" Version="11.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="11.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="11.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="11.0.0" />
     <PackageReference Include="Microsoft.Extensions.Http" Version="11.0.0" />
     <PackageReference Include="Microsoft.Xaml.Behaviors.Wpf" Version="1.1.161" />
     <PackageReference Include="Nerdbank.GitVersioning" Version="3.10.94" PrivateAssets="all" />
-    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
-    <PackageReference Include="NHotkey.Wpf" Version="4.0.0" />
     <PackageReference Include="NLog" Version="6.2.2" />
     <PackageReference Include="NLog.Extensions.Logging" Version="6.3.0" />
     <PackageReference Include="Unidecode.NET" Version="2.2.1" />
@@ -55,6 +45,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Erapkey.Core\Erapkey.Core.csproj" />
+    <ProjectReference Include="..\Erapkey.Windows\Erapkey.Windows.csproj" />
     <ProjectReference Include="..\Erapkey.Language\Erapkey.Language.csproj" />
     <ProjectReference Include="..\Erapkey.FavIcons.Application\Erapkey.FavIcons.Application.csproj" />
     <ProjectReference Include="..\Erapkey.FavIcons.Repository\Erapkey.FavIcons.Repository.csproj" />

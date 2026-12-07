@@ -21,19 +21,6 @@ namespace Erapkey.Desktop.Helpers
             return intersects;
         }
 
-        public static void ShiftWindowToScreen(Window window)
-        {
-            var monitor = DpiUtilities.GetNearestMonitorFromPoint((int)window.Left, (int)window.Top);
-            if (!TryGetWorkArea(monitor, out var area))
-                return;
-
-            if (window.Left + window.Width > area.right)
-                window.Left = area.right - window.Width;
-
-            if (window.Top + window.Height > area.bottom)
-                window.Top = area.bottom - window.Height;
-        }
-
         private static bool TryGetWorkArea(IntPtr monitor, out RECT area)
         {
             var info = new MonitorInfo { Size = (uint)Marshal.SizeOf<MonitorInfo>() };

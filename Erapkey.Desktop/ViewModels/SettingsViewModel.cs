@@ -3,10 +3,8 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using Erapkey.Language.Properties;
 using Erapkey.Desktop.Helpers;
-using Erapkey.Desktop.Hotkeys;
 using Erapkey.Core.Localization;
 using Erapkey.Desktop.Services;
-using Erapkey.Desktop.Services.WindowsHello;
 using Erapkey.Desktop.Settings;
 using Erapkey.Desktop.ViewModels.Dialogs;
 using Erapkey.Desktop.Views.Controls;
@@ -22,6 +20,9 @@ using Erapkey.Core.Helpers;
 using Erapkey.Core.Services;
 using Erapkey.Core.Services.Browser;
 using System.Linq;
+using Erapkey.Windows.Browser;
+using Erapkey.Windows.Clipboard;
+using Erapkey.Windows.WindowsHello;
 
 namespace Erapkey.Desktop.ViewModels
 {
@@ -41,7 +42,6 @@ namespace Erapkey.Desktop.ViewModels
         private readonly ThemeService _themeService;
         private readonly AppSettingsService _appSettingsService;
         private readonly CredentialsCryptoService _credentialsCryptoService;
-        private readonly HotkeysService _hotkeysService;
         private readonly SshAgentServer _sshAgent;
         private readonly WindowsHelloUnlock _windowsHello;
         private bool _revertingWindowsHello;
@@ -64,14 +64,6 @@ namespace Erapkey.Desktop.ViewModels
 
         [ObservableProperty]
         public partial bool RestoringBackup { get; set; }
-
-        [ObservableProperty]
-        [NotifyCanExecuteChangedFor(nameof(ChangeHelperPopupHotkeyCommand))]
-        public partial Hotkey ShowPopupHotkey { get; set; }
-
-        /// <summary>The popup hotkey is registered. Off by default.</summary>
-        [ObservableProperty]
-        public partial bool PopupHotkeyEnabled { get; set; }
 
         [ObservableProperty]
         public partial AppTheme ThemeMode { get; set; }
@@ -110,7 +102,6 @@ namespace Erapkey.Desktop.ViewModels
             ThemeService themeService,
             AppSettingsService appSettingsService,
             CredentialsCryptoService credentialsCryptoService,
-            HotkeysService hotkeysService,
             SshAgentServer sshAgent,
             WindowsHelloUnlock windowsHello,
             BrowserPipeServer browserServer,
@@ -133,16 +124,12 @@ namespace Erapkey.Desktop.ViewModels
             ThemeMode = appSettingsService.ThemeMode;
             AnimationsEnabled = appSettingsService.Settings.AnimationsEnabled;
             Language = LocalizationManager.Normalize(appSettingsService.Language);
-            ShowPopupHotkey = appSettingsService.ShowPopupHotkey;
-            // Before _hotkeysService is set: loading the setting must not register or save anything.
-            PopupHotkeyEnabled = appSettingsService.PopupHotkeyEnabled;
             IdleLockTimeout = appSettingsService.Settings.IdleLockTimeout;
             LockOnWindowsLock = appSettingsService.Settings.LockOnWindowsLock;
 
             _themeService = themeService;
             _appSettingsService = appSettingsService;
             _credentialsCryptoService = credentialsCryptoService;
-            _hotkeysService = hotkeysService;
             _logger = logger;
         }
 
@@ -244,63 +231,6 @@ namespace Erapkey.Desktop.ViewModels
                     LocalizationManager.Instance["NewPasswordApplied"],
                     MessageDialogButtons.OK,
                     "\uE73E");
-            }
-        }
-
-        [RelayCommand]
-        private void ChangeHelperPopupHotkey(System.Windows.Input.KeyEventArgs args)
-        {
-            if (!_hotkeysService.GetHotkeyForKeyPress(args, out Hotkey hotkey))
-                return;
-
-            if (_hotkeysService.ApplyPopupHotkey(PopupHotkeyEnabled, hotkey))
-            {
-                ShowPopupHotkey = hotkey;
-                return;
-            }
-
-            // Keep the previous hotkey: the new one belongs to another program.
-            _hotkeysService.ApplyPopupHotkey(PopupHotkeyEnabled, ShowPopupHotkey);
-            ShowHotkeyInUse(hotkey);
-        }
-
-        [RelayCommand]
-        private void ClearShowPopupHotkey()
-        {
-            _hotkeysService?.ApplyPopupHotkey(PopupHotkeyEnabled, Hotkey.Empty);
-            ShowPopupHotkey = Hotkey.Empty;
-        }
-
-        partial void OnPopupHotkeyEnabledChanged(bool value)
-        {
-            if (_hotkeysService is null)
-                return;
-
-            if (!_hotkeysService.ApplyPopupHotkey(value, ShowPopupHotkey))
-                ShowHotkeyInUse(ShowPopupHotkey);
-
-            SavePopupHotkeySettings();
-        }
-
-        private static void ShowHotkeyInUse(Hotkey hotkey)
-        {
-            _ = MessageDialog.ShowAsync(Resources.Error,
-                string.Format(LocalizationManager.Instance["HotkeyInUse"], hotkey),
-                MessageDialogButtons.OK, "\uEA39");
-        }
-
-        private async void SavePopupHotkeySettings()
-        {
-            _appSettingsService.PopupHotkeyEnabled = PopupHotkeyEnabled;
-            _appSettingsService.ShowPopupHotkey = ShowPopupHotkey;
-            try
-            {
-                await _appSettingsService.Save();
-            }
-            catch (Exception)
-            {
-                await MessageDialog.ShowAsync(Resources.Error, LocalizationManager.Instance["SaveHotkeySettingsFailed"],
-                    MessageDialogButtons.OK, "\uEA39");
             }
         }
 

@@ -1,4 +1,4 @@
-﻿using Erapkey.Desktop.Enums;
+﻿using Erapkey.Windows.Interprocess;
 using System;
 using System.Windows;
 using System.Windows.Interop;
@@ -31,7 +31,7 @@ namespace Erapkey.Desktop.Views.Windows
             // Handle messages...
             switch (msg)
             {
-                case (int)CustomWindowsMessages.WM_SHOW_MAIN_WINDOW:
+                case RunningInstance.ShowMainWindowMessage:
                     {
                         Dispatcher.InvokeAsync(_showVault);
                         break;

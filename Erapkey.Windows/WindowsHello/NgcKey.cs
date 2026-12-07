@@ -7,14 +7,14 @@ using System.Security.Cryptography;
 using System.Security.Principal;
 using System.Text;
 
-namespace Erapkey.Desktop.Services.WindowsHello
+namespace Erapkey.Windows.WindowsHello
 {
     /// <summary>
     /// An RSA key of the current user kept by Windows Hello (the "Microsoft Passport" key storage provider).
     /// The private key lives in the TPM, or in software where there is none, and every decryption asks for
     /// the user's Windows Hello gesture: PIN, fingerprint or face. Encrypting with the public key needs no gesture.
     /// </summary>
-    internal static class NgcKey
+    internal static partial class NgcKey
     {
         private const string ProviderName = "Microsoft Passport Key Storage Provider";
         private const string RsaAlgorithm = "RSA";
@@ -175,31 +175,31 @@ namespace Erapkey.Desktop.Services.WindowsHello
                 throw new Win32Exception(status);
         }
 
-        [DllImport("cryptngc.dll", CharSet = CharSet.Unicode)]
-        private static extern int NgcGetDefaultDecryptionKeyName(string pszSid, int dwReserved1, int dwReserved2, out string ppszKeyName);
+        [LibraryImport("cryptngc.dll", StringMarshalling = StringMarshalling.Utf16)]
+        private static partial int NgcGetDefaultDecryptionKeyName(string pszSid, int dwReserved1, int dwReserved2, out string ppszKeyName);
 
-        [DllImport("ncrypt.dll", CharSet = CharSet.Unicode)]
-        private static extern int NCryptOpenStorageProvider(out SafeNCryptProviderHandle phProvider, string pszProviderName, int dwFlags);
+        [LibraryImport("ncrypt.dll", StringMarshalling = StringMarshalling.Utf16)]
+        private static partial int NCryptOpenStorageProvider(out SafeNCryptProviderHandle phProvider, string pszProviderName, int dwFlags);
 
-        [DllImport("ncrypt.dll", CharSet = CharSet.Unicode)]
-        private static extern int NCryptOpenKey(SafeNCryptProviderHandle hProvider, out SafeNCryptKeyHandle phKey, string pszKeyName, int dwLegacyKeySpec, int dwFlags);
+        [LibraryImport("ncrypt.dll", StringMarshalling = StringMarshalling.Utf16)]
+        private static partial int NCryptOpenKey(SafeNCryptProviderHandle hProvider, out SafeNCryptKeyHandle phKey, string pszKeyName, int dwLegacyKeySpec, int dwFlags);
 
-        [DllImport("ncrypt.dll", CharSet = CharSet.Unicode)]
-        private static extern int NCryptCreatePersistedKey(SafeNCryptProviderHandle hProvider, out SafeNCryptKeyHandle phKey, string pszAlgId, string pszKeyName, int dwLegacyKeySpec, int dwFlags);
+        [LibraryImport("ncrypt.dll", StringMarshalling = StringMarshalling.Utf16)]
+        private static partial int NCryptCreatePersistedKey(SafeNCryptProviderHandle hProvider, out SafeNCryptKeyHandle phKey, string pszAlgId, string pszKeyName, int dwLegacyKeySpec, int dwFlags);
 
-        [DllImport("ncrypt.dll", CharSet = CharSet.Unicode)]
-        private static extern int NCryptSetProperty(SafeNCryptHandle hObject, string pszProperty, byte[] pbInput, int cbInput, int dwFlags);
+        [LibraryImport("ncrypt.dll", StringMarshalling = StringMarshalling.Utf16)]
+        private static partial int NCryptSetProperty(SafeNCryptKeyHandle hObject, string pszProperty, byte[] pbInput, int cbInput, int dwFlags);
 
-        [DllImport("ncrypt.dll")]
-        private static extern int NCryptFinalizeKey(SafeNCryptKeyHandle hKey, int dwFlags);
+        [LibraryImport("ncrypt.dll")]
+        private static partial int NCryptFinalizeKey(SafeNCryptKeyHandle hKey, int dwFlags);
 
-        [DllImport("ncrypt.dll")]
-        private static extern int NCryptDecrypt(SafeNCryptKeyHandle hKey, byte[] pbInput, int cbInput, IntPtr pPaddingInfo, byte[] pbOutput, int cbOutput, out int pcbResult, int dwFlags);
+        [LibraryImport("ncrypt.dll")]
+        private static partial int NCryptDecrypt(SafeNCryptKeyHandle hKey, byte[] pbInput, int cbInput, IntPtr pPaddingInfo, [Out] byte[] pbOutput, int cbOutput, out int pcbResult, int dwFlags);
 
-        [DllImport("ncrypt.dll", CharSet = CharSet.Unicode)]
-        private static extern int NCryptExportKey(SafeNCryptKeyHandle hKey, IntPtr hExportKey, string pszBlobType, IntPtr pParameterList, byte[] pbOutput, int cbOutput, out int pcbResult, int dwFlags);
+        [LibraryImport("ncrypt.dll", StringMarshalling = StringMarshalling.Utf16)]
+        private static partial int NCryptExportKey(SafeNCryptKeyHandle hKey, IntPtr hExportKey, string pszBlobType, IntPtr pParameterList, [Out] byte[] pbOutput, int cbOutput, out int pcbResult, int dwFlags);
 
-        [DllImport("ncrypt.dll")]
-        private static extern int NCryptDeleteKey(SafeNCryptKeyHandle hKey, int dwFlags);
+        [LibraryImport("ncrypt.dll")]
+        private static partial int NCryptDeleteKey(SafeNCryptKeyHandle hKey, int dwFlags);
     }
 }

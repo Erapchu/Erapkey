@@ -1,6 +1,6 @@
 # Erapkey
 
-Erapkey is a Windows password manager with a local encrypted vault, a quick-access popup for filling credentials in other applications, and optional cloud synchronization.
+Erapkey is a Windows password manager with a local encrypted vault, a browser extension for filling logins, and optional cloud synchronization.
 
 ## Features
 
@@ -10,7 +10,6 @@ Erapkey is a Windows password manager with a local encrypted vault, a quick-acce
 - Generate and copy time-based one-time passwords (TOTP) from a saved entry.
 - Keep SSH keys and SSH hosts. The built-in SSH agent lets `ssh`, `git` and other OpenSSH clients sign in with the keys of the vault, asking for confirmation before each use; a host copies a ready `ssh` command. See [docs/ssh-agent.md](docs/ssh-agent.md).
 - Search by name, login, website or notes, including transliterated text.
-- Optionally open a quick-access popup with a global hotkey and paste a login and password or individual fields into the active window.
 - Fill logins in Chrome and Edge with the Erapkey browser extension, which matches entries by the site of the tab, so a look-alike site gets nothing. In development; see [docs/browser-extension.md](docs/browser-extension.md).
 - Synchronize credentials with Google Drive or Yandex Disk after signing in.
 - Change the master password, choose a theme and select English, Russian or the system language.
@@ -29,16 +28,6 @@ On first launch, enter a master password of at least eight characters. Use that 
 1. In the account's security settings, start setting up an authenticator app.
 2. Create or edit the entry in Erapkey. Paste the Base32 setup key or an `otpauth://totp/` link into **2FA setup key or otpauth link**. For a QR code, copy a screenshot of it to the clipboard and select **Paste QR code**.
 3. Save the entry. **One-Time Password** in the entry details shows the current code and its countdown. Use **Copy verification code** to copy it and finish setup on the website.
-
-### Quick-access popup
-
-The popup is off by default.
-
-1. In **Settings**, turn on **Quick-access popup** and set a hotkey.
-2. In any application, focus the login field and press the hotkey.
-3. Select an entry in the popup to paste the credentials. You can also search or paste individual fields. Recently changed entries come first.
-
-The popup does not know which site is open in a browser and offers every login, so make sure you pick the entry for the page you are on. The popup uses the clipboard and simulates keyboard input. Filling both fields assumes that pressing Tab moves focus from the login field to the password field; behavior depends on the target application and page.
 
 ### Windows Hello unlock
 

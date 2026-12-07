@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Threading;
 
-namespace Erapkey.Desktop.Helpers
+namespace Erapkey.Windows.Clipboard
 {
     /// <summary>
     /// Win32 clipboard writer for secrets: the text is excluded from clipboard history (Win+V),
@@ -15,7 +15,7 @@ namespace Erapkey.Desktop.Helpers
     /// Originally based on https://github.com/CopyText/TextCopy/blob/main/src/TextCopy/WindowsClipboard.cs.
     /// Synchronous on purpose: auto-type puts a value on the clipboard and immediately sends Ctrl+V.
     /// </remarks>
-    internal static class WindowsClipboard
+    public static partial class WindowsClipboard
     {
         public static readonly TimeSpan ClearDelay = TimeSpan.FromSeconds(30);
 
@@ -109,7 +109,7 @@ namespace Erapkey.Desktop.Helpers
 
         private static void SetData(uint format, byte[] data)
         {
-            var hGlobal = GlobalAlloc(GMEM_MOVEABLE | GMEM_ZEROINIT, (UIntPtr)data.Length);
+            var hGlobal = GlobalAlloc(GMEM_MOVEABLE | GMEM_ZEROINIT, (nuint)data.Length);
             if (hGlobal == IntPtr.Zero)
                 ThrowWin32();
 
@@ -163,38 +163,38 @@ namespace Erapkey.Desktop.Helpers
             throw new Win32Exception(Marshal.GetLastWin32Error());
         }
 
-        [DllImport("kernel32.dll", SetLastError = true)]
-        private static extern IntPtr GlobalAlloc(uint uFlags, UIntPtr dwBytes);
+        [LibraryImport("kernel32.dll", SetLastError = true)]
+        private static partial IntPtr GlobalAlloc(uint uFlags, nuint dwBytes);
 
-        [DllImport("kernel32.dll", SetLastError = true)]
-        private static extern IntPtr GlobalFree(IntPtr hMem);
+        [LibraryImport("kernel32.dll", SetLastError = true)]
+        private static partial IntPtr GlobalFree(IntPtr hMem);
 
-        [DllImport("kernel32.dll", SetLastError = true)]
-        private static extern IntPtr GlobalLock(IntPtr hMem);
+        [LibraryImport("kernel32.dll", SetLastError = true)]
+        private static partial IntPtr GlobalLock(IntPtr hMem);
 
-        [DllImport("kernel32.dll", SetLastError = true)]
+        [LibraryImport("kernel32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
-        private static extern bool GlobalUnlock(IntPtr hMem);
+        private static partial bool GlobalUnlock(IntPtr hMem);
 
-        [DllImport("user32.dll", SetLastError = true)]
+        [LibraryImport("user32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
-        private static extern bool OpenClipboard(IntPtr hWndNewOwner);
+        private static partial bool OpenClipboard(IntPtr hWndNewOwner);
 
-        [DllImport("user32.dll", SetLastError = true)]
+        [LibraryImport("user32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
-        private static extern bool CloseClipboard();
+        private static partial bool CloseClipboard();
 
-        [DllImport("user32.dll", SetLastError = true)]
+        [LibraryImport("user32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
-        private static extern bool EmptyClipboard();
+        private static partial bool EmptyClipboard();
 
-        [DllImport("user32.dll", SetLastError = true)]
-        private static extern IntPtr SetClipboardData(uint uFormat, IntPtr data);
+        [LibraryImport("user32.dll", SetLastError = true)]
+        private static partial IntPtr SetClipboardData(uint uFormat, IntPtr data);
 
-        [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
-        private static extern uint RegisterClipboardFormat(string lpszFormat);
+        [LibraryImport("user32.dll", EntryPoint = "RegisterClipboardFormatW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
+        private static partial uint RegisterClipboardFormat(string lpszFormat);
 
-        [DllImport("user32.dll")]
-        private static extern uint GetClipboardSequenceNumber();
+        [LibraryImport("user32.dll")]
+        private static partial uint GetClipboardSequenceNumber();
     }
 }

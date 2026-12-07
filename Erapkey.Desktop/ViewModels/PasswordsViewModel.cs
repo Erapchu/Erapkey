@@ -1,8 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
-using Erapkey.Desktop.Collections;
-using Erapkey.Desktop.Enums;
 using Erapkey.Desktop.Helpers;
 using Erapkey.Core.Localization;
 using Erapkey.Core.Models;
@@ -13,6 +11,7 @@ using Erapkey.Desktop.ViewModels.Entries;
 using Erapkey.Desktop.Views.Helpers;
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
@@ -24,6 +23,7 @@ using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Threading;
 using Erapkey.Core.Services;
+using Erapkey.Windows.Clipboard;
 
 namespace Erapkey.Desktop.ViewModels
 {
@@ -74,7 +74,7 @@ namespace Erapkey.Desktop.ViewModels
 
         internal void ShowStatus(string message) => StatusMessageRequested?.Invoke(message);
 
-        public ObservableCollectionDelayed<CredentialViewModel> DisplayedCredentials { get; private set; } = new();
+        public ObservableCollection<CredentialViewModel> DisplayedCredentials { get; private set; } = new();
         public ListCollectionView GroupedCredentials { get; private set; }
 
         [ObservableProperty]
@@ -381,7 +381,7 @@ namespace Erapkey.Desktop.ViewModels
 
                 RefreshSshKeyOptions();
                 var selection = preferredSelection ?? (keepSelection ? SelectedCredentialVM : null);
-                DisplayedCredentials = new ObservableCollectionDelayed<CredentialViewModel>(filtered);
+                DisplayedCredentials = new ObservableCollection<CredentialViewModel>(filtered);
                 GroupedCredentials = CreateGroupedView(DisplayedCredentials, sort);
                 OnPropertyChanged(nameof(DisplayedCredentials));
                 OnPropertyChanged(nameof(GroupedCredentials));
@@ -464,7 +464,7 @@ namespace Erapkey.Desktop.ViewModels
             return result;
         }
 
-        private static ListCollectionView CreateGroupedView(ObservableCollectionDelayed<CredentialViewModel> credentials, SortType sort)
+        private static ListCollectionView CreateGroupedView(ObservableCollection<CredentialViewModel> credentials, SortType sort)
         {
             var view = new ListCollectionView(credentials) { IsDataInGroupOrder = true };
             view.GroupDescriptions.Add(new CredentialGroupDescription(sort));

@@ -4,12 +4,12 @@
 
 Статус: **первая версия для Chrome и Edge** (шаги 1–5 и всплывающее окно из шага 6 [порядка реализации](#implementation-order)). Документ описывает, как расширение Erapkey для браузера общается с настольным приложением, что оно может запрашивать и как устанавливаются части системы. Код каналов (pipe), общий с SSH-агентом, описан в [ssh-agent.md](ssh-agent.md).
 
-Код: `Erapkey.Core/Services/Browser/` (протокол, сопряжение, криптография сеанса), `Erapkey.Core/Services/WebsiteMatcher.cs` и `PublicSuffixList.cs`, `Erapkey.NativeHost/`, `Erapkey.Desktop/Services/BrowserBackend.cs` и `NativeMessagingRegistration.cs`, `extension/`. Тесты: `Erapkey.Core.Tests/BrowserPipeServerTests.cs`, `WebsiteMatcherTests.cs` и `BrowserExtensionInteropTests.cs`, который запускает TypeScript-код протокола расширения в Node против C#-сервера.
+Код: `Erapkey.Core/Services/Browser/` (протокол, сопряжение, криптография сеанса), `Erapkey.Core/Services/WebsiteMatcher.cs` и `PublicSuffixList.cs`, `Erapkey.NativeHost/`, `Erapkey.Desktop/Services/BrowserBackend.cs`, `Erapkey.Windows/Browser/NativeMessagingRegistration.cs`, `extension/`. Тесты: `Erapkey.Core.Tests/BrowserPipeServerTests.cs`, `WebsiteMatcherTests.cs` и `BrowserExtensionInteropTests.cs`, который запускает TypeScript-код протокола расширения в Node против C#-сервера.
 
 ## Цели
 
 - Предлагать и подставлять логины в Chrome, Edge и Firefox (и других браузерах на основе Chromium) из хранилища (vault) запущенного Erapkey.
-- Подбирать записи по адресу, который браузер сообщает для вкладки, чтобы сайт-двойник не получал подсказок. Всплывающее окно быстрого доступа больше не читает адресную строку браузера (UI Automation не мог определить схему, нужное поле ввода и отличить вводимый текст от адреса страницы); оно выключено по умолчанию и остаётся для других приложений.
+- Подбирать записи по адресу, который браузер сообщает для вкладки, чтобы сайт-двойник не получал подсказок.
 - Хранилище никогда не покидает настольное приложение. Расширение получает одну запись за раз, после действия пользователя, и не хранит секреты в хранилище браузера.
 
 Не входит в первую версию: сохранение новых логинов из браузера, passkeys (план — в [passkeys.md](passkeys.md)), карты и удостоверения личности, подстановка без запущенного Erapkey.

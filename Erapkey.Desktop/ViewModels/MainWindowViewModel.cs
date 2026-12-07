@@ -9,6 +9,8 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
+using Erapkey.App.Services;
+using Erapkey.App.ViewModels;
 
 namespace Erapkey.Desktop.ViewModels
 {

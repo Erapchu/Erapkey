@@ -1,10 +1,10 @@
-using Erapkey.Desktop.Settings;
 using Erapkey.Windows.Session;
 using System;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows.Interop;
 using System.Windows.Threading;
+using Erapkey.App.Settings;
 
 namespace Erapkey.Desktop.Helpers
 {

@@ -8,6 +8,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using Erapkey.Desktop.ViewModels;
 using Erapkey.Desktop.Views.Windows;
+using Erapkey.App.ViewModels;
 
 namespace Erapkey.Desktop.Views.Controls
 {

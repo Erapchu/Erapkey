@@ -5,7 +5,7 @@
     xmlns:controls="clr-namespace:Erapkey.Desktop.Controls"
     xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
     xmlns:loc="clr-namespace:Erapkey.Core.Localization;assembly=Erapkey.Core"
-    xmlns:settings="clr-namespace:Erapkey.Desktop.Settings">
+    xmlns:settings="clr-namespace:Erapkey.App.Settings;assembly=Erapkey.App">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
     </UserControl.Resources>

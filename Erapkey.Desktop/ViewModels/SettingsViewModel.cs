@@ -5,8 +5,6 @@ using Erapkey.Language.Properties;
 using Erapkey.Desktop.Helpers;
 using Erapkey.Core.Localization;
 using Erapkey.Desktop.Services;
-using Erapkey.Desktop.Settings;
-using Erapkey.Desktop.ViewModels.Dialogs;
 using Erapkey.Desktop.Views.Controls;
 using Erapkey.Desktop.Views.Helpers;
 using System;
@@ -23,6 +21,8 @@ using System.Linq;
 using Erapkey.Windows.Browser;
 using Erapkey.Windows.Clipboard;
 using Erapkey.Windows.WindowsHello;
+using Erapkey.App.Settings;
+using Erapkey.App.ViewModels.Dialogs;
 
 namespace Erapkey.Desktop.ViewModels
 {

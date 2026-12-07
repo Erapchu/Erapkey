@@ -1,5 +1,5 @@
-﻿using Erapkey.Desktop.Settings;
-using System.Windows;
+﻿using System.Windows;
+using Erapkey.App.Settings;
 
 namespace Erapkey.Desktop.Services
 {

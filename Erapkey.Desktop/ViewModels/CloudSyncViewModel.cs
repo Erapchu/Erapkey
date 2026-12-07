@@ -6,8 +6,6 @@ using Erapkey.Core.Clouds.Enums;
 using Erapkey.Core.Clouds.Services;
 using Erapkey.Core.Localization;
 using Erapkey.Desktop.Services;
-using Erapkey.Desktop.Settings;
-using Erapkey.Desktop.ViewModels.Dialogs;
 using Erapkey.Desktop.Views.Controls;
 using Erapkey.Desktop.Views.Helpers;
 using System;
@@ -15,6 +13,9 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Media;
 using Erapkey.Core.Services;
+using Erapkey.App.Services;
+using Erapkey.App.Settings;
+using Erapkey.App.ViewModels.Dialogs;
 
 namespace Erapkey.Desktop.ViewModels
 {
@@ -215,7 +216,7 @@ namespace Erapkey.Desktop.ViewModels
                 {
                     var image = await _imageService.GetProfileImageAsync(userInfo.ProfileUrl, token);
                     token.ThrowIfCancellationRequested();
-                    account.ProfileImage = image;
+                    account.ProfileImage = image as ImageSource;
                 }
                 account.ProfileLoaded = true;
             }

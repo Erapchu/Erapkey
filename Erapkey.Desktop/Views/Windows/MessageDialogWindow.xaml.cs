@@ -1,5 +1,5 @@
-﻿using Erapkey.Desktop.ViewModels.Dialogs;
-using System.Windows;
+﻿using System.Windows;
+using Erapkey.App.ViewModels.Dialogs;
 
 namespace Erapkey.Desktop.Views.Windows
 {

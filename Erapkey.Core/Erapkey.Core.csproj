@@ -11,6 +11,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Erapkey" />
+    <InternalsVisibleTo Include="Erapkey.App" />
     <InternalsVisibleTo Include="Erapkey.Core.Tests" />
   </ItemGroup>
 

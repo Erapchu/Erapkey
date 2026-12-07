@@ -1,7 +1,7 @@
-﻿using Erapkey.Desktop.ViewModels.Dialogs;
-using Erapkey.Desktop.Views.Windows;
+﻿using Erapkey.Desktop.Views.Windows;
 using System.Threading.Tasks;
 using System.Windows;
+using Erapkey.App.ViewModels.Dialogs;
 
 namespace Erapkey.Desktop.Views.Helpers
 {

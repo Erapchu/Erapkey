@@ -7,7 +7,7 @@ Erapkey обновляется сам из [GitHub Releases](https://github.com/
 Код:
 
 - `Erapkey.Desktop/Program.cs` — точка входа; запускает хуки Velopack до старта WPF.
-- `Erapkey.Desktop/Services/UpdateService.cs` — проверяет, скачивает и применяет обновления.
+- `Erapkey.App/Services/UpdateService.cs` — проверяет, скачивает и применяет обновления.
 - `Erapkey.Desktop/App.xaml.cs` — запускает службу обновлений после разблокировки и предлагает перезапуск.
 - `Erapkey.Desktop/Views/Controls/AboutControl.xaml` — карточка **Settings → About → Updates**.
 - `.github/workflows/dotnet-desktop.yml` — собирает, упаковывает и публикует релиз.

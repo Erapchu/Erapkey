@@ -32,6 +32,7 @@ jobs:
         continue-on-error: true
         timeout-minutes: 5
         env:
+          WINAPP_CLI_TELEMETRY_OPTOUT: "1"
           npm_config_ignore_scripts: "true"
           npm_config_audit: "false"
           npm_config_fund: "false"
@@ -39,8 +40,8 @@ jobs:
           $exe = Join-Path $env:RUNNER_TEMP erapkey-winui\Erapkey.WinUI.exe
           $out = New-Item -ItemType Directory -Force (Join-Path $env:RUNNER_TEMP erapkey-winui-shots)
           $variants = @(
-            @{ Name = "01-light";  Args = "--preview --light";     Ready = "Edit login" },
-            @{ Name = "02-dark";   Args = "--preview --dark";      Ready = "Edit login" },
+            @{ Name = "01-light";  Args = "--preview --light";     Ready = "All items" },
+            @{ Name = "02-dark";   Args = "--preview --dark";      Ready = "All items" },
             @{ Name = "03-unlock"; Args = "--preview --dark --unlock"; Ready = "Master password" },
             @{ Name = "04-editor"; Args = "--preview --light --editor"; Ready = "Save" }
           )
@@ -50,11 +51,27 @@ jobs:
           foreach ($variant in $variants) {
             $app = Start-Process -FilePath $exe -ArgumentList $variant.Args -WorkingDirectory (Split-Path $exe) -PassThru
             try {
-              & npx @cli ui wait-for $variant.Ready -a $app.Id --timeout 15000
-              if ($LASTEXITCODE -ne 0) { throw "Could not reach $($variant.Name)." }
-              Start-Sleep -Milliseconds 600
-              & npx @cli ui screenshot -a $app.Id --focus -o (Join-Path $out.FullName "$($variant.Name).png")
-              if ($LASTEXITCODE -ne 0) { throw "Could not capture $($variant.Name)." }
+              $deadline = (Get-Date).AddSeconds(15)
+              do {
+                Start-Sleep -Milliseconds 250
+                $app.Refresh()
+              } while (!$app.HasExited -and $app.MainWindowHandle -eq 0 -and (Get-Date) -lt $deadline)
+              if ($app.HasExited -or $app.MainWindowHandle -eq 0) {
+                if ($app.HasExited) { Write-Warning "Preview exited with $($app.ExitCode)." }
+                Get-WinEvent -FilterHashtable @{ LogName="Application"; StartTime=(Get-Date).AddMinutes(-2) } -ErrorAction SilentlyContinue |
+                  Where-Object { $_.Message -match 'Erapkey.WinUI' } | Select-Object -First 5 | Format-List ProviderName,Message
+                Write-Warning "No window for $($variant.Name)."
+                continue
+              }
+              $hwnd = $app.MainWindowHandle.ToInt64()
+              & npx @cli ui wait-for $variant.Ready -w $hwnd --timeout 4000
+              if ($LASTEXITCODE -ne 0) {
+                & npx @cli ui inspect -w $hwnd --interactive
+                Write-Warning "Expected UI element not found for $($variant.Name); attempting window capture."
+              }
+              Start-Sleep -Milliseconds 400
+              & npx @cli ui screenshot -w $hwnd --focus -o (Join-Path $out.FullName "$($variant.Name).png")
+              if ($LASTEXITCODE -ne 0) { Write-Warning "Could not capture $($variant.Name)." }
             } finally {
               Stop-Process -Id $app.Id -ErrorAction SilentlyContinue
             }

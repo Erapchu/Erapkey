@@ -1,0 +1,30 @@
+name: Build WinUI preview
+on:
+  push:
+    branches: [experiment/winui3-mica]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/experiment/winui3-mica'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+      - uses: microsoft/setup-msbuild@v2
+      - name: Publish WinUI preview
+        run: |
+          $publishDir = Join-Path $env:RUNNER_TEMP erapkey-winui
+          msbuild Erapkey.WinUI\Erapkey.WinUI.csproj /restore /t:Publish /p:Configuration=Release /p:SelfContained=true "/p:PublishDir=$publishDir"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Erapkey-WinUI-win-x64
+          path: ${{ runner.temp }}\erapkey-winui
+          if-no-files-found: error

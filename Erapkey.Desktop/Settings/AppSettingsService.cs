@@ -6,10 +6,11 @@ using System.IO;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Erapkey.Core.Helpers;
+using Erapkey.Windows.WindowsHello;
 
 namespace Erapkey.Desktop.Settings
 {
-    public class AppSettingsService
+    public class AppSettingsService : IWindowsHelloSettings
     {
         private readonly AsyncKeyedLocker<string> _asyncKeyedLocker;
         private readonly ILogger<AppSettingsService> _logger;
@@ -27,6 +28,14 @@ namespace Erapkey.Desktop.Settings
         {
             get => Settings.Language;
             set => Settings.Language = value;
+        }
+
+        bool IWindowsHelloSettings.WindowsHelloEnabled => Settings.WindowsHelloEnabled;
+
+        async Task IWindowsHelloSettings.SetWindowsHelloEnabledAsync(bool enabled)
+        {
+            Settings.WindowsHelloEnabled = enabled;
+            await Save();
         }
 
         public WindowSettings MainWindowSettings

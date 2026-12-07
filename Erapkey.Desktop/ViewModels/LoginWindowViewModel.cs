@@ -3,13 +3,13 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Erapkey.Desktop.Services;
-using Erapkey.Desktop.Services.WindowsHello;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using Erapkey.Core.Localization;
 using Erapkey.Core.Services;
+using Erapkey.Windows.WindowsHello;
 
 namespace Erapkey.Desktop.ViewModels
 {

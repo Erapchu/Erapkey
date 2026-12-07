@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!--
+      Windows services of the desktop application without a UI framework (Windows Hello, the clipboard, the session,
+      browser registration, single instance), so the WPF client and the Avalonia one share them.
+      Code that needs a window takes its handle (HWND); hooking window messages stays with the UI.
+    -->
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <!-- Trim and Native AOT analyzers, as in Core. -->
+    <IsAotCompatible>true</IsAotCompatible>
+    <!-- LibraryImport generates the marshalling code at build time. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Erapkey.Core\Erapkey.Core.csproj" />
+  </ItemGroup>
+
+</Project>

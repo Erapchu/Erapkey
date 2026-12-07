@@ -5,7 +5,6 @@ using Erapkey.Desktop.Extensions;
 using Erapkey.Desktop.Helpers;
 using Erapkey.Core.Localization;
 using Erapkey.Desktop.Services;
-using Erapkey.Desktop.Services.WindowsHello;
 using Erapkey.Desktop.Settings;
 using Erapkey.Desktop.ViewModels;
 using Erapkey.Desktop.ViewModels.Dialogs;
@@ -22,6 +21,9 @@ using System.Windows.Threading;
 using Erapkey.Core.Helpers;
 using Erapkey.Core.Services;
 using Erapkey.Core.Services.Browser;
+using Erapkey.Windows.Browser;
+using Erapkey.Windows.Clipboard;
+using Erapkey.Windows.WindowsHello;
 
 namespace Erapkey.Desktop
 {
@@ -54,7 +56,7 @@ namespace Erapkey.Desktop
 
             var preparation = new Lazy<Task<IServiceProvider>>(() => PrepareLoginAsync(settings, settingsReadError));
             var loginViewModel = new LoginWindowViewModel(
-                () => preparation.Value, File.Exists(Constants.PasswordsFilePath), WindowsHelloUnlock.IsOfferedFor(settings));
+                () => preparation.Value, File.Exists(Constants.PasswordsFilePath), WindowsHelloUnlock.IsOfferedFor(settings.WindowsHelloEnabled));
             var loginWindow = new LoginWindow(loginViewModel);
             _loginWindow = loginWindow;
 

@@ -1,4 +1,3 @@
-using Erapkey.Desktop.Services;
 using System.Text.Json.Serialization;
 
 namespace Erapkey.Desktop.Settings
@@ -16,13 +15,6 @@ namespace Erapkey.Desktop.Settings
         AllowTrailingCommas = true)]
     [JsonSerializable(typeof(AppSettings))]
     internal sealed partial class SettingsJsonContext : JsonSerializerContext
-    {
-    }
-
-    /// <summary>The native messaging manifest that Chrome and Edge read (see <see cref="NativeMessagingRegistration"/>).</summary>
-    [JsonSourceGenerationOptions(WriteIndented = true)]
-    [JsonSerializable(typeof(NativeMessagingManifest))]
-    internal sealed partial class ManifestJsonContext : JsonSerializerContext
     {
     }
 }

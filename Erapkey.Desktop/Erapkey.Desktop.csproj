@@ -45,6 +45,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Erapkey.Core\Erapkey.Core.csproj" />
+    <ProjectReference Include="..\Erapkey.Windows\Erapkey.Windows.csproj" />
     <ProjectReference Include="..\Erapkey.Language\Erapkey.Language.csproj" />
     <ProjectReference Include="..\Erapkey.FavIcons.Application\Erapkey.FavIcons.Application.csproj" />
     <ProjectReference Include="..\Erapkey.FavIcons.Repository\Erapkey.FavIcons.Repository.csproj" />

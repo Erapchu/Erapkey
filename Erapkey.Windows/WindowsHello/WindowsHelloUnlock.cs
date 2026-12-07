@@ -2,7 +2,6 @@ using Microsoft.Extensions.Logging;
 using Erapkey.Core.Helpers;
 using Erapkey.Core.Localization;
 using Erapkey.Core.Services;
-using Erapkey.Desktop.Settings;
 using System;
 using System.Buffers.Binary;
 using System.ComponentModel;
@@ -10,9 +9,9 @@ using System.IO;
 using System.Security.Cryptography;
 using System.Threading.Tasks;
 
-namespace Erapkey.Desktop.Services.WindowsHello
+namespace Erapkey.Windows.WindowsHello
 {
-    internal enum WindowsHelloOutcome
+    public enum WindowsHelloOutcome
     {
         Unlocked,
         Cancelled,
@@ -39,7 +38,7 @@ namespace Erapkey.Desktop.Services.WindowsHello
     {
         public static readonly TimeSpan MasterPasswordInterval = TimeSpan.FromDays(14);
 
-        internal static string FilePath { get; } = Path.Combine(Constants.LocalAppDataDirectoryPath, "windowsHello.dat");
+        public static string FilePath { get; } = Path.Combine(Constants.LocalAppDataDirectoryPath, "windowsHello.dat");
 
         // windowsHello.dat: magic (7) | version (1) | entered at, UTC ticks (8, LE) | RSA-PKCS1(vault key (32) | entered at (8)).
         private static ReadOnlySpan<byte> Magic => "SPHELLO"u8;
@@ -52,11 +51,11 @@ namespace Erapkey.Desktop.Services.WindowsHello
         // A clock set back a little must not hide the Windows Hello button.
         private static readonly TimeSpan ClockSkew = TimeSpan.FromMinutes(5);
 
-        private readonly AppSettingsService _settings;
+        private readonly IWindowsHelloSettings _settings;
         private readonly ILogger<WindowsHelloUnlock> _logger;
         private static readonly object FileLock = new();
 
-        public WindowsHelloUnlock(AppSettingsService settings, ILogger<WindowsHelloUnlock> logger)
+        public WindowsHelloUnlock(IWindowsHelloSettings settings, ILogger<WindowsHelloUnlock> logger)
         {
             _settings = settings;
             _logger = logger;
@@ -66,18 +65,19 @@ namespace Erapkey.Desktop.Services.WindowsHello
         public static bool IsAvailable => NgcKey.IsAvailable();
 
         /// <summary>Whether Windows Hello unlock is turned on in Settings.</summary>
-        public bool IsEnabled => _settings.Settings.WindowsHelloEnabled;
+        public bool IsEnabled => _settings.WindowsHelloEnabled;
 
         /// <summary>Whether the unlock window should offer Windows Hello instead of the master password right now.</summary>
-        public bool IsOffered => IsOfferedFor(_settings.Settings);
+        public bool IsOffered => IsOfferedFor(_settings.WindowsHelloEnabled);
 
         /// <summary>
-        /// <see cref="IsOffered"/> before the services exist (the first unlock window): Windows Hello unlock is turned on in
-        /// <paramref name="settings"/> and <c>windowsHello.dat</c> holds a key typed less than <see cref="MasterPasswordInterval"/> ago.
+        /// <see cref="IsOffered"/> before the services exist (the first unlock window): Windows Hello unlock is turned on
+        /// (<paramref name="enabled"/>, from the settings) and <c>windowsHello.dat</c> holds a key typed less than
+        /// <see cref="MasterPasswordInterval"/> ago.
         /// </summary>
-        internal static bool IsOfferedFor(AppSettings settings)
+        public static bool IsOfferedFor(bool enabled)
         {
-            if (!settings.WindowsHelloEnabled)
+            if (!enabled)
                 return false;
 
             try
@@ -132,8 +132,7 @@ namespace Erapkey.Desktop.Services.WindowsHello
             {
                 CryptographicOperations.ZeroMemory(vaultKey);
             }
-            _settings.Settings.WindowsHelloEnabled = true;
-            await _settings.Save();
+            await _settings.SetWindowsHelloEnabledAsync(true);
             _logger.LogInformation("Windows Hello unlock was turned on");
             return true;
         }
@@ -146,8 +145,7 @@ namespace Erapkey.Desktop.Services.WindowsHello
                 DeleteFile();
                 NgcKey.Delete();
             });
-            _settings.Settings.WindowsHelloEnabled = false;
-            await _settings.Save();
+            await _settings.SetWindowsHelloEnabledAsync(false);
             _logger.LogInformation("Windows Hello unlock was turned off");
         }
 
@@ -175,7 +173,7 @@ namespace Erapkey.Desktop.Services.WindowsHello
         /// <summary>
         /// Asks for the Windows Hello gesture over <paramref name="owner"/> and returns the vault key. The caller zeroes it.
         /// </summary>
-        internal async Task<(WindowsHelloOutcome Outcome, byte[] VaultKey)> UnlockAsync(IntPtr owner)
+        public async Task<(WindowsHelloOutcome Outcome, byte[] VaultKey)> UnlockAsync(IntPtr owner)
         {
             StoredKey stored;
             try
@@ -216,7 +214,7 @@ namespace Erapkey.Desktop.Services.WindowsHello
         /// Deletes <c>windowsHello.dat</c> when its key no longer opens the vault (the vault file was replaced), so that
         /// Windows Hello is not offered until the master password is typed again. Windows Hello unlock stays on.
         /// </summary>
-        internal void ForgetStoredKey() => DeleteFile();
+        public void ForgetStoredKey() => DeleteFile();
 
         private static string Prompt => LocalizationManager.Instance["WindowsHelloPrompt"];
 

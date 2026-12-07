@@ -2,7 +2,7 @@
 
 Status: **first version for Chrome and Edge** (steps 1–5 and the popup of step 6 of the [implementation order](#implementation-order)). This document describes how the Erapkey browser extension talks to the desktop application, what it may ask for and how the parts are installed. The pipe code shared with the SSH agent is described in [ssh-agent.md](ssh-agent.md).
 
-Code: `Erapkey.Core/Services/Browser/` (protocol, pairing, session crypto), `Erapkey.Core/Services/WebsiteMatcher.cs` and `PublicSuffixList.cs`, `Erapkey.NativeHost/`, `Erapkey.Desktop/Services/BrowserBackend.cs` and `NativeMessagingRegistration.cs`, `extension/`. Tests: `Erapkey.Core.Tests/BrowserPipeServerTests.cs`, `WebsiteMatcherTests.cs`, and `BrowserExtensionInteropTests.cs`, which runs the extension's TypeScript protocol code in Node against the C# server.
+Code: `Erapkey.Core/Services/Browser/` (protocol, pairing, session crypto), `Erapkey.Core/Services/WebsiteMatcher.cs` and `PublicSuffixList.cs`, `Erapkey.NativeHost/`, `Erapkey.Desktop/Services/BrowserBackend.cs`, `Erapkey.Windows/Browser/NativeMessagingRegistration.cs`, `extension/`. Tests: `Erapkey.Core.Tests/BrowserPipeServerTests.cs`, `WebsiteMatcherTests.cs`, and `BrowserExtensionInteropTests.cs`, which runs the extension's TypeScript protocol code in Node against the C# server.
 
 ## Goals
 

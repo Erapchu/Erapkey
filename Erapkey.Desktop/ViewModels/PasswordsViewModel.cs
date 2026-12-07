@@ -2,7 +2,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using Erapkey.Desktop.Collections;
-using Erapkey.Desktop.Enums;
 using Erapkey.Desktop.Helpers;
 using Erapkey.Core.Localization;
 using Erapkey.Core.Models;
@@ -24,6 +23,7 @@ using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Threading;
 using Erapkey.Core.Services;
+using Erapkey.Windows.Clipboard;
 
 namespace Erapkey.Desktop.ViewModels
 {

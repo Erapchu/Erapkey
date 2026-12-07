@@ -6,9 +6,8 @@ using System;
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Erapkey.Desktop.Settings;
 
-namespace Erapkey.Desktop.Services
+namespace Erapkey.Windows.Browser
 {
     /// <summary>
     /// Registers <c>Erapkey.NativeHost.exe</c> as the Native Messaging host of the extension for Chrome and Edge,
@@ -115,4 +114,10 @@ namespace Erapkey.Desktop.Services
         [property: JsonPropertyName("path")] string Path,
         [property: JsonPropertyName("type")] string Type,
         [property: JsonPropertyName("allowed_origins")] string[] AllowedOrigins);
+
+    [JsonSourceGenerationOptions(WriteIndented = true)]
+    [JsonSerializable(typeof(NativeMessagingManifest))]
+    internal sealed partial class ManifestJsonContext : JsonSerializerContext
+    {
+    }
 }

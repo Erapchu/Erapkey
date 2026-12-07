@@ -8,10 +8,11 @@ using System.Net.Http;
 
 namespace Erapkey.Core.Authorization.Brokers
 {
+    // Setters, not init: the configuration binding source generator skips init-only properties.
     public class GoogleDriveConfig
     {
-        public string ClientId { get; init; }
-        public string ClientSecret { get; init; }
+        public string ClientId { get; set; }
+        public string ClientSecret { get; set; }
     }
 
     public class GoogleOAuthProvider : OAuthProvider

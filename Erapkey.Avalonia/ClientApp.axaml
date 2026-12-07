@@ -1,0 +1,35 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Erapkey.AvaloniaClient.ClientApp">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="Shell">#EAEFF7</SolidColorBrush>
+          <SolidColorBrush x:Key="Screen">#F5F7FB</SolidColorBrush>
+          <SolidColorBrush x:Key="Surface">#FFFFFF</SolidColorBrush>
+          <SolidColorBrush x:Key="Ink">#182337</SolidColorBrush>
+          <SolidColorBrush x:Key="Quiet">#536680</SolidColorBrush>
+          <SolidColorBrush x:Key="Line">#D9E1ED</SolidColorBrush>
+          <SolidColorBrush x:Key="Hover">#EEF3FA</SolidColorBrush>
+          <SolidColorBrush x:Key="Selected">#DFEAFE</SolidColorBrush>
+          <SolidColorBrush x:Key="Accent">#1C54DB</SolidColorBrush>
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="Shell">#182133</SolidColorBrush>
+          <SolidColorBrush x:Key="Screen">#121A28</SolidColorBrush>
+          <SolidColorBrush x:Key="Surface">#1D2738</SolidColorBrush>
+          <SolidColorBrush x:Key="Ink">#F1F5FC</SolidColorBrush>
+          <SolidColorBrush x:Key="Quiet">#A5B6CE</SolidColorBrush>
+          <SolidColorBrush x:Key="Line">#34445C</SolidColorBrush>
+          <SolidColorBrush x:Key="Hover">#29374D</SolidColorBrush>
+          <SolidColorBrush x:Key="Selected">#2B4063</SolidColorBrush>
+          <SolidColorBrush x:Key="Accent">#285BD8</SolidColorBrush>
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
+  <Application.Styles>
+    <SimpleTheme />
+  </Application.Styles>
+</Application>

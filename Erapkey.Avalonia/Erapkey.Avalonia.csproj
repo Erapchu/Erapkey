@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <DefineConstants Condition="'$(HeadlessSmoke)' == 'true'">$(DefineConstants);HEADLESS_SMOKE</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Erapkey.Core/Erapkey.Core.csproj" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.9" />
+    <PackageReference Include="Avalonia.Themes.Simple" Version="11.3.9" />
+    <!-- Patched release of the D-Bus library brought in by Avalonia's Linux backend. -->
+    <PackageReference Include="Tmds.DBus.Protocol" Version="0.21.3" />
+    <PackageReference Include="Avalonia.Headless" Version="11.3.9" Condition="'$(HeadlessSmoke)' == 'true'" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.3.9" Condition="'$(HeadlessSmoke)' == 'true'" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,180 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:Erapkey.AvaloniaClient"
+        x:Class="Erapkey.AvaloniaClient.ShellWindow"
+        Title="Erapkey · Avalonia preview" Width="1040" Height="740" MinWidth="340" MinHeight="480"
+        TransparencyLevelHint="Mica, None" Background="Transparent"
+        TransparencyBackgroundFallback="{DynamicResource Shell}" Foreground="{DynamicResource Ink}">
+  <Window.Styles>
+    <Style Selector="TextBlock.quiet"><Setter Property="Foreground" Value="{DynamicResource Quiet}"/></Style>
+    <Style Selector="TextBlock.caption"><Setter Property="Foreground" Value="{DynamicResource Quiet}"/><Setter Property="FontSize" Value="11"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+    <Style Selector="Border.card"><Setter Property="Background" Value="{DynamicResource Surface}"/><Setter Property="BorderBrush" Value="{DynamicResource Line}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="14"/></Style>
+    <Style Selector="TextBox"><Setter Property="Background" Value="{DynamicResource Surface}"/><Setter Property="BorderBrush" Value="{DynamicResource Line}"/><Setter Property="CornerRadius" Value="9"/><Setter Property="Padding" Value="10,8"/></Style>
+    <Style Selector="Button.action">
+      <Setter Property="Padding" Value="12,7"/><Setter Property="CornerRadius" Value="8"/>
+      <Setter Property="Background" Value="{DynamicResource Surface}"/><Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
+    </Style>
+    <Style Selector="Button.action:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Hover}"/>
+    </Style>
+    <Style Selector="Button.action /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Transitions"><Transitions><BrushTransition Property="Background" Duration="0:0:0.14"/></Transitions></Setter>
+    </Style>
+    <Style Selector="Button.primary">
+      <Setter Property="Background" Value="{DynamicResource Accent}"/><Setter Property="Foreground" Value="White"/>
+      <Setter Property="BorderBrush" Value="Transparent"/><Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+    <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#396AE1"/><Setter Property="Foreground" Value="White"/>
+    </Style>
+    <Style Selector="ListBoxItem">
+      <Setter Property="Padding" Value="9,7"/><Setter Property="CornerRadius" Value="9"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+    </Style>
+    <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Selected}"/>
+    </Style>
+    <Style Selector="Grid.fallback"><Setter Property="Background" Value="{DynamicResource Shell}"/></Style>
+  </Window.Styles>
+  <Grid x:Name="Root">
+    <Border x:Name="UnlockPane" Classes="card" Padding="24"
+            HorizontalAlignment="Center" VerticalAlignment="Center" Width="320">
+      <StackPanel Spacing="13">
+        <Border Background="{DynamicResource Accent}" Width="42" Height="42" CornerRadius="12" HorizontalAlignment="Left">
+          <TextBlock Text="E" Foreground="White" FontSize="21" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        </Border>
+        <TextBlock Text="ERAPKEY / AVALONIA" Classes="caption"/>
+        <TextBlock x:Name="UnlockTitle" Text="Unlock vault" FontSize="25" FontWeight="Bold"/>
+        <TextBlock x:Name="UnlockHint" Classes="quiet" FontSize="13" TextWrapping="Wrap"/>
+        <TextBox x:Name="Master" Watermark="Master password" PasswordChar="●" AutomationProperties.Name="Master password"/>
+        <TextBox x:Name="ConfirmMaster" Watermark="Repeat master password" PasswordChar="●" AutomationProperties.Name="Repeat master password"/>
+        <Button x:Name="UnlockButton" Content="Unlock" Classes="action primary" IsDefault="True"
+                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+        <TextBlock x:Name="UnlockStatus" Classes="quiet" FontSize="12" TextWrapping="Wrap"/>
+      </StackPanel>
+    </Border>
+
+    <Grid x:Name="Workspace" ColumnDefinitions="190,315,*" IsVisible="False">
+      <Border x:Name="Sidebar" Grid.Column="0" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0">
+        <DockPanel Margin="16,22" LastChildFill="True">
+          <StackPanel DockPanel.Dock="Top" Spacing="17">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Border Background="{DynamicResource Accent}" Width="32" Height="32" CornerRadius="10">
+                <TextBlock Text="E" Foreground="White" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
+              <TextBlock Text="Erapkey" FontSize="20" FontWeight="Bold" VerticalAlignment="Center"/>
+            </StackPanel>
+            <TextBlock Text="COLLECTION" Classes="caption"/>
+          </StackPanel>
+          <StackPanel DockPanel.Dock="Bottom" Spacing="8">
+            <TextBlock Text="AVALONIA PREVIEW" Classes="caption"/>
+            <Button x:Name="LockDesktop" Content="Lock vault" Classes="action" HorizontalAlignment="Stretch"/>
+          </StackPanel>
+          <ListBox x:Name="DesktopFilters" Margin="0,9,0,12" Background="Transparent" BorderThickness="0"/>
+        </DockPanel>
+      </Border>
+
+      <Grid x:Name="ListPane" Grid.Column="1" RowDefinitions="Auto,*" Background="{DynamicResource Surface}">
+        <StackPanel Margin="15,20,15,12" Spacing="8">
+          <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="5">
+            <TextBlock x:Name="ListTitle" Text="All items" FontSize="23" FontWeight="Bold" VerticalAlignment="Center"/>
+            <Button x:Name="LockCompact" Grid.Column="1" Classes="action" Content="Lock" IsVisible="False"/>
+            <Button x:Name="Add" Grid.Column="2" Classes="action" Content="＋" AutomationProperties.Name="New login"/>
+          </Grid>
+          <TextBlock x:Name="Count" Classes="quiet" FontSize="12"/>
+          <TextBox x:Name="Search" Watermark="Search entries…" AutomationProperties.Name="Search entries"/>
+          <ComboBox x:Name="CompactFilters" IsVisible="False" HorizontalAlignment="Stretch" AutomationProperties.Name="Category"/>
+        </StackPanel>
+        <ListBox x:Name="Entries" Grid.Row="1" Margin="7,0,7,9" Background="{DynamicResource Surface}" BorderThickness="0"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+          <ListBox.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate></ListBox.ItemsPanel>
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="local:EntryRow">
+              <Grid ColumnDefinitions="36,*" MinHeight="43">
+                <Border Background="{Binding Accent}" Width="34" Height="34" CornerRadius="9" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding Initial}" Foreground="White" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="10,0,0,0" Spacing="3">
+                  <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock Text="{Binding Subtitle}" Classes="quiet" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </Grid>
+
+      <Border x:Name="DetailPane" Grid.Column="2" Background="{DynamicResource Screen}"
+              BorderBrush="{DynamicResource Line}" BorderThickness="1,0,0,0">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="21,20" Spacing="12">
+            <Button x:Name="Back" Classes="action" Content="‹  All items" IsVisible="False"/>
+            <TextBlock x:Name="DetailStatus" TextWrapping="Wrap" Classes="quiet" IsVisible="False"/>
+            <TextBlock x:Name="Empty" Classes="quiet" Text="Select an entry, or add a new login." TextWrapping="Wrap"/>
+            <StackPanel x:Name="Card" Spacing="13" IsVisible="False">
+              <Grid ColumnDefinitions="53,*,Auto" ColumnSpacing="9" Margin="0,3,0,9">
+                <Border x:Name="Badge" Width="49" Height="49" CornerRadius="12">
+                  <TextBlock x:Name="Initial" FontSize="23" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+                  <TextBlock x:Name="ItemName" FontSize="25" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock x:Name="ItemKind" Classes="quiet" FontSize="12"/>
+                </StackPanel>
+                <Button x:Name="Edit" Grid.Column="2" Classes="action" Content="Edit" VerticalAlignment="Top"/>
+              </Grid>
+              <Border x:Name="LoginCard" Classes="card" Padding="15">
+                <StackPanel Spacing="9">
+                  <TextBlock Text="USERNAME" Classes="caption"/>
+                  <TextBlock x:Name="Account" FontSize="15" TextWrapping="Wrap"/>
+                  <Rectangle Height="1" Fill="{DynamicResource Line}"/>
+                  <StackPanel Spacing="3">
+                    <TextBlock Text="PASSWORD" Classes="caption"/>
+                    <TextBlock x:Name="MaskedPassword" Text="••••••••••••" FontSize="15"/>
+                  </StackPanel>
+                  <Rectangle Height="1" Fill="{DynamicResource Line}"/>
+                  <TextBlock Text="WEBSITE" Classes="caption"/>
+                  <TextBlock x:Name="Website" TextWrapping="Wrap"/>
+                </StackPanel>
+              </Border>
+              <Border x:Name="TotpCard" Classes="card" Padding="15" IsVisible="False">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="7">
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="ONE-TIME PASSWORD" Classes="caption"/>
+                    <TextBlock x:Name="TotpCode" FontSize="26" FontWeight="SemiBold"/>
+                  </StackPanel>
+                  <Border Grid.Column="1" BorderBrush="{DynamicResource Accent}" BorderThickness="2"
+                          CornerRadius="21" Width="42" Height="42" VerticalAlignment="Center">
+                    <TextBlock x:Name="TotpSeconds" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  </Border>
+                </Grid>
+              </Border>
+              <Border x:Name="NoteCard" Classes="card" Padding="15">
+                <StackPanel Spacing="4">
+                  <TextBlock Text="NOTES" Classes="caption"/>
+                  <TextBlock x:Name="Notes" TextWrapping="Wrap"/>
+                </StackPanel>
+              </Border>
+              <TextBlock x:Name="Modified" Classes="quiet" FontSize="12"/>
+            </StackPanel>
+
+            <Border x:Name="Editor" Classes="card" Padding="17" IsVisible="False">
+              <StackPanel Spacing="8">
+                <TextBlock Text="LOGIN / EDITOR" Classes="caption"/>
+                <TextBlock x:Name="EditorTitle" Text="Edit login" FontSize="22" FontWeight="Bold" Margin="0,0,0,3"/>
+                <TextBlock Text="Name" Classes="quiet"/><TextBox x:Name="NameInput" AutomationProperties.Name="Entry name"/>
+                <TextBlock Text="Username" Classes="quiet"/><TextBox x:Name="AccountInput" AutomationProperties.Name="Username"/>
+                <TextBlock Text="Password" Classes="quiet"/><TextBox x:Name="PasswordInput" PasswordChar="●" AutomationProperties.Name="Entry password"/>
+                <TextBlock Text="Website" Classes="quiet"/><TextBox x:Name="WebsiteInput" AutomationProperties.Name="Website"/>
+                <TextBlock Text="Notes" Classes="quiet"/><TextBox x:Name="NotesInput" AutomationProperties.Name="Notes"/>
+                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,5,0,0">
+                  <Button x:Name="Cancel" Classes="action" Content="Cancel"/>
+                  <Button x:Name="Save" Classes="action primary" Content="Save login"/>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+    </Grid>
+  </Grid>
+</Window>

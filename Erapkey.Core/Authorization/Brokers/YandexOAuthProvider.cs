@@ -11,11 +11,12 @@ using System.Text;
 
 namespace Erapkey.Core.Authorization.Brokers
 {
+    // Setters, not init: the configuration binding source generator skips init-only properties.
     public class YandexDiskConfig
     {
-        public string ClientId { get; init; }
-        public string ClientSecret { get; init; }
-        public string RedirectUri { get; init; } = "http://localhost:17682/";
+        public string ClientId { get; set; }
+        public string ClientSecret { get; set; }
+        public string RedirectUri { get; set; } = "http://localhost:17682/";
     }
 
     public class YandexOAuthProvider : OAuthProvider

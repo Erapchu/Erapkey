@@ -8,6 +8,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Net.Mime;
 using System.Text.Json;
+using Erapkey.Core.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -71,7 +72,7 @@ namespace Erapkey.Core.Clouds.Services
             filesResponse.EnsureSuccessStatusCode();
             using var content = filesResponse.Content;
             var jsonResponse = await content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-            var fileList = JsonSerializer.Deserialize<GoogleDriveFileList>(jsonResponse);
+            var fileList = JsonSerializer.Deserialize(jsonResponse, CoreJsonContext.Default.GoogleDriveFileList);
             if (fileList?.Files is null)
                 throw new InvalidDataException("Google Drive returned an invalid file list.");
 
@@ -103,7 +104,7 @@ namespace Erapkey.Core.Clouds.Services
                 // Create with metadata and content in one request, so a failure cannot leave an unnamed file behind.
                 using var multipart = new MultipartContent("related")
                 {
-                    JsonContent.Create(new { name = fileName }),
+                    JsonContent.Create(new GoogleDriveFileMetadata(fileName), CoreWebJsonContext.Default.GoogleDriveFileMetadata),
                     streamContent
                 };
                 using var createFileRM = GetAuthHttpRequestMessage();
@@ -155,7 +156,7 @@ namespace Erapkey.Core.Clouds.Services
             userInfoResponse.EnsureSuccessStatusCode();
             using var content = userInfoResponse.Content;
             var jsonResponse = await content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-            var userInfo = JsonSerializer.Deserialize<GoogleUserInfo>(jsonResponse);
+            var userInfo = JsonSerializer.Deserialize(jsonResponse, CoreJsonContext.Default.GoogleUserInfo);
             return userInfo.ToBaseUserInfo();
         }
     }

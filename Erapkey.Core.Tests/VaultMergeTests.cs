@@ -219,7 +219,8 @@ namespace Erapkey.Core.Tests
         {
             var crypto = new CryptoService();
             using var stream = new MemoryStream();
-            crypto.EncryptToStream(payload, stream, Password);
+            // The app serializes only registered types; old layouts are built here with the reflection serializer.
+            crypto.EncryptToStream(JsonSerializer.SerializeToElement(payload), stream, Password);
             return CredentialsCryptoService.ReadVault(crypto, stream, Password, out _);
         }
 

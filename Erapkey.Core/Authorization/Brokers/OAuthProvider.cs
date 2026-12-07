@@ -1,10 +1,11 @@
-﻿using Newtonsoft.Json;
-using Erapkey.Core.Authorization.Helpers;
+﻿using Erapkey.Core.Authorization.Helpers;
 using Erapkey.Core.Authorization.Responses;
+using Erapkey.Core.Serialization;
 using System;
 using System.Collections.Generic;
 using System.Net;
 using System.Net.Http;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -182,13 +183,13 @@ namespace Erapkey.Core.Authorization.Brokers
             {
                 // invalid_grant on refresh: the refresh token was revoked or expired, the user must sign in again.
                 string error = null;
-                try { error = JsonConvert.DeserializeObject<TokenErrorResponse>(json)?.Error; }
+                try { error = JsonSerializer.Deserialize(json, CoreJsonContext.Default.TokenErrorResponse)?.Error; }
                 catch (JsonException) { }
                 throw new InvalidOperationException(
                     $"The OAuth token request failed ({(int)response.StatusCode} {error}). Sign in to the cloud again.");
             }
 
-            var token = JsonConvert.DeserializeObject<TokenResponse>(json);
+            var token = JsonSerializer.Deserialize(json, CoreJsonContext.Default.TokenResponse);
             if (string.IsNullOrWhiteSpace(token?.AccessToken))
                 throw new InvalidOperationException("The OAuth token response is missing an access token.");
 

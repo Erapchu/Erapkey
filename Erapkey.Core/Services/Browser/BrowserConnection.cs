@@ -8,6 +8,7 @@ using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Erapkey.Core.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -370,7 +371,7 @@ namespace Erapkey.Core.Services.Browser
                     .ThenByDescending(item => item.credential.LastModifiedTime);
                 foreach (var (credential, match) in matches)
                 {
-                    logins.Add(new JsonObject
+                    logins.Add((JsonNode)new JsonObject
                     {
                         ["entryId"] = credential.Id.ToString(),
                         ["name"] = credential.NameField.Value ?? string.Empty,
@@ -471,14 +472,14 @@ namespace Erapkey.Core.Services.Browser
         private async Task SendEncryptedAsync(JsonObject message, CancellationToken cancellationToken)
         {
             var session = _session;
-            var plaintext = JsonSerializer.SerializeToUtf8Bytes(message);
+            var plaintext = JsonSerializer.SerializeToUtf8Bytes(message, CoreJsonContext.Default.JsonObject);
             await _write.WaitAsync(cancellationToken).ConfigureAwait(false);
             try
             {
                 var counter = session.SendCounter++;
                 var sealedMessage = BrowserCrypto.Seal(session.SendKey, counter, plaintext);
                 var envelope = new JsonObject { ["n"] = counter, ["c"] = Convert.ToBase64String(sealedMessage) };
-                await WriteFrameAsync(JsonSerializer.SerializeToUtf8Bytes(envelope), cancellationToken).ConfigureAwait(false);
+                await WriteFrameAsync(JsonSerializer.SerializeToUtf8Bytes(envelope, CoreJsonContext.Default.JsonObject), cancellationToken).ConfigureAwait(false);
             }
             finally
             {
@@ -492,7 +493,7 @@ namespace Erapkey.Core.Services.Browser
             await _write.WaitAsync(cancellationToken).ConfigureAwait(false);
             try
             {
-                await WriteFrameAsync(JsonSerializer.SerializeToUtf8Bytes(message), cancellationToken).ConfigureAwait(false);
+                await WriteFrameAsync(JsonSerializer.SerializeToUtf8Bytes(message, CoreJsonContext.Default.JsonObject), cancellationToken).ConfigureAwait(false);
             }
             finally
             {

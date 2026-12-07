@@ -8,6 +8,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Erapkey.Core.Serialization;
 using System.Threading.Tasks;
 
 namespace Erapkey.Core.Services
@@ -264,7 +265,7 @@ namespace Erapkey.Core.Services
             {
                 var array = JsonNode.Parse(json.GetRawText());
                 MoveLoginFields(array);
-                var credentials = array.Deserialize<List<Credential>>();
+                var credentials = array.Deserialize(CoreJsonContext.Default.ListCredential);
                 credentials.ForEach(credential => credential.EnsureTypeData());
                 return new PasswordVault { Credentials = credentials };
             }
@@ -280,7 +281,7 @@ namespace Erapkey.Core.Services
             // Not limited to versions before 3: early version 3 builds wrote the login fields at the top level too.
             var node = JsonNode.Parse(json.GetRawText());
             MoveLoginFields(node[nameof(PasswordVault.Credentials)]);
-            var vault = node.Deserialize<PasswordVault>();
+            var vault = node.Deserialize(CoreJsonContext.Default.PasswordVault);
 
             if (vault.Credentials == null || vault.Groups == null || vault.Assignments == null ||
                 vault.DeletedCredentials == null || vault.Trash == null)
@@ -1174,7 +1175,7 @@ namespace Erapkey.Core.Services
                 copy.LastModifiedTime = default;
                 if (copy.Login != null)
                     copy.Login.PasswordHistory = [];
-                return JsonSerializer.Serialize(copy);
+                return JsonSerializer.Serialize(copy, CoreJsonContext.Default.Credential);
             }
 
             return Content(first) == Content(second);

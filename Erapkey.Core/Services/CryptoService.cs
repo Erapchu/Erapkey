@@ -7,6 +7,7 @@ using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Erapkey.Core.Serialization;
 
 namespace Erapkey.Core.Services
 {
@@ -108,7 +109,7 @@ namespace Erapkey.Core.Services
         /// <summary>Writes <paramref name="obj"/> in format 2: the header of <paramref name="key"/> and the contents encrypted with it.</summary>
         internal void EncryptToStream<T>(T obj, Stream stream, VaultKey key)
         {
-            var plaintext = JsonSerializer.SerializeToUtf8Bytes(obj);
+            var plaintext = JsonSerializer.SerializeToUtf8Bytes(obj, CoreJsonContext.TypeInfo<T>());
             try
             {
                 var file = new byte[ContentOffset + plaintext.Length];
@@ -290,7 +291,7 @@ namespace Erapkey.Core.Services
             RandomNumberGenerator.Fill(salt);
             RandomNumberGenerator.Fill(nonce);
 
-            var plaintext = JsonSerializer.SerializeToUtf8Bytes(obj);
+            var plaintext = JsonSerializer.SerializeToUtf8Bytes(obj, CoreJsonContext.TypeInfo<T>());
             var key = new byte[KeySize];
             try
             {
@@ -342,7 +343,7 @@ namespace Erapkey.Core.Services
                     aes.Decrypt(file.AsSpan(HeaderSize, NonceSize), file.AsSpan(ContentOffset),
                         file.AsSpan(ContentTagOffset, TagSize), plaintext, file.AsSpan(0, HeaderSize));
                 }
-                return JsonSerializer.Deserialize<T>(plaintext.AsSpan());
+                return JsonSerializer.Deserialize(plaintext.AsSpan(), CoreJsonContext.TypeInfo<T>());
             }
             finally
             {
@@ -393,7 +394,7 @@ namespace Erapkey.Core.Services
                 DeriveKey(password, salt, MemoryKiB, Iterations, Parallelism, key);
                 using var aes = new AesGcm(key, TagSize);
                 aes.Decrypt(nonce, ciphertext, tag, plaintext, header);
-                return JsonSerializer.Deserialize<T>(plaintext.AsSpan());
+                return JsonSerializer.Deserialize(plaintext.AsSpan(), CoreJsonContext.TypeInfo<T>());
             }
             finally
             {
@@ -444,7 +445,7 @@ namespace Erapkey.Core.Services
                 stream.ReadExactly(ciphertext);
 
                 var plaintext = AesCryptographyHelper.DecryptStringFromBytes(ciphertext, key, iv);
-                return JsonSerializer.Deserialize<T>(plaintext);
+                return JsonSerializer.Deserialize(plaintext, CoreJsonContext.TypeInfo<T>());
             }
             finally
             {

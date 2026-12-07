@@ -5,6 +5,7 @@ using System;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text.Json;
+using Erapkey.Core.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -42,7 +43,7 @@ namespace Erapkey.Core.Authorization.TokenHolders
                 var plaintext = _protector.Unprotect(encrypted);
                 try
                 {
-                    return JsonSerializer.Deserialize<OAuthInfo>(plaintext) ?? new OAuthInfo();
+                    return JsonSerializer.Deserialize(plaintext, CoreJsonContext.Default.OAuthInfo) ?? new OAuthInfo();
                 }
                 finally
                 {
@@ -85,7 +86,7 @@ namespace Erapkey.Core.Authorization.TokenHolders
 
         private void WriteProtectedToken(OAuthInfo oauthInfo)
         {
-            var plaintext = JsonSerializer.SerializeToUtf8Bytes(oauthInfo);
+            var plaintext = JsonSerializer.SerializeToUtf8Bytes(oauthInfo, CoreJsonContext.Default.OAuthInfo);
             byte[] encrypted;
             try
             {

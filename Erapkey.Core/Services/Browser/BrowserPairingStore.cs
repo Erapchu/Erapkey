@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text.Json;
+using Erapkey.Core.Serialization;
 
 namespace Erapkey.Core.Services.Browser
 {
@@ -111,7 +112,7 @@ namespace Erapkey.Core.Services.Browser
                 var plaintext = _protector.Unprotect(encrypted);
                 try
                 {
-                    _pairings = JsonSerializer.Deserialize<List<BrowserPairing>>(plaintext) ?? [];
+                    _pairings = JsonSerializer.Deserialize(plaintext, CoreJsonContext.Default.ListBrowserPairing) ?? [];
                 }
                 finally
                 {
@@ -133,7 +134,7 @@ namespace Erapkey.Core.Services.Browser
 
         private void Save(List<BrowserPairing> pairings)
         {
-            var plaintext = JsonSerializer.SerializeToUtf8Bytes(pairings);
+            var plaintext = JsonSerializer.SerializeToUtf8Bytes(pairings, CoreJsonContext.Default.ListBrowserPairing);
             byte[] encrypted;
             try
             {

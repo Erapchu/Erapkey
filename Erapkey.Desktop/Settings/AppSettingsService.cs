@@ -1,11 +1,9 @@
 ﻿using AsyncKeyedLock;
 using Microsoft.Extensions.Logging;
-using Newtonsoft.Json;
 using Erapkey.Desktop.Helpers;
 using System;
-using System.Globalization;
 using System.IO;
-using System.Text;
+using System.Text.Json;
 using System.Threading.Tasks;
 using Erapkey.Core.Helpers;
 
@@ -73,13 +71,8 @@ namespace Erapkey.Desktop.Settings
             // Read existing
             try
             {
-                using var fileStream = File.OpenText(path);
-                var serializer = JsonSerializer.Create(new JsonSerializerSettings
-                {
-                    TypeNameHandling = TypeNameHandling.None,
-                    Culture = CultureInfo.InvariantCulture
-                });
-                var loaded = serializer.Deserialize(fileStream, typeof(AppSettings)) as AppSettings;
+                using var fileStream = File.OpenRead(path);
+                var loaded = JsonSerializer.Deserialize(fileStream, SettingsJsonContext.Default.AppSettings);
                 return loaded ?? new AppSettings();
             }
             catch (Exception ex)
@@ -110,15 +103,7 @@ namespace Erapkey.Desktop.Settings
                         tmp, FileMode.Create, FileAccess.Write, FileShare.None,
                         4096, FileOptions.WriteThrough | FileOptions.SequentialScan))
                     {
-                        using var sw = new StreamWriter(fs, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
-                        var serializer = JsonSerializer.Create(new JsonSerializerSettings
-                        {
-                            Formatting = Formatting.Indented,
-                            TypeNameHandling = TypeNameHandling.None,
-                            Culture = CultureInfo.InvariantCulture,
-                        });
-                        serializer.Serialize(sw, Settings);
-                        await sw.FlushAsync().ConfigureAwait(false);
+                        await JsonSerializer.SerializeAsync(fs, Settings, SettingsJsonContext.Default.AppSettings).ConfigureAwait(false);
                         await fs.FlushAsync().ConfigureAwait(false);
                     }
 

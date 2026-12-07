@@ -5,6 +5,8 @@ using Erapkey.Core.Services.Browser;
 using System;
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Serialization;
+using Erapkey.Desktop.Settings;
 
 namespace Erapkey.Desktop.Services
 {
@@ -57,14 +59,9 @@ namespace Erapkey.Desktop.Services
                     return false;
                 }
 
-                var manifest = JsonSerializer.SerializeToUtf8Bytes(new
-                {
-                    name = HostName,
-                    description = Constants.DisplayName,
-                    path = HostPath,
-                    type = "stdio",
-                    allowed_origins = AllowedOrigins,
-                }, new JsonSerializerOptions { WriteIndented = true });
+                var manifest = JsonSerializer.SerializeToUtf8Bytes(
+                    new NativeMessagingManifest(HostName, Constants.DisplayName, HostPath, "stdio", AllowedOrigins),
+                    ManifestJsonContext.Default.NativeMessagingManifest);
 
                 Directory.CreateDirectory(Path.GetDirectoryName(ManifestPath)!);
                 if (!File.Exists(ManifestPath) || !File.ReadAllBytes(ManifestPath).AsSpan().SequenceEqual(manifest))
@@ -110,4 +107,12 @@ namespace Erapkey.Desktop.Services
             }
         }
     }
+
+    /// <summary>Host manifest; the names are those of the Chrome documentation.</summary>
+    internal sealed record NativeMessagingManifest(
+        [property: JsonPropertyName("name")] string Name,
+        [property: JsonPropertyName("description")] string Description,
+        [property: JsonPropertyName("path")] string Path,
+        [property: JsonPropertyName("type")] string Type,
+        [property: JsonPropertyName("allowed_origins")] string[] AllowedOrigins);
 }

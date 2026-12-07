@@ -239,10 +239,6 @@ namespace Erapkey.Desktop
             try
             {
                 scope.ServiceProvider.GetService<SyncService>()?.CancelTransfers();
-                foreach (var popup in Windows.OfType<PopupWindow>().ToArray())
-                    if (!popup.IsClosed)
-                        popup.Close();
-
                 window.CloseForVaultLock();
                 MainWindow = null;
                 await clearVault;

@@ -6,7 +6,6 @@ using Erapkey.Core.Helpers;
 using Erapkey.Core.Options;
 using Erapkey.Core.Services;
 using Erapkey.Core.Services.Browser;
-using Erapkey.Desktop.Hotkeys;
 using Erapkey.Desktop.Services;
 using Erapkey.Desktop.Services.WindowsHello;
 using Erapkey.Desktop.Settings;
@@ -112,10 +111,6 @@ namespace Erapkey.Desktop
             services.AddScoped<CloudSyncViewModel>();
             services.AddScoped<SettingsViewModel>();
             services.AddScoped<TrashViewModel>();
-
-            // Popup
-            services.AddTransient<PopupWindow>();
-            services.AddTransient<PopupViewModel>();
             return services;
         }
 
@@ -133,7 +128,6 @@ namespace Erapkey.Desktop
             services.AddScoped<CredentialViewModelFactory>();
             services.AddSingleton<ThemeService>();
             services.AddSingleton<AppSettingsService>();
-            services.AddSingleton<HotkeysService>();
             services.AddSingleton<ImageService>();
             services.AddSingleton<UpdateService>();
             services.AddSingleton<WindowsHelloUnlock>();

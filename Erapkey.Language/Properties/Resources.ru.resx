@@ -342,20 +342,8 @@
   <data name="NoAnyChanges" xml:space="preserve">
     <value>Нет изменений</value>
   </data>
-  <data name="ToPasteCombination" xml:space="preserve">
-    <value>для вставки комбинации</value>
-  </data>
-  <data name="ToPasteLoginOrPassword" xml:space="preserve">
-    <value>для вставки логина или пароля</value>
-  </data>
   <data name="Theme" xml:space="preserve">
     <value>Тема</value>
-  </data>
-  <data name="ClearSearch" xml:space="preserve">
-    <value>Очистить поиск</value>
-  </data>
-  <data name="ClearHotkey" xml:space="preserve">
-    <value>Сбросить сочетание клавиш</value>
   </data>
   <data name="NoCredentials" xml:space="preserve">
     <value>Нет записей</value>
@@ -1038,21 +1026,6 @@
   </data>
   <data name="CloudVaultNewerVersion" xml:space="preserve">
     <value>Облачная копия сохранена более новой версией Erapkey на другом устройстве. Обновите Erapkey на этом устройстве, чтобы синхронизироваться.</value>
-  </data>
-  <data name="Hotkey" xml:space="preserve">
-    <value>Горячая клавиша</value>
-  </data>
-  <data name="PopupHotkey" xml:space="preserve">
-    <value>Окно быстрого доступа</value>
-  </data>
-  <data name="PopupHotkeyDescription" xml:space="preserve">
-    <value>Горячая клавиша открывает список логинов и вводит выбранный в активное окно, например в настольное приложение. Какой сайт открыт в браузере, окно не проверяет.</value>
-  </data>
-  <data name="SaveHotkeySettingsFailed" xml:space="preserve">
-    <value>Не удалось сохранить настройки горячих клавиш.</value>
-  </data>
-  <data name="HotkeyInUse" xml:space="preserve">
-    <value>Сочетание {0} уже занято другой программой. Выберите другое.</value>
   </data>
   <data name="BrowserExtension" xml:space="preserve">
     <value>Расширение для браузера</value>

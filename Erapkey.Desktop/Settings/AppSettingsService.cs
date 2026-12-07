@@ -2,7 +2,6 @@
 using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
 using Erapkey.Desktop.Helpers;
-using Erapkey.Desktop.Hotkeys;
 using System;
 using System.Globalization;
 using System.IO;
@@ -30,22 +29,6 @@ namespace Erapkey.Desktop.Settings
         {
             get => Settings.Language;
             set => Settings.Language = value;
-        }
-
-        public Hotkey ShowPopupHotkey
-        {
-            get => Settings.ShowPopupHotkey;
-            set => Settings.ShowPopupHotkey = value;
-        }
-
-        /// <summary>
-        /// Whether the popup hotkey is registered. Settings saved before the switch existed have no value:
-        /// the hotkey stays on for those who set one.
-        /// </summary>
-        public bool PopupHotkeyEnabled
-        {
-            get => Settings.PopupHotkeyEnabled ?? Settings.ShowPopupHotkey is { Key: not System.Windows.Input.Key.None };
-            set => Settings.PopupHotkeyEnabled = value;
         }
 
         public WindowSettings MainWindowSettings
@@ -133,7 +116,6 @@ namespace Erapkey.Desktop.Settings
                             Formatting = Formatting.Indented,
                             TypeNameHandling = TypeNameHandling.None,
                             Culture = CultureInfo.InvariantCulture,
-                            // Converters = { new HotkeyJsonConverter() } // если нужен кастом
                         });
                         serializer.Serialize(sw, Settings);
                         await sw.FlushAsync().ConfigureAwait(false);

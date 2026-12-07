@@ -322,20 +322,8 @@
   <data name="CanTMergeCredentials" xml:space="preserve">
     <value>Can't merge credentials</value>
   </data>
-  <data name="ToPasteCombination" xml:space="preserve">
-    <value>to paste combination</value>
-  </data>
-  <data name="ToPasteLoginOrPassword" xml:space="preserve">
-    <value>to paste login or password</value>
-  </data>
   <data name="Theme" xml:space="preserve">
     <value>Theme</value>
-  </data>
-  <data name="ClearSearch" xml:space="preserve">
-    <value>Clear search</value>
-  </data>
-  <data name="ClearHotkey" xml:space="preserve">
-    <value>Clear shortcut</value>
   </data>
   <data name="NoCredentials" xml:space="preserve">
     <value>No credentials</value>
@@ -1018,21 +1006,6 @@ Sync to update the cloud copy and other devices.</value>
   </data>
   <data name="CloudVaultNewerVersion" xml:space="preserve">
     <value>The cloud copy was saved by a newer version of Erapkey on another device. Update Erapkey on this device to sync.</value>
-  </data>
-  <data name="Hotkey" xml:space="preserve">
-    <value>Hotkey</value>
-  </data>
-  <data name="PopupHotkey" xml:space="preserve">
-    <value>Quick-access popup</value>
-  </data>
-  <data name="PopupHotkeyDescription" xml:space="preserve">
-    <value>A hotkey opens a list of logins and types the chosen one into the active window, for example into a desktop application. The popup does not check which site is open in a browser.</value>
-  </data>
-  <data name="SaveHotkeySettingsFailed" xml:space="preserve">
-    <value>Could not save the hotkey settings.</value>
-  </data>
-  <data name="HotkeyInUse" xml:space="preserve">
-    <value>{0} is already used by another program. Choose another key combination.</value>
   </data>
   <data name="BrowserExtension" xml:space="preserve">
     <value>Browser extension</value>

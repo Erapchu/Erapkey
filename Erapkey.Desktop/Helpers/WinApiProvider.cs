@@ -12,39 +12,6 @@ namespace Erapkey.Desktop.Helpers
         [return: MarshalAs(UnmanagedType.Bool)]
         public static extern bool SetForegroundWindow(IntPtr hWnd);
 
-        [DllImport("user32.dll")]
-        public static extern IntPtr GetForegroundWindow();
-
-        public const uint GA_ROOT = 2;
-
-        [DllImport("user32.dll")]
-        public static extern IntPtr GetAncestor(IntPtr hWnd, uint gaFlags);
-
-        [DllImport("user32.dll")]
-        public static extern bool GetGUIThreadInfo(uint idThread, ref GUITHREADINFO lpgui);
-
-        [DllImport("oleacc.dll")]
-        internal static extern int AccessibleObjectFromWindow(
-         IntPtr hwnd,
-         uint id,
-         ref Guid iid,
-         [In, Out, MarshalAs(UnmanagedType.IUnknown)] ref object ppvObject);
-
-        [DllImport("user32.dll", SetLastError = true)]
-        public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
-
-        [DllImport("kernel32.dll", SetLastError = true)]
-        public static extern uint GetCurrentThreadId();
-
-        [DllImport("user32.dll", SetLastError = true)]
-        public static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool fAttach);
-
-        [DllImport("user32.dll", SetLastError = true)]
-        public static extern bool GetCaretPos(out POINT lpPoint);
-
-        [DllImport("user32.dll")]
-        public static extern bool ClientToScreen(IntPtr hWnd, ref POINT lpPoint);
-
         /// <summary>
         /// Places (posts) a message in the message queue associated with the thread
         /// that created the specified window and returns without waiting for the
@@ -101,33 +68,6 @@ namespace Erapkey.Desktop.Helpers
             return windowName.ToString();
         }
 
-        public const int CHILDID_SELF = 0;
-        public const uint OBJID_CARET = 0xFFFFFFF8;
-
-        [StructLayout(LayoutKind.Sequential)]
-        public struct GUITHREADINFO
-        {
-            public int cbSize;
-            public GuiThreadInfoFlags flags;
-            public IntPtr hwndActive;
-            public IntPtr hwndFocus;
-            public IntPtr hwndCapture;
-            public IntPtr hwndMenuOwner;
-            public IntPtr hwndMoveSize;
-            public IntPtr hwndCaret;
-            public System.Drawing.Rectangle rcCaret;
-        }
-
-        [Flags]
-        public enum GuiThreadInfoFlags
-        {
-            GUI_CARETBLINKING = 0x00000001,
-            GUI_INMENUMODE = 0x00000004,
-            GUI_INMOVESIZE = 0x00000002,
-            GUI_POPUPMENUMODE = 0x00000010,
-            GUI_SYSTEMMENUMODE = 0x00000008
-        }
-
         [StructLayout(LayoutKind.Sequential)]
         public struct RECT
         {
@@ -137,6 +77,7 @@ namespace Erapkey.Desktop.Helpers
             public int bottom;
         }
 
+        [StructLayout(LayoutKind.Sequential)]
         public struct POINT
         {
             public int X;
@@ -144,18 +85,8 @@ namespace Erapkey.Desktop.Helpers
 
             public POINT(int x, int y)
             {
-                this.X = x;
-                this.Y = y;
-            }
-
-            public static implicit operator System.Drawing.Point(POINT p)
-            {
-                return new System.Drawing.Point(p.X, p.Y);
-            }
-
-            public static implicit operator POINT(System.Drawing.Point p)
-            {
-                return new POINT(p.X, p.Y);
+                X = x;
+                Y = y;
             }
         }
 

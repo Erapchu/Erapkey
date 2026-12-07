@@ -5,6 +5,9 @@ using Erapkey.Desktop.Helpers;
 using Erapkey.Core.Localization;
 using Erapkey.Core.Models;
 using Erapkey.Desktop.Services;
+using Erapkey.Desktop.Settings;
+using Erapkey.Desktop.ViewModels.Dialogs;
+using Erapkey.Desktop.ViewModels.Entries;
 using Erapkey.Desktop.Views.Helpers;
 using System;
 using System.Collections.Generic;
@@ -21,12 +24,6 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using Erapkey.Core.Services;
 using Erapkey.Windows.Clipboard;
-using Erapkey.App.Helpers;
-using Erapkey.App.Services;
-using Erapkey.App.Settings;
-using Erapkey.App.ViewModels;
-using Erapkey.App.ViewModels.Dialogs;
-using Erapkey.App.ViewModels.Entries;
 
 namespace Erapkey.Desktop.ViewModels
 {

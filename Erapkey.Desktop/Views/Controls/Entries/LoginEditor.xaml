@@ -6,7 +6,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:controls="clr-namespace:Erapkey.Desktop.Views.Controls"
     xmlns:entries="clr-namespace:Erapkey.Desktop.Views.Controls.Entries"
-    xmlns:evm="clr-namespace:Erapkey.App.ViewModels.Entries;assembly=Erapkey.App"
+    xmlns:evm="clr-namespace:Erapkey.Desktop.ViewModels.Entries"
     xmlns:loc="clr-namespace:Erapkey.Core.Localization;assembly=Erapkey.Core"
     d:DataContext="{d:DesignInstance Type=evm:LoginViewModel}"
     mc:Ignorable="d"

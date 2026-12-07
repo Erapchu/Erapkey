@@ -4,7 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="clr-namespace:Erapkey.Desktop.Controls"
     xmlns:loc="clr-namespace:Erapkey.Core.Localization;assembly=Erapkey.Core"
-    xmlns:settings="clr-namespace:Erapkey.App.Settings;assembly=Erapkey.App">
+    xmlns:settings="clr-namespace:Erapkey.Desktop.Settings">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="8">
             <Border Margin="0,0,0,8" Style="{StaticResource Card}">

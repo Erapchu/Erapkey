@@ -4,7 +4,7 @@
 
 Статус: **первая версия для Chrome и Edge** (шаги 1–5 и всплывающее окно из шага 6 [порядка реализации](#implementation-order)). Документ описывает, как расширение Erapkey для браузера общается с настольным приложением, что оно может запрашивать и как устанавливаются части системы. Код каналов (pipe), общий с SSH-агентом, описан в [ssh-agent.md](ssh-agent.md).
 
-Код: `Erapkey.Core/Services/Browser/` (протокол, сопряжение, криптография сеанса), `Erapkey.Core/Services/WebsiteMatcher.cs` и `PublicSuffixList.cs`, `Erapkey.NativeHost/`, `Erapkey.App/Services/BrowserBackend.cs`, `Erapkey.Windows/Browser/NativeMessagingRegistration.cs`, `extension/`. Тесты: `Erapkey.Core.Tests/BrowserPipeServerTests.cs`, `WebsiteMatcherTests.cs` и `BrowserExtensionInteropTests.cs`, который запускает TypeScript-код протокола расширения в Node против C#-сервера.
+Код: `Erapkey.Core/Services/Browser/` (протокол, сопряжение, криптография сеанса), `Erapkey.Core/Services/WebsiteMatcher.cs` и `PublicSuffixList.cs`, `Erapkey.NativeHost/`, `Erapkey.Desktop/Services/BrowserBackend.cs`, `Erapkey.Windows/Browser/NativeMessagingRegistration.cs`, `extension/`. Тесты: `Erapkey.Core.Tests/BrowserPipeServerTests.cs`, `WebsiteMatcherTests.cs` и `BrowserExtensionInteropTests.cs`, который запускает TypeScript-код протокола расширения в Node против C#-сервера.
 
 ## Цели
 

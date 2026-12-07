@@ -6,7 +6,6 @@ using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows.Threading;
-using Erapkey.App.ViewModels;
 
 namespace Erapkey.Desktop.Views.Controls
 {

@@ -1,11 +1,11 @@
 using Erapkey.Core.Localization;
 using Erapkey.Desktop.Services;
+using Erapkey.Desktop.ViewModels.Entries;
 using System;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using Erapkey.App.ViewModels.Entries;
 
 namespace Erapkey.Desktop.Views.Controls.Entries
 {

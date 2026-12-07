@@ -3,7 +3,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:entries="clr-namespace:Erapkey.Desktop.Views.Controls.Entries"
-    xmlns:evm="clr-namespace:Erapkey.App.ViewModels.Entries;assembly=Erapkey.App"
+    xmlns:evm="clr-namespace:Erapkey.Desktop.ViewModels.Entries"
     xmlns:loc="clr-namespace:Erapkey.Core.Localization;assembly=Erapkey.Core">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BooleanToVisibility" />

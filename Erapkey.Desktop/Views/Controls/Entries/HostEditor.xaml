@@ -5,7 +5,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:ctl="clr-namespace:Erapkey.Desktop.Views.Controls"
-    xmlns:evm="clr-namespace:Erapkey.App.ViewModels.Entries;assembly=Erapkey.App"
+    xmlns:evm="clr-namespace:Erapkey.Desktop.ViewModels.Entries"
     xmlns:loc="clr-namespace:Erapkey.Core.Localization;assembly=Erapkey.Core"
     d:DataContext="{d:DesignInstance Type=evm:HostViewModel}"
     mc:Ignorable="d"

@@ -5,7 +5,7 @@ Erapkey updates itself from [GitHub Releases](https://github.com/Erapchu/Erapkey
 The code:
 
 - `Erapkey.Desktop/Program.cs` — entry point; runs Velopack hooks before WPF starts.
-- `Erapkey.App/Services/UpdateService.cs` — checks, downloads and applies updates.
+- `Erapkey.Desktop/Services/UpdateService.cs` — checks, downloads and applies updates.
 - `Erapkey.Desktop/App.xaml.cs` — starts the update service after unlock and offers a restart.
 - `Erapkey.Desktop/Views/Controls/AboutControl.xaml` — **Settings → About → Updates** card.
 - `.github/workflows/dotnet-desktop.yml` — builds, packs and publishes a release.

@@ -3,7 +3,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="clr-namespace:Erapkey.Desktop.Views.Controls"
-    xmlns:services="clr-namespace:Erapkey.App.Services;assembly=Erapkey.App"
+    xmlns:services="clr-namespace:Erapkey.Desktop.Services"
     xmlns:toggle="clr-namespace:Erapkey.Desktop.Controls"
     xmlns:loc="clr-namespace:Erapkey.Core.Localization;assembly=Erapkey.Core">
     <ScrollViewer VerticalScrollBarVisibility="Auto">

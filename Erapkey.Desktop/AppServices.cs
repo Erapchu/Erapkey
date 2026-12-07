@@ -6,6 +6,7 @@ using Erapkey.Core.Helpers;
 using Erapkey.Core.Services;
 using Erapkey.Core.Services.Browser;
 using Erapkey.Desktop.Services;
+using Erapkey.Desktop.Settings;
 using Erapkey.Desktop.ViewModels;
 using Erapkey.Desktop.Views;
 using Erapkey.Desktop.Views.Windows;
@@ -20,9 +21,6 @@ using NLog.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.IO;
-using Erapkey.App.Services;
-using Erapkey.App.Settings;
-using Erapkey.App.ViewModels;
 
 namespace Erapkey.Desktop
 {
@@ -45,7 +43,6 @@ namespace Erapkey.Desktop
             services
                 .AddAppLogging(configuration)
                 .AddClouds(configuration)
-                .AddWpfUi()
                 .AddVaultWindows()
                 .AddMainServices()
                 .AddSshAgent()
@@ -99,17 +96,6 @@ namespace Erapkey.Desktop
 
             services.AddTransient<CryptoService>();
             services.AddSingleton<CloudServiceProvider>();
-            return services;
-        }
-
-        /// <summary>The UI services Erapkey.App asks for.</summary>
-        private static IServiceCollection AddWpfUi(this IServiceCollection services)
-        {
-            services.AddSingleton<WpfAppShell>();
-            services.AddSingleton<IAppShell>(sp => sp.GetRequiredService<WpfAppShell>());
-            services.AddSingleton<IUiDispatcher>(sp => sp.GetRequiredService<WpfAppShell>());
-            services.AddSingleton<IDialogService, WpfDialogService>();
-            services.AddSingleton<IImageDecoder, WpfImageDecoder>();
             return services;
         }
 

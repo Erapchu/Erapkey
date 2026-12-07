@@ -1,9 +1,8 @@
 using Erapkey.Desktop.ViewModels;
+using Erapkey.Desktop.ViewModels.Entries;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
-using Erapkey.App.ViewModels;
-using Erapkey.App.ViewModels.Entries;
 
 namespace Erapkey.Desktop.Views.Controls.Entries
 {

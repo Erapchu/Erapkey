@@ -38,6 +38,7 @@
     <PackageReference Include="Nerdbank.GitVersioning" Version="3.10.94" PrivateAssets="all" />
     <PackageReference Include="NLog" Version="6.2.2" />
     <PackageReference Include="NLog.Extensions.Logging" Version="6.3.0" />
+    <PackageReference Include="Unidecode.NET" Version="2.2.1" />
     <PackageReference Include="Velopack" Version="1.2.161" />
     <PackageReference Include="ZXing.Net" Version="0.16.11" />
   </ItemGroup>
@@ -45,7 +46,6 @@
   <ItemGroup>
     <ProjectReference Include="..\Erapkey.Core\Erapkey.Core.csproj" />
     <ProjectReference Include="..\Erapkey.Windows\Erapkey.Windows.csproj" />
-    <ProjectReference Include="..\Erapkey.App\Erapkey.App.csproj" />
     <ProjectReference Include="..\Erapkey.Language\Erapkey.Language.csproj" />
     <ProjectReference Include="..\Erapkey.FavIcons.Application\Erapkey.FavIcons.Application.csproj" />
     <ProjectReference Include="..\Erapkey.FavIcons.Repository\Erapkey.FavIcons.Repository.csproj" />

@@ -1,11 +1,11 @@
 using Erapkey.Core.Localization;
+using Erapkey.Desktop.ViewModels.Dialogs;
 using Erapkey.Desktop.Views.Helpers;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Reflection;
 using System.Windows.Controls;
 using System.Windows.Navigation;
-using Erapkey.App.ViewModels.Dialogs;
 
 namespace Erapkey.Desktop.Views.Controls
 {

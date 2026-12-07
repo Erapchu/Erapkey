@@ -2,7 +2,9 @@
 using Erapkey.Desktop.Helpers;
 using Erapkey.Core.Localization;
 using Erapkey.Desktop.Services;
+using Erapkey.Desktop.Settings;
 using Erapkey.Desktop.ViewModels;
+using Erapkey.Desktop.ViewModels.Dialogs;
 using Erapkey.Desktop.Views.Controls;
 using Erapkey.Desktop.Views.Helpers;
 using System;
@@ -15,10 +17,6 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
-using Erapkey.App.Services;
-using Erapkey.App.Settings;
-using Erapkey.App.ViewModels;
-using Erapkey.App.ViewModels.Dialogs;
 
 namespace Erapkey.Desktop.Views.Windows
 {
@@ -402,7 +400,7 @@ namespace Erapkey.Desktop.Views.Windows
                     Top = Top,
                     Width = Width,
                     Height = Height,
-                    WindowState = (SavedWindowState)WindowState
+                    WindowState = WindowState
                 };
                 if (!currentWindowSettings.Equals(_appSettingsService.MainWindowSettings))
                 {
@@ -420,7 +418,7 @@ namespace Erapkey.Desktop.Views.Windows
 
         private void Window_Loaded(object sender, RoutedEventArgs e)
         {
-            WindowState = (WindowState)(_appSettingsService.MainWindowSettings?.WindowState ?? SavedWindowState.Normal);
+            WindowState = _appSettingsService.MainWindowSettings?.WindowState ?? WindowState.Normal;
         }
     }
 }

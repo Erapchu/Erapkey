@@ -2,6 +2,7 @@ using Erapkey.Core.Models;
 using Erapkey.Desktop.Controls;
 using Erapkey.Desktop.Helpers;
 using Erapkey.Desktop.ViewModels;
+using Erapkey.Desktop.ViewModels.Dialogs;
 using System;
 using System.ComponentModel;
 using System.Threading.Tasks;
@@ -11,8 +12,6 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
-using Erapkey.App.ViewModels;
-using Erapkey.App.ViewModels.Dialogs;
 
 namespace Erapkey.Desktop.Views.Controls
 {

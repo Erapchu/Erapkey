@@ -38,6 +38,7 @@ jobs:
           npm_config_fund: "false"
         run: |
           $exe = Join-Path $env:RUNNER_TEMP erapkey-winui\Erapkey.WinUI.exe
+          $env:ERAPKEY_PREVIEW_FAILURE_LOG = Join-Path $env:RUNNER_TEMP erapkey-winui-startup.log
           $out = New-Item -ItemType Directory -Force (Join-Path $env:RUNNER_TEMP erapkey-winui-shots)
           $variants = @(
             @{ Name = "01-light";  Args = "--preview --light";     Ready = "All items" },
@@ -58,6 +59,10 @@ jobs:
               } while (!$app.HasExited -and $app.MainWindowHandle -eq 0 -and (Get-Date) -lt $deadline)
               if ($app.HasExited -or $app.MainWindowHandle -eq 0) {
                 if ($app.HasExited) { Write-Warning "Preview exited with $($app.ExitCode)." }
+                if (Test-Path $env:ERAPKEY_PREVIEW_FAILURE_LOG) {
+                  Get-Content $env:ERAPKEY_PREVIEW_FAILURE_LOG
+                  Remove-Item $env:ERAPKEY_PREVIEW_FAILURE_LOG
+                }
                 Get-WinEvent -FilterHashtable @{ LogName="Application"; StartTime=(Get-Date).AddMinutes(-2) } -ErrorAction SilentlyContinue |
                   Where-Object { $_.Message -match 'Erapkey.WinUI' } | Select-Object -First 5 | Format-List ProviderName,Message
                 Write-Warning "No window for $($variant.Name)."

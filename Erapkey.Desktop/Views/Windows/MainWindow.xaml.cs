@@ -16,7 +16,6 @@ using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
-using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
 namespace Erapkey.Desktop.Views.Windows
@@ -228,16 +227,18 @@ namespace Erapkey.Desktop.Views.Windows
 
         private void OpenSettingsPage(UserControl page, Button sourceButton, string titleKey)
         {
-            var leaving = CaptureSettingsPage();
+            CompleteSettingsTransition();
             _settingsPageButton = sourceButton;
-            NavigationContent.Content = page;
+            SettingsPageHost.Content = page;
+            SettingsPageHost.Visibility = Visibility.Visible;
             SettingsPageTitle.SetBinding(TextBlock.TextProperty, new Binding($"[{titleKey}]")
             {
                 Source = LocalizationManager.Instance,
                 Mode = BindingMode.OneWay
             });
             SettingsPageBreadcrumb.Visibility = Visibility.Visible;
-            AnimateSettingsPage(leaving, forward: true);
+            // The list stays laid out under the page, only hidden, so that going back finds it ready.
+            AnimateSettingsPage(forward: true, () => NavigationContent.Visibility = Visibility.Hidden);
             Dispatcher.InvokeAsync(() => SettingsBreadcrumbButton.Focus(), DispatcherPriority.Loaded);
         }
 
@@ -260,71 +261,49 @@ namespace Erapkey.Desktop.Views.Windows
             if (sourceButton == null)
                 return;
 
-            var leaving = CaptureSettingsPage();
-            CloseSettingsPage();
-            AnimateSettingsPage(leaving, forward: false);
+            CompleteSettingsTransition();
+            NavigationContent.Visibility = Visibility.Visible;
+            SettingsPageBreadcrumb.Visibility = Visibility.Collapsed;
+            _settingsPageButton = null;
+            AnimateSettingsPage(forward: false, ReleaseSettingsPage);
             Dispatcher.InvokeAsync(() => sourceButton.Focus(), DispatcherPriority.Loaded);
         }
 
+        /// <summary>Closes the open settings page at once, as leaving Settings from the sidebar does.</summary>
         private void CloseSettingsPage()
         {
-            // Clearing the local value restores the binding to the selected sidebar item.
-            NavigationContent.ClearValue(ContentControl.ContentProperty);
+            CompleteSettingsTransition();
+            ReleaseSettingsPage();
+            NavigationContent.Visibility = Visibility.Visible;
             SettingsPageBreadcrumb.Visibility = Visibility.Collapsed;
             _settingsPageButton = null;
         }
 
+        private void ReleaseSettingsPage()
+        {
+            SettingsPageHost.Content = null;
+            SettingsPageHost.Visibility = Visibility.Collapsed;
+        }
+
         // Settings pages move like Unigram's settings: a 48 px slide and a cross-fade over 150 ms,
-        // decelerating as 1 - (1 - t)^3. Forward, the incoming page slides in from the trailing edge
-        // on top of the outgoing one; back, the outgoing page slides out to it on top of the list.
+        // decelerating as 1 - (1 - t)^3. Both pages are live throughout, and only the settings page
+        // moves: forward it slides in from the trailing edge, back it slides out to it, always on top
+        // of the list.
         private const double SettingsTransitionDistance = 48;
         private static readonly TimeSpan SettingsTransitionDuration = TimeSpan.FromMilliseconds(150);
         private int _settingsTransitionVersion;
+        private Action _settingsTransitionEnd;
 
-        /// <summary>
-        /// Ends a running settings transition and returns a picture of the page shown now, for it to
-        /// cross-fade with the next one; null when nothing is to be animated.
-        /// </summary>
-        private BitmapSource CaptureSettingsPage()
+        /// <param name="end">What is left to do once the outgoing side is gone; at once when nothing animates.</param>
+        private void AnimateSettingsPage(bool forward, Action end)
         {
-            CompleteSettingsTransition();
-
-            var width = NavigationContent.ActualWidth;
-            var height = NavigationContent.ActualHeight;
-            if (!IsVisible || !UiAnimations.ShouldAnimate(this) || width < 1 || height < 1)
-                return null;
-
-            // A brush over the content's own box, so that the picture lines up with it pixel for pixel.
-            var bounds = new Rect(0, 0, width, height);
-            var brush = new VisualBrush(NavigationContent)
+            if (!IsVisible || !UiAnimations.ShouldAnimate(this))
             {
-                Stretch = Stretch.None,
-                AlignmentX = AlignmentX.Left,
-                AlignmentY = AlignmentY.Top,
-                ViewboxUnits = BrushMappingMode.Absolute,
-                Viewbox = bounds
-            };
-            var visual = new DrawingVisual();
-            using (var context = visual.RenderOpen())
-                context.DrawRectangle(brush, null, bounds);
-
-            var dpi = VisualTreeHelper.GetDpi(NavigationContent);
-            var bitmap = new RenderTargetBitmap(
-                (int)Math.Ceiling(width * dpi.DpiScaleX), (int)Math.Ceiling(height * dpi.DpiScaleY),
-                dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
-            bitmap.Render(visual);
-            bitmap.Freeze();
-
-            NavigationSnapshot.Width = width;
-            NavigationSnapshot.Height = height;
-            return bitmap;
-        }
-
-        private void AnimateSettingsPage(BitmapSource leaving, bool forward)
-        {
-            if (leaving == null)
+                end();
                 return;
+            }
 
+            _settingsTransitionEnd = end;
             var version = ++_settingsTransitionVersion;
             var easing = new CubicEase { EasingMode = EasingMode.EaseOut };
 
@@ -334,11 +313,9 @@ namespace Erapkey.Desktop.Views.Windows
                 FillBehavior = FillBehavior.HoldEnd
             };
 
-            // The page that moves is the one on top.
-            Panel.SetZIndex(NavigationSnapshot, forward ? 0 : 1);
-            Panel.SetZIndex(NavigationContent, forward ? 1 : 0);
-            NavigationSnapshot.Source = leaving;
-            NavigationSnapshot.Visibility = Visibility.Visible;
+            UIElement incoming = forward ? SettingsPageHost : NavigationContent;
+            UIElement outgoing = forward ? NavigationContent : SettingsPageHost;
+            outgoing.IsHitTestVisible = false;
 
             var fadeOut = CreateAnimation(1, 0);
             fadeOut.Completed += (_, _) =>
@@ -347,31 +324,28 @@ namespace Erapkey.Desktop.Views.Windows
                     CompleteSettingsTransition();
             };
 
-            NavigationContent.BeginAnimation(OpacityProperty, CreateAnimation(0, 1));
-            NavigationSnapshot.BeginAnimation(OpacityProperty, fadeOut);
-            if (forward)
-                NavigationOffset.BeginAnimation(TranslateTransform.XProperty, CreateAnimation(SettingsTransitionDistance, 0));
-            else
-                NavigationSnapshotOffset.BeginAnimation(TranslateTransform.XProperty, CreateAnimation(0, SettingsTransitionDistance));
+            incoming.BeginAnimation(OpacityProperty, CreateAnimation(0, 1));
+            outgoing.BeginAnimation(OpacityProperty, fadeOut);
+            SettingsPageOffset.BeginAnimation(TranslateTransform.XProperty, forward
+                ? CreateAnimation(SettingsTransitionDistance, 0)
+                : CreateAnimation(0, SettingsTransitionDistance));
         }
 
-        /// <summary>
-        /// Brings the incoming settings page to rest and drops the picture of the outgoing one.
-        /// </summary>
+        /// <summary>Ends a running settings transition: the incoming side comes to rest and the outgoing one goes.</summary>
         private void CompleteSettingsTransition()
         {
-            if (NavigationSnapshot.Source == null)
+            var end = _settingsTransitionEnd;
+            if (end == null)
                 return;
 
+            _settingsTransitionEnd = null;
             _settingsTransitionVersion++;
             NavigationContent.BeginAnimation(OpacityProperty, null);
-            NavigationOffset.BeginAnimation(TranslateTransform.XProperty, null);
-            NavigationSnapshot.BeginAnimation(OpacityProperty, null);
-            NavigationSnapshotOffset.BeginAnimation(TranslateTransform.XProperty, null);
-            NavigationSnapshot.Visibility = Visibility.Collapsed;
-            NavigationSnapshot.Source = null;
-            Panel.SetZIndex(NavigationSnapshot, 0);
-            Panel.SetZIndex(NavigationContent, 0);
+            SettingsPageHost.BeginAnimation(OpacityProperty, null);
+            SettingsPageOffset.BeginAnimation(TranslateTransform.XProperty, null);
+            NavigationContent.IsHitTestVisible = true;
+            SettingsPageHost.IsHitTestVisible = true;
+            end();
         }
 
         protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e)
@@ -380,7 +354,7 @@ namespace Erapkey.Desktop.Views.Windows
             if (e.Property != UiAnimations.IsEnabledProperty || e.NewValue is not false)
                 return;
 
-            if (NavigationSnapshot != null)
+            if (SettingsPageHost != null)
                 CompleteSettingsTransition();
             NavigationContent?.BeginAnimation(OpacityProperty, null);
             NavigationOffset?.BeginAnimation(TranslateTransform.XProperty, null);

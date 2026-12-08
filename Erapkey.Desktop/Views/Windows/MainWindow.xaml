@@ -266,18 +266,17 @@
                             <TranslateTransform x:Name="NavigationOffset" />
                         </ContentControl.RenderTransform>
                     </ContentControl>
-                    <!-- A picture of the settings page that is leaving, shown only while it cross-fades with the new one. -->
-                    <Image
-                        x:Name="NavigationSnapshot"
-                        HorizontalAlignment="Left"
-                        VerticalAlignment="Top"
-                        IsHitTestVisible="False"
-                        Stretch="Fill"
+                    <!-- An open settings page, over the settings list: the list stays live under it, hidden, so neither is reparented. -->
+                    <ContentControl
+                        x:Name="SettingsPageHost"
+                        HorizontalContentAlignment="Stretch"
+                        VerticalContentAlignment="Stretch"
+                        Focusable="False"
                         Visibility="Collapsed">
-                        <Image.RenderTransform>
-                            <TranslateTransform x:Name="NavigationSnapshotOffset" />
-                        </Image.RenderTransform>
-                    </Image>
+                        <ContentControl.RenderTransform>
+                            <TranslateTransform x:Name="SettingsPageOffset" />
+                        </ContentControl.RenderTransform>
+                    </ContentControl>
                 </Grid>
             </DockPanel>
         </Grid>

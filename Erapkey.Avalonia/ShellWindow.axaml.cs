@@ -1,37 +1,35 @@
 using AsyncKeyedLock;
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
-using Avalonia.Rendering.Composition;
 using Avalonia.Threading;
+using Erapkey.Core.Localization;
 using Erapkey.Core.Models;
 using Erapkey.Core.Services;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Erapkey.AvaloniaClient;
 
-public sealed record EntryRow(Guid Id, string Name, string Subtitle, CredentialType Type, IBrush Accent)
+/// <summary>A sidebar row: all entries, a category, a password group, or a section header.</summary>
+public sealed record NavItem(string Title, Geometry? Icon, CredentialType? Type = null, Guid? GroupId = null, bool IsHeader = false);
+
+public sealed record EntryRow(Guid Id, string Name, string Subtitle, CredentialType Type, Guid? GroupId)
 {
-    public string Initial => Name.Length == 0 ? "?" : System.Globalization.StringInfo.GetNextTextElement(Name);
+    public Geometry Icon => ShellWindow.TypeIcon(Type);
 }
 
 public partial class ShellWindow : Window
 {
-    private static readonly (string Title, CredentialType? Type)[] Filters =
-        [("All items", null), ("Passwords", CredentialType.Login), ("SSH keys", CredentialType.SshKey),
-         ("Credit cards", CredentialType.Card), ("SSH hosts", CredentialType.Host)];
-    private static readonly IBrush[] AccentColors = new[] { "#253249", "#2362C0", "#187469", "#7C438B", "#914E32" }
-        .Select(x => (IBrush)new SolidColorBrush(Color.Parse(x))).ToArray();
-    private const string Mask = "••••••••••••";
     private readonly string _directory;
     private readonly string _vaultPath;
     private readonly CredentialsCryptoService _vault;
-    private EntryRow[] _allRows = [];
     private readonly DispatcherTimer _totpTimer = new() { Interval = TimeSpan.FromSeconds(1) };
+    private readonly DispatcherTimer _bannerTimer = new() { Interval = TimeSpan.FromSeconds(2) };
+    private NavItem[] _navigation = [];
+    private EntryRow[] _allRows = [];
+    private NavItem? _filter;
     private TotpConfiguration? _totp;
-    private bool _busy, _unlocked, _allowClose, _compact, _detailOpen, _editing, _refreshing;
+    private bool _busy, _unlocked, _allowClose, _editing, _refreshing;
     private Guid? _selectedId, _editId;
-    private int _filter;
 
     public ShellWindow() : this(PreviewDirectory()) { }
 
@@ -50,29 +48,30 @@ public partial class ShellWindow : Window
         _vault = new CredentialsCryptoService(NullLogger<CredentialsCryptoService>.Instance, new CryptoService(),
             new AsyncKeyedLocker<string>(), null, _vaultPath, Path.Combine(directory, "Backups"));
         InitializeComponent();
-        DesktopFilters.ItemsSource = CompactFilters.ItemsSource = Filters.Select(f => f.Title).ToArray();
-        DesktopFilters.SelectedIndex = CompactFilters.SelectedIndex = 0;
-        DesktopFilters.SelectionChanged += (_, _) => ChangeFilter(DesktopFilters.SelectedIndex);
-        CompactFilters.SelectionChanged += (_, _) => ChangeFilter(CompactFilters.SelectedIndex);
+
+        // Section headers sit in the same list as the rows, so one item is selected in the whole sidebar.
+        Navigation.ContainerPrepared += (_, e) => e.Container.IsEnabled = !_navigation[e.Index].IsHeader;
+        Navigation.SelectionChanged += (_, _) => ChangeFilter(Navigation.SelectedItem as NavItem);
         Search.TextChanged += (_, _) => FilterRows();
         Entries.SelectionChanged += (_, _) => SelectRow();
         Add.Click += (_, _) => BeginEditor(createNew: true);
         Edit.Click += (_, _) => BeginEditor(createNew: false);
         Cancel.Click += (_, _) => FinishEditor();
-        Back.Click += (_, _) => GoBack();
         Save.Click += async (_, _) => await SaveEntryAsync();
         UnlockButton.Click += async (_, _) => await UnlockAsync();
-        LockDesktop.Click += async (_, _) => await LockAsync();
-        LockCompact.Click += async (_, _) => await LockAsync();
+        LockButton.Click += async (_, _) => await LockAsync();
+        CopyAccount.Click += async (_, _) => await CopyAsync(Find(_selectedId)?.Login?.LoginField.Value);
+        CopyPassword.Click += async (_, _) => await CopyAsync(Find(_selectedId)?.Login?.PasswordField.Value);
+        CopyTotp.Click += async (_, _) => await CopyAsync(TotpCode.Text?.Replace(" ", ""));
         PropertyChanged += (_, change) =>
         {
-            if (change.Property == ClientSizeProperty) ArrangePanes();
-            if (change.Property == ActualTransparencyLevelProperty) UpdateBackdropFallback();
+            if (change.Property == ActualTransparencyLevelProperty) UpdateBackdrop();
         };
-        UpdateBackdropFallback();
+        UpdateBackdrop();
         _totpTimer.Tick += (_, _) => RefreshTotp();
-        Closed += (_, _) => _totpTimer.Stop();
-        Opened += (_, _) => { ArrangePanes(); Master.Focus(); };
+        _bannerTimer.Tick += (_, _) => { _bannerTimer.Stop(); StatusBanner.IsVisible = false; };
+        Closed += (_, _) => { _totpTimer.Stop(); _bannerTimer.Stop(); };
+        Opened += (_, _) => Master.Focus();
         Closing += async (_, e) =>
         {
             if (_allowClose) return;
@@ -84,9 +83,19 @@ public partial class ShellWindow : Window
         ShowLocked();
     }
 
-    // A solid app brush also follows theme changes when the platform does not repaint its fallback surface.
-    private void UpdateBackdropFallback() =>
-        Root.Classes.Set("fallback", ActualTransparencyLevel != WindowTransparencyLevel.Mica);
+    private static string Tr(string key) => LocalizationManager.Instance[key];
+
+    // The theme background is drawn only where Mica is not in effect (Windows 10, transparency off, other platforms).
+    private void UpdateBackdrop() => Classes.Set("solid", ActualTransparencyLevel != WindowTransparencyLevel.Mica);
+
+    internal static Geometry TypeIcon(CredentialType type) => type switch
+    {
+        CredentialType.Login => Icons.Globe,
+        CredentialType.SshKey => Icons.Terminal,
+        CredentialType.Card => Icons.Card,
+        CredentialType.Host => Icons.Host,
+        _ => Icons.Key,
+    };
 
     private async Task UnlockAsync()
     {
@@ -122,10 +131,9 @@ public partial class ShellWindow : Window
             UnlockStatus.Text = "";
             UnlockPane.IsVisible = false;
             Workspace.IsVisible = true;
+            BuildNavigation();
             LoadRows();
-            ArrangePanes();
             Search.Focus();
-            AnimateIn(ListPane);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -146,7 +154,7 @@ public partial class ShellWindow : Window
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            SetDetailStatus("Could not lock the vault.");
+            ShowBanner("Could not lock the vault.");
             return false;
         }
         finally { SetBusy(false); }
@@ -160,13 +168,16 @@ public partial class ShellWindow : Window
         _allRows = [];
         _refreshing = true;
         Entries.ItemsSource = null;
+        Navigation.ItemsSource = null;
         _refreshing = false;
         Search.Text = Master.Text = ConfirmMaster.Text = "";
         ClearEditFields();
-        Account.Text = Website.Text = Notes.Text = ItemName.Text = "";
+        Account.Text = PasswordView.Text = Website.Text = Notes.Text = ItemName.Text = "";
+        Reveal.IsChecked = false;
         _selectedId = _editId = null;
-        _editing = _detailOpen = false;
-        Editor.IsVisible = Card.IsVisible = false;
+        _editing = false;
+        SetEditing(false);
+        DetailCard.IsVisible = false;
         SetTotp(null);
         var isNew = !File.Exists(_vaultPath);
         UnlockTitle.Text = isNew ? "Create a test vault" : "Unlock vault";
@@ -187,37 +198,80 @@ public partial class ShellWindow : Window
 
     private Credential? Find(Guid? id) => id.HasValue ? _vault.Credentials.FirstOrDefault(x => x.Id == id.Value) : null;
 
+    private void BuildNavigation()
+    {
+        var items = new List<NavItem>
+        {
+            new(Tr("AllPasswords"), Icons.All),
+            new(Tr("Categories"), null, IsHeader: true),
+            new(Tr("CategoryLogins"), Icons.Key, CredentialType.Login),
+            new(Tr("CategorySshKeys"), Icons.Terminal, CredentialType.SshKey),
+            new(Tr("CategoryCards"), Icons.Card, CredentialType.Card),
+            new(Tr("CategoryHosts"), Icons.Host, CredentialType.Host),
+        };
+        var groups = _vault.PasswordGroups;
+        if (groups.Count > 0)
+        {
+            items.Add(new(Tr("PasswordGroups"), null, IsHeader: true));
+            items.AddRange(groups.OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase)
+                .Select(g => new NavItem(g.Name, Icons.Folder, GroupId: g.Id)));
+        }
+        _navigation = [.. items];
+        _filter = _navigation[0];
+        _refreshing = true;
+        Navigation.ItemsSource = _navigation;
+        Navigation.SelectedItem = _filter;
+        _refreshing = false;
+    }
+
     private void LoadRows()
     {
         _allRows = _vault.Credentials
-            .Select(c => new EntryRow(c.Id, string.IsNullOrWhiteSpace(c.NameField.Value) ? "Untitled" : c.NameField.Value,
-                string.Join("  ·  ", new[] { c.Login?.LoginField.Value, c.Login?.SiteField.Value }
-                    .Where(s => !string.IsNullOrWhiteSpace(s))), c.Type, BadgeBrush(c.Type)))
+            .Select(c => new EntryRow(c.Id, DisplayName(c), Subtitle(c), c.Type, _vault.GetGroupId(c.Id)))
             .OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
         FilterRows();
     }
 
-    private void ChangeFilter(int index)
+    private static string DisplayName(Credential c) => string.IsNullOrWhiteSpace(c.NameField.Value) ? "—" : c.NameField.Value;
+
+    private static string Subtitle(Credential c)
     {
-        if (_refreshing || index < 0 || index == _filter) return;
-        _filter = index;
-        _refreshing = true;
-        DesktopFilters.SelectedIndex = CompactFilters.SelectedIndex = index;
-        _refreshing = false;
+        var text = c.Type switch
+        {
+            CredentialType.Login => c.Login?.LoginField.Value,
+            CredentialType.Card when c.Card?.Number is { Length: >= 4 } number => "•••• " + number[^4..],
+            CredentialType.Host when c.Host is { } host => string.IsNullOrWhiteSpace(host.Username) ? host.Hostname : $"{host.Username}@{host.Hostname}",
+            _ => null,
+        };
+        return string.IsNullOrWhiteSpace(text) ? "—" : text;
+    }
+
+    private void ChangeFilter(NavItem? item)
+    {
+        if (_refreshing || item is null || item == _filter) return;
+        if (item.IsHeader)
+        {
+            _refreshing = true;
+            Navigation.SelectedItem = _filter;
+            _refreshing = false;
+            return;
+        }
+        _filter = item;
         FilterRows();
     }
 
     private void FilterRows()
     {
-        if (!_unlocked || _refreshing) return;
-        var (title, type) = Filters[_filter];
+        if (!_unlocked || _refreshing || _filter is null) return;
         var needle = Search.Text?.Trim() ?? "";
-        var rows = _allRows.Where(x => (!type.HasValue || type == x.Type) &&
+        var rows = _allRows.Where(x =>
+            (_filter.Type is not { } type || type == x.Type) &&
+            (_filter.GroupId is not { } group || group == x.GroupId) &&
             (needle.Length == 0 || x.Name.Contains(needle, StringComparison.OrdinalIgnoreCase) ||
                 x.Subtitle.Contains(needle, StringComparison.OrdinalIgnoreCase))).ToArray();
-        ListTitle.Text = title;
-        Count.Text = $"{rows.Length:N0} {(rows.Length == 1 ? "item" : "items")}";
-        var selected = rows.FirstOrDefault(x => x.Id == _selectedId) ?? (!_compact ? rows.FirstOrDefault() : null);
+        ListTitle.Text = _filter.Title;
+        NoItems.IsVisible = rows.Length == 0;
+        var selected = rows.FirstOrDefault(x => x.Id == _selectedId) ?? rows.FirstOrDefault();
         _refreshing = true;
         Entries.ItemsSource = rows;
         Entries.SelectedItem = selected;
@@ -230,38 +284,39 @@ public partial class ShellWindow : Window
     {
         if (_refreshing || !_unlocked || _editing) return;
         _selectedId = (Entries.SelectedItem as EntryRow)?.Id;
-        if (_compact && _selectedId is not null) { _detailOpen = true; ArrangePanes(); }
-        SetDetailStatus("");
+        Reveal.IsChecked = false;
         ShowCard();
-        if (_compact) AnimateIn(Card);
     }
 
     private void ShowCard()
     {
         var c = Find(_selectedId);
-        Card.IsVisible = c is not null && !_editing;
-        Empty.IsVisible = c is null && !_editing;
-        SetTotp(Card.IsVisible ? c?.Login?.Totp : null);
-        if (c is null) return;
-        ItemName.Text = string.IsNullOrWhiteSpace(c.NameField.Value) ? "Untitled" : c.NameField.Value;
-        Initial.Text = System.Globalization.StringInfo.GetNextTextElement(ItemName.Text);
-        Badge.Background = BadgeBrush(c.Type);
-        ItemKind.Text = c.Type == CredentialType.Login ? "Password" : c.Type.ToString();
-        Edit.IsVisible = LoginCard.IsVisible = c.Login is not null;
-        Account.Text = OrBlank(c.Login?.LoginField.Value);
-        Website.Text = OrBlank(c.Login?.SiteField.Value);
-        MaskedPassword.Text = string.IsNullOrEmpty(c.Login?.PasswordField.Value) ? "Not set" : Mask;
+        DetailCard.IsVisible = c is not null || _editing;
+        SetTotp(c is not null && !_editing ? c.Login?.Totp : null);
+        if (c is null || _editing) return;
+        ItemName.Text = DisplayName(c);
+        DetailIcon.Data = TypeIcon(c.Type);
+        var isLogin = c.Type == CredentialType.Login;
+        Edit.IsVisible = LoginFields.IsVisible = isLogin;
+        Account.Text = c.Login?.LoginField.Value ?? "";
+        PasswordView.Text = c.Login?.PasswordField.Value ?? "";
+        Website.Text = c.Login?.SiteField.Value ?? "";
+        WebsitePanel.IsVisible = !string.IsNullOrWhiteSpace(Website.Text);
         Notes.Text = c.OtherField.Value;
-        NoteCard.IsVisible = !string.IsNullOrWhiteSpace(Notes.Text);
-        Modified.Text = c.LastModifiedTime == default ? "" : $"Modified {c.LastModifiedTime.ToLocalTime():d MMM yyyy · HH:mm}";
+        NotesPanel.IsVisible = !string.IsNullOrWhiteSpace(Notes.Text);
+        Modified.Text = FormatDate("ModifiedFormatted", c.LastModifiedTime);
+        Created.Text = FormatDate("CreatedFormatted", c.CreationTime);
     }
+
+    private static string FormatDate(string key, DateTime value) => value == default
+        ? "" : string.Format(LocalizationManager.Instance.Culture, Tr(key), value.ToLocalTime());
 
     private void SetTotp(TotpConfiguration? configuration)
     {
         _totp = configuration;
         _totpTimer.Stop();
         RefreshTotp();
-        if (TotpCard.IsVisible) _totpTimer.Start();
+        if (TotpPanel.IsVisible) _totpTimer.Start();
     }
 
     private void RefreshTotp()
@@ -269,32 +324,50 @@ public partial class ShellWindow : Window
         var code = "";
         var seconds = 0;
         var available = _totp is not null && TotpService.TryGetCode(_totp, DateTime.UtcNow, out code, out seconds);
-        TotpCard.IsVisible = available;
+        TotpPanel.IsVisible = available;
         TotpCode.Text = available && code.Length == 6 ? code.Insert(3, " ") : code;
-        TotpSeconds.Text = available ? $"{seconds}s" : "";
+        TotpSeconds.Text = available ? $"{seconds} s" : "";
+    }
+
+    private async Task CopyAsync(string? text)
+    {
+        if (string.IsNullOrEmpty(text) || Clipboard is not { } clipboard) return;
+        await clipboard.SetTextAsync(text);
+        ShowBanner(Tr("TextCopied"));
+    }
+
+    private void ShowBanner(string text)
+    {
+        StatusText.Text = text;
+        StatusBanner.IsVisible = true;
+        _bannerTimer.Stop();
+        _bannerTimer.Start();
     }
 
     private void BeginEditor(bool createNew)
     {
         if (_busy || !_unlocked || _editing) return;
         var c = createNew ? null : Find(_selectedId);
-        if (!createNew && c?.Login is null) return;
+        if (!createNew && c?.Type != CredentialType.Login) return;
         _editing = true;
         _editId = c?.Id;
-        _detailOpen = true;
-        ListPane.IsEnabled = DesktopFilters.IsEnabled = false;
-        EditorTitle.Text = createNew ? "New login" : "Edit login";
         NameInput.Text = c?.NameField.Value ?? "";
         AccountInput.Text = c?.Login.LoginField.Value ?? "";
         PasswordInput.Text = c?.Login.PasswordField.Value ?? "";
         WebsiteInput.Text = c?.Login.SiteField.Value ?? "";
         NotesInput.Text = c?.OtherField.Value ?? "";
+        DetailIcon.Data = Icons.Globe;
         SetDetailStatus("");
+        SetEditing(true);
         ShowCard();
-        Editor.IsVisible = true;
-        ArrangePanes();
         NameInput.Focus();
-        AnimateIn(Editor, slide: true);
+    }
+
+    private void SetEditing(bool editing)
+    {
+        ItemName.IsVisible = Edit.IsVisible = ViewPanel.IsVisible = !editing;
+        NameInput.IsVisible = EditorPanel.IsVisible = EditorFooter.IsVisible = editing;
+        ListPane.IsEnabled = Navigation.IsEnabled = !editing;
     }
 
     private async Task SaveEntryAsync()
@@ -315,10 +388,17 @@ public partial class ShellWindow : Window
             if (_editId.HasValue) await _vault.EditCredential(c);
             else await _vault.AddCredential(c);
             _selectedId = c.Id;
-            if (_filter != 0 && Filters[_filter].Type != c.Type) ChangeFilter(0);
+            // A new login has no group: show it under all entries if the current filter would hide it.
+            if (_filter is { GroupId: not null } or { Type: not null and not CredentialType.Login })
+            {
+                _filter = _navigation[0];
+                _refreshing = true;
+                Navigation.SelectedItem = _filter;
+                _refreshing = false;
+            }
             Search.Text = "";
-            LoadRows();
             FinishEditor();
+            LoadRows();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
@@ -332,83 +412,17 @@ public partial class ShellWindow : Window
         ClearEditFields();
         _editId = null;
         _editing = false;
-        Editor.IsVisible = false;
-        ListPane.IsEnabled = DesktopFilters.IsEnabled = true;
         SetDetailStatus("");
-        if (_compact && _selectedId is null) _detailOpen = false;
+        SetEditing(false);
         ShowCard();
-        ArrangePanes();
-        AnimateIn(Card);
     }
 
-    private void ClearEditFields() => NameInput.Text = AccountInput.Text = PasswordInput.Text = WebsiteInput.Text = NotesInput.Text = "";
-
-    private void GoBack()
-    {
-        if (_editing) FinishEditor();
-        _refreshing = true;
-        Entries.SelectedItem = null;
-        _refreshing = false;
-        _selectedId = null;
-        _detailOpen = false;
-        ArrangePanes();
-        Search.Focus();
-    }
+    private void ClearEditFields() =>
+        NameInput.Text = AccountInput.Text = PasswordInput.Text = WebsiteInput.Text = NotesInput.Text = "";
 
     private void SetDetailStatus(string status)
     {
         DetailStatus.Text = status;
         DetailStatus.IsVisible = status.Length != 0;
     }
-
-    private void ArrangePanes()
-    {
-        if (Workspace is null || ClientSize.Width <= 0) return;
-        var compact = ClientSize.Width < 790;
-        if (_compact != compact)
-        {
-            _compact = compact;
-            if (!compact || !_editing)
-            {
-                _detailOpen = false;
-                if (compact) GoBack();
-                else if (_unlocked) FilterRows();
-            }
-        }
-        Workspace.ColumnDefinitions[0].Width = new GridLength(compact ? 0 : 190);
-        Workspace.ColumnDefinitions[1].Width = new GridLength(compact ? 0 : 315);
-        Sidebar.IsVisible = !compact;
-        CompactFilters.IsVisible = LockCompact.IsVisible = Back.IsVisible = compact;
-        ListPane.IsVisible = !compact || !_detailOpen;
-        DetailPane.IsVisible = !compact || _detailOpen;
-        Grid.SetColumn(ListPane, compact ? 2 : 1);
-    }
-
-    private static void AnimateIn(Control control, bool slide = false)
-    {
-        if (!control.IsVisible)
-            return;
-
-        Dispatcher.UIThread.Post(() =>
-        {
-            if (!control.IsVisible || ElementComposition.GetElementVisual(control) is not { } visual) return;
-            var fade = visual.Compositor.CreateScalarKeyFrameAnimation();
-            fade.Duration = TimeSpan.FromMilliseconds(220);
-            fade.InsertKeyFrame(0, 0.35f);
-            fade.InsertKeyFrame(1, 1f);
-            visual.StartAnimation("Opacity", fade);
-            if (slide)
-            {
-                var destination = visual.Offset;
-                var motion = visual.Compositor.CreateVector3DKeyFrameAnimation();
-                motion.Duration = fade.Duration;
-                motion.InsertKeyFrame(0, destination + new Vector3D(0, 12, 0));
-                motion.InsertKeyFrame(1, destination, new Avalonia.Animation.Easings.CubicEaseOut());
-                visual.StartAnimation("Offset", motion);
-            }
-        }, DispatcherPriority.Render);
-    }
-
-    private static string OrBlank(string? value) => string.IsNullOrWhiteSpace(value) ? "Not set" : value;
-    private static IBrush BadgeBrush(CredentialType type) => AccentColors[(int)((uint)type % (uint)AccentColors.Length)];
 }

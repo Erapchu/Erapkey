@@ -53,34 +53,30 @@ public partial class ShellWindow
                 await _vault.AddCredential(demo);
             }
             LoadRows();
-            Check(Entries.SelectedItem is EntryRow { Name: "GitHub" } && Count.Text == "6 items", "list and selection");
-            Check(TotpCard.IsVisible && TotpCode.Text?.Length == 7, "TOTP from Core");
+            Check(Entries.SelectedItem is EntryRow { Name: "GitHub" } && Entries.ItemCount == 6, "list and selection");
+            Check(TotpPanel.IsVisible && TotpCode.Text?.Length == 7, "TOTP from Core");
             await CaptureAsync(screenshots, "Erapkey-02-main.png");
             Application.Current!.RequestedThemeVariant = ThemeVariant.Dark;
             await CaptureAsync(screenshots, "Erapkey-05-dark.png");
             Application.Current!.RequestedThemeVariant = ThemeVariant.Light;
 
+            Navigation.SelectedItem = _navigation.Single(x => x.Type == CredentialType.Card);
+            Check(Entries.ItemCount == 0 && NoItems.IsVisible && !DetailCard.IsVisible && ListTitle.Text == _navigation.Single(x => x.Type == CredentialType.Card).Title, "category filter");
+            Navigation.SelectedItem = _navigation[1];
+            Check(_filter?.Type == CredentialType.Card && ReferenceEquals(Navigation.SelectedItem, _filter), "headers are not selectable");
+            Navigation.SelectedItem = _navigation[0];
+
             Search.Text = "GitHub";
             await Task.Delay(150);
-            Check(Count.Text == "1 item" && ItemName.Text == "GitHub", "search");
+            Check(Entries.ItemCount == 1 && ItemName.Text == "GitHub", "search");
             BeginEditor(createNew: false);
-            Check(_editing && Editor.IsVisible && PasswordInput.Text == "disposable sample password", "open editor");
+            Check(_editing && EditorPanel.IsVisible && PasswordInput.Text == "disposable sample password", "open editor");
             await CaptureAsync(screenshots, "Erapkey-03-edit.png");
             NotesInput.Text = "Verified after reopening the encrypted vault.";
             await SaveEntryAsync();
             Check(!_editing && Notes.Text == "Verified after reopening the encrypted vault.", "edit save");
 
-            Width = 390;
-            await Task.Delay(180);
-            Check(_compact && ListPane.IsVisible && !DetailPane.IsVisible, "compact list");
-            Entries.SelectedItem = ((IEnumerable<EntryRow>)Entries.ItemsSource!).Single(x => x.Name == "GitHub");
-            Check(!ListPane.IsVisible && DetailPane.IsVisible && ItemName.Text == "GitHub", "compact detail");
-            await CaptureAsync(screenshots, "Erapkey-04-compact.png");
-            GoBack();
-            Check(ListPane.IsVisible && !DetailPane.IsVisible, "compact back");
-
             Check(await LockAsync() && !Workspace.IsVisible && Entries.ItemsSource is null, "lock clears the list");
-            Width = 1040;
             await CaptureAsync(screenshots, "Erapkey-06-unlock.png");
             Master.Text = "incorrect password";
             await UnlockAsync();
@@ -97,7 +93,7 @@ public partial class ShellWindow
             Check(restarted.Credentials.Single(x => x.NameField.Value == "GitHub").OtherField.Value ==
                 "Verified after reopening the encrypted vault.", "new service reads persisted edit");
             await restarted.LockAsync();
-            Console.WriteLine("PASS: create, reject wrong passwords, add, search, edit, narrow navigation, lock and reopen with a new Core service.");
+            Console.WriteLine("PASS: create, reject wrong passwords, add, filter, search, edit, lock and reopen with a new Core service.");
             exit = 0;
         }
         catch (Exception ex) { Console.Error.WriteLine(ex); }

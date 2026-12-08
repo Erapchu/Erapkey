@@ -9,11 +9,12 @@ namespace Erapkey.WinUI.Services;
 
 /// <summary>
 /// Site icons for logins: <see cref="FavIconCollector"/> downloads and caches the bytes on its worker,
-/// this decodes them on the UI thread, once per site.
+/// this decodes them on the UI thread, once per downloaded image.
 /// </summary>
 public static class FavIconImages
 {
-    private static readonly Dictionary<string, ImageSource?> Decoded = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>The last image of each site and the bytes it was decoded from.</summary>
+    private static readonly Dictionary<string, (byte[] Bytes, ImageSource? Image)> Decoded = new(StringComparer.OrdinalIgnoreCase);
     private static FavIconCollector? _collector;
     private static DispatcherQueue? _dispatcher;
 
@@ -29,8 +30,8 @@ public static class FavIconImages
     {
         if (Decoded.TryGetValue(domain, out var known))
         {
-            if (known is not null)
-                set(known);
+            if (known.Image is not null)
+                set(known.Image);
             return;
         }
 
@@ -38,16 +39,23 @@ public static class FavIconImages
             return;
 
         collector.ScheduleGetImage("https://" + domain, bytes =>
+        {
+            // The collector can answer twice: first from its database (nothing yet for a new site, or an old icon),
+            // then with the download. Only images are kept, so the download is not lost behind an empty first answer.
+            if (bytes is not { Length: > 0 })
+                return;
+
             dispatcher.TryEnqueue(async () =>
             {
-                if (!Decoded.TryGetValue(domain, out var image))
+                if (!Decoded.TryGetValue(domain, out var decoded) || !ReferenceEquals(decoded.Bytes, bytes))
                 {
-                    image = await ImageBytes.DecodeAsync(bytes, 32);
-                    Decoded[domain] = image;
+                    decoded = (bytes, await ImageBytes.DecodeAsync(bytes, 32));
+                    Decoded[domain] = decoded;
                 }
-                if (image is not null)
-                    set(image);
-            }));
+                if (decoded.Image is not null)
+                    set(decoded.Image);
+            });
+        });
     }
 }
 

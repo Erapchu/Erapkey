@@ -215,6 +215,14 @@ public sealed partial class ShellView : UserControl, IDialogService
     public Task<bool> ConfirmAsync(string title, string message, string primaryButton) =>
         _dialogs.ConfirmAsync(title, message, primaryButton);
 
+    public async Task EditEntryAsync(PasswordsViewModel passwords)
+    {
+        await _dialogs.ShowAsync(new EntryEditorDialog(passwords));
+        // Closed without saving, by a lock, or never shown: the draft goes.
+        if (passwords.IsEditing && !passwords.IsSavingEdit)
+            passwords.CancelEditCommand.Execute(null);
+    }
+
     public async Task<PasswordGroup?> EditGroupAsync(PasswordGroup? group)
     {
         var dialog = new GroupDialog(group);

@@ -306,8 +306,8 @@ public sealed partial class PasswordsViewModel : ObservableObject
     #region Selection and editing
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HeaderEntry), nameof(HasDetails), nameof(CurrentGroup))]
-    [NotifyCanExecuteChangedFor(nameof(EditCommand), nameof(DeleteCommand))]
+    [NotifyPropertyChangedFor(nameof(HeaderEntry), nameof(HasDetails), nameof(CurrentGroup), nameof(CanDelete))]
+    [NotifyCanExecuteChangedFor(nameof(EditCommand))]
     public partial EntryViewModel? Selected { get; set; }
 
     partial void OnSelectedChanged(EntryViewModel? oldValue, EntryViewModel? newValue)
@@ -324,8 +324,8 @@ public sealed partial class PasswordsViewModel : ObservableObject
     }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HeaderEntry), nameof(HasDetails), nameof(IsEditing), nameof(IsAdding))]
-    [NotifyCanExecuteChangedFor(nameof(EditCommand), nameof(DeleteCommand), nameof(SaveEditCommand), nameof(CancelEditCommand))]
+    [NotifyPropertyChangedFor(nameof(HeaderEntry), nameof(IsEditing), nameof(IsAdding), nameof(CanDelete))]
+    [NotifyCanExecuteChangedFor(nameof(EditCommand), nameof(SaveEditCommand), nameof(CancelEditCommand))]
     public partial EntryViewModel? Draft { get; private set; }
 
     partial void OnDraftChanged(EntryViewModel? oldValue, EntryViewModel? newValue)
@@ -349,15 +349,19 @@ public sealed partial class PasswordsViewModel : ObservableObject
     public bool IsAdding => IsEditing && _isNewDraft;
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(EditCommand), nameof(DeleteCommand), nameof(SaveEditCommand), nameof(CancelEditCommand), nameof(NewItemCommand))]
+    [NotifyPropertyChangedFor(nameof(CanDelete))]
+    [NotifyCanExecuteChangedFor(nameof(EditCommand), nameof(SaveEditCommand), nameof(CancelEditCommand), nameof(NewItemCommand))]
     public partial bool IsSavingEdit { get; private set; }
 
-    /// <summary>The entry the card shows: the draft while editing, otherwise the selected one.</summary>
+    /// <summary>The entry whose TOTP code ticks: the draft while editing, otherwise the selected one.</summary>
     public EntryViewModel? HeaderEntry => Draft ?? Selected;
 
-    public bool HasDetails => HeaderEntry is not null;
+    /// <summary>Whether the details card shows an entry; drafts are edited in a dialog.</summary>
+    public bool HasDetails => Selected is not null;
 
     public bool CanEdit => Selected is not null && !IsEditing && !IsSavingEdit;
+
+    public bool CanDelete => CanEdit;
 
     [ObservableProperty]
     public partial IReadOnlyList<GroupOption> GroupOptions { get; private set; } = new[] { GroupOption.None };
@@ -392,10 +396,11 @@ public sealed partial class PasswordsViewModel : ObservableObject
             host.SshKeyOptions = SshKeyOptions;
         // A new entry starts in the group being shown, as in the WPF client.
         StartDraft(draft, FilterGroupId, isNew: true);
+        await _main.Dialogs.EditEntryAsync(this);
     }
 
     [RelayCommand(CanExecute = nameof(CanEdit))]
-    private void Edit()
+    private async Task EditAsync()
     {
         if (Selected is not { } entry)
             return;
@@ -403,6 +408,7 @@ public sealed partial class PasswordsViewModel : ObservableObject
         if (draft.Data is HostEntry host)
             host.SshKeyOptions = SshKeyOptions;
         StartDraft(draft, _vault.GetGroupId(entry.Id), isNew: false);
+        await _main.Dialogs.EditEntryAsync(this);
     }
 
     private void StartDraft(EntryViewModel draft, Guid? groupId, bool isNew)
@@ -483,17 +489,6 @@ public sealed partial class PasswordsViewModel : ObservableObject
         }
     }
 
-    [RelayCommand(CanExecute = nameof(CanEdit))]
-    private async Task DeleteAsync()
-    {
-        if (Selected is not { } entry)
-            return;
-        var confirmed = await _main.Dialogs.ConfirmAsync(L.Get("DeleteItem"),
-            L.Format("Name0", entry.Name) + Environment.NewLine + Environment.NewLine + MoveToTrashHint, L.Get("Delete"));
-        if (confirmed)
-            await MoveToTrashAsync(entry);
-    }
-
     /// <summary>What happens to a deleted entry, shown when deletion is confirmed.</summary>
     public static string MoveToTrashHint => L.Format("MoveToTrashHint", MainViewModel.TrashRetentionDays);
 
@@ -517,14 +512,14 @@ public sealed partial class PasswordsViewModel : ObservableObject
     {
         Selected = entry;
         if (EditCommand.CanExecute(null))
-            Edit();
+            EditCommand.Execute(null);
     }
 
+    /// <summary>Moves an entry to Deleted once the view has asked (<see cref="Views.DeleteConfirmation"/>).</summary>
     public async Task DeleteEntryAsync(EntryViewModel entry)
     {
-        Selected = entry;
-        if (DeleteCommand.CanExecute(null))
-            await DeleteAsync();
+        if (CanDelete)
+            await MoveToTrashAsync(entry);
     }
 
     /// <summary>Selects an entry asked for by the browser extension, in the list of all entries.</summary>

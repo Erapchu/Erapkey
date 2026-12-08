@@ -945,6 +945,51 @@ namespace Erapkey.Language.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to New entry.
+        /// </summary>
+        public static string AddEntryTitle {
+            get {
+                return ResourceManager.GetString("AddEntryTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Edit entry.
+        /// </summary>
+        public static string EditEntryTitle {
+            get {
+                return ResourceManager.GetString("EditEntryTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close.
+        /// </summary>
+        public static string CloseDialog {
+            get {
+                return ResourceManager.GetString("CloseDialog", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete “{0}”?.
+        /// </summary>
+        public static string DeleteEntryQuestion {
+            get {
+                return ResourceManager.GetString("DeleteEntryQuestion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Yes, delete.
+        /// </summary>
+        public static string YesDelete {
+            get {
+                return ResourceManager.GetString("YesDelete", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Delete item?.
         /// </summary>
         public static string DeleteItem {

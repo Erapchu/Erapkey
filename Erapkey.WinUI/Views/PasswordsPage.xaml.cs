@@ -109,10 +109,14 @@ public sealed partial class PasswordsPage : Page
             ViewModel.EditEntry(entry);
     }
 
-    private async void DeleteEntry_Click(object sender, RoutedEventArgs e)
+    private void DeleteEntry_Click(object sender, RoutedEventArgs e)
     {
-        if ((sender as FrameworkElement)?.DataContext is EntryViewModel entry)
-            await ViewModel.DeleteEntryAsync(entry);
+        if ((sender as FrameworkElement)?.DataContext is not EntryViewModel entry)
+            return;
+        ViewModel.Selected = entry;
+        // The question shows at the row the context menu was opened on.
+        if (EntriesList.ContainerFromItem(entry) is FrameworkElement row)
+            DeleteConfirmation.Show(row, entry, ViewModel);
     }
 
     #region Drag and drop

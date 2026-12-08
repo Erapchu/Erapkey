@@ -10,7 +10,7 @@ public sealed partial class EntryDetails : UserControl
     public EntryDetails() => InitializeComponent();
 
     public static readonly DependencyProperty ViewModelProperty = DependencyProperty.Register(
-        nameof(ViewModel), typeof(PasswordsViewModel), typeof(EntryDetails), new PropertyMetadata(null, OnViewModelChanged));
+        nameof(ViewModel), typeof(PasswordsViewModel), typeof(EntryDetails), new PropertyMetadata(null));
 
     public PasswordsViewModel ViewModel
     {
@@ -18,20 +18,10 @@ public sealed partial class EntryDetails : UserControl
         set => SetValue(ViewModelProperty, value);
     }
 
-    private static void OnViewModelChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    private void Delete_Click(object sender, RoutedEventArgs e)
     {
-        var details = (EntryDetails)d;
-        if (e.OldValue is PasswordsViewModel old)
-            old.PropertyChanged -= details.ViewModel_PropertyChanged;
-        if (e.NewValue is PasswordsViewModel model)
-            model.PropertyChanged += details.ViewModel_PropertyChanged;
-    }
-
-    private void ViewModel_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-    {
-        // A new or edited entry starts with its name, as in the WPF card.
-        if (e.PropertyName == nameof(PasswordsViewModel.IsEditing) && ViewModel.IsEditing)
-            DispatcherQueue.TryEnqueue(() => NameEditBox.Focus(FocusState.Programmatic));
+        if (ViewModel.Selected is { } entry)
+            DeleteConfirmation.Show((FrameworkElement)sender, entry, ViewModel);
     }
 
     public static string CardNumber(string formatted, string masked, bool revealed) => revealed ? formatted : masked;

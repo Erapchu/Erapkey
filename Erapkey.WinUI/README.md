@@ -74,7 +74,9 @@ The executable is `Erapkey.exe`, like the WPF one. They share the single-instanc
 | Page title | `BreadcrumbBar` (Settings › subpage) |
 | Entries list with letter/month headers | Grouped `ListView` over `CollectionViewSource` |
 | Sort popup | `DropDownButton` + `RadioMenuFlyoutItem` |
-| Details card and ModalHost editor | A card with a `DataTemplateSelector` per entry type, edited in place |
+| Details card | A card with a `DataTemplateSelector` per entry type |
+| ModalHost editor | `EntryEditorDialog`, a `ContentDialog` with a close button, for adding and editing |
+| Delete confirmation | A `Flyout` at the delete button or the list row |
 | Settings sections | `SettingsCard` / `SettingsExpander` |
 | Message, SSH and pairing windows; modal dialogs | `ContentDialog`s, one at a time (`Services/DialogService.cs`) |
 | Toasts | `InfoBar` |

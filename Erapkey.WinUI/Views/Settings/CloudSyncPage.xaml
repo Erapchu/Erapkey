@@ -41,7 +41,7 @@
         </DataTemplate>
     </Page.Resources>
     <ScrollViewer>
-        <StackPanel MaxWidth="1000" Spacing="4">
+        <StackPanel Spacing="4">
             <ContentControl HorizontalContentAlignment="Stretch" Content="{x:Bind ViewModel.GoogleDrive}" ContentTemplate="{StaticResource AccountTemplate}" IsTabStop="False" />
             <ContentControl HorizontalContentAlignment="Stretch" Content="{x:Bind ViewModel.YandexDisk}" ContentTemplate="{StaticResource AccountTemplate}" IsTabStop="False" />
         </StackPanel>

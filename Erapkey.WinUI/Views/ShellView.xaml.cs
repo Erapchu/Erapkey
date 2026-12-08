@@ -7,6 +7,7 @@ using Erapkey.Windows.Clipboard;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media.Animation;
 using Microsoft.UI.Xaml.Navigation;
 using System.ComponentModel;
@@ -43,12 +44,14 @@ public sealed partial class ShellView : UserControl, IDialogService
         ViewModel.PropertyChanged += ViewModel_PropertyChanged;
         ViewModel.Settings.PropertyChanged += Settings_PropertyChanged;
         Unloaded += (_, _) => Detach();
+        // The mouse back button; pages may mark the press handled.
+        AddHandler(PointerPressedEvent, new PointerEventHandler(Shell_PointerPressed), true);
 
         if (openSettings)
         {
+            // After a language change: the settings list, where the language was picked.
             ViewModel.SelectedNav = ViewModel.SettingsItem;
             ContentFrame.Navigate(typeof(SettingsPage), null, new SuppressNavigationTransitionInfo());
-            ContentFrame.Navigate(typeof(AppearancePage), null, new SuppressNavigationTransitionInfo());
         }
         else
         {
@@ -78,10 +81,10 @@ public sealed partial class ShellView : UserControl, IDialogService
     }
 
     /// <summary>The group an entry dropped on this sidebar item goes to: "All" takes it out of its group.</summary>
-    private static bool TryGetDropGroup(object sender, out Guid? groupId)
+    private bool TryGetDropGroup(object sender, out Guid? groupId)
     {
         groupId = null;
-        switch ((sender as FrameworkElement)?.DataContext)
+        switch (ItemOf(sender as DependencyObject))
         {
             case NavItem { Kind: NavKind.All }:
                 return true;
@@ -137,15 +140,36 @@ public sealed partial class ShellView : UserControl, IDialogService
             ViewModel.SetHeader(null);
     }
 
+    /// <summary>
+    /// The sidebar entry behind a container. The items' DataContext stays null (their templates use x:Bind),
+    /// and ItemInvoked hands out the item's text, so the NavigationView maps the container back.
+    /// </summary>
+    private object? ItemOf(DependencyObject? container) =>
+        container is null ? null : Navigation.MenuItemFromContainer(container);
+
     private void Navigation_ItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args)
     {
-        if (args.InvokedItemContainer?.DataContext is NavAction action)
+        var item = ItemOf(args.InvokedItemContainer);
+        if (item is NavAction action)
             action.Command.Execute(null);
         // Settings again from one of its pages goes back to the list of settings.
-        else if (args.InvokedItemContainer?.DataContext == ViewModel.SettingsItem
+        else if (item == ViewModel.SettingsItem
                  && CurrentPage != typeof(SettingsPage))
             ContentFrame.Navigate(typeof(SettingsPage), null,
                 Ui.Transition(new SlideNavigationTransitionInfo { Effect = SlideNavigationTransitionEffect.FromLeft }));
+    }
+
+    /// <summary>The mouse back button on a settings page goes back to the list of settings, as in the WPF window.</summary>
+    private void Shell_PointerPressed(object sender, PointerRoutedEventArgs e)
+    {
+        if (!e.GetCurrentPoint(this).Properties.IsXButton1Pressed)
+            return;
+        if (CurrentPage is { } page && SettingsPages.ContainsKey(page))
+        {
+            ContentFrame.Navigate(typeof(SettingsPage), null,
+                Ui.Transition(new SlideNavigationTransitionInfo { Effect = SlideNavigationTransitionEffect.FromLeft }));
+            e.Handled = true;
+        }
     }
 
     private void Header_ItemClicked(BreadcrumbBar sender, BreadcrumbBarItemClickedEventArgs args)

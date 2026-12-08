@@ -5,7 +5,7 @@
     xmlns:h="using:Erapkey.WinUI.Helpers"
     xmlns:tk="using:CommunityToolkit.WinUI.Controls">
     <ScrollViewer>
-        <StackPanel MaxWidth="1000" Spacing="4">
+        <StackPanel Spacing="4">
             <tk:SettingsCard Header="{h:Loc Key=Theme}">
                 <tk:SettingsCard.HeaderIcon>
                     <FontIcon Glyph="&#xE790;" />

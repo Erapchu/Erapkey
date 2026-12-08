@@ -6,7 +6,7 @@
     xmlns:tk="using:CommunityToolkit.WinUI.Controls">
     <!-- The WPF SettingsControl: a card per section; the clickable ones open a page. -->
     <ScrollViewer>
-        <StackPanel MaxWidth="1000" Spacing="4">
+        <StackPanel Spacing="4">
             <h:InvokableSettingsCard Command="{x:Bind OpenCommand}" CommandParameter="Appearance" Header="{h:Loc Key=Appearance}" IsClickEnabled="True">
                 <h:InvokableSettingsCard.HeaderIcon>
                     <FontIcon Glyph="&#xE790;" />

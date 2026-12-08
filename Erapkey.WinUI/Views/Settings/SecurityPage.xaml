@@ -7,7 +7,7 @@
     xmlns:vm="using:Erapkey.WinUI.ViewModels">
     <!-- The WPF SecurityControl: master password, locking, Windows Hello, SSH agent, browser extension, backups. -->
     <ScrollViewer>
-        <StackPanel MaxWidth="1000" Spacing="4">
+        <StackPanel Spacing="4">
             <tk:SettingsCard Header="{h:Loc Key=ChangePassword}">
                 <tk:SettingsCard.HeaderIcon>
                     <FontIcon Glyph="&#xE8D7;" />

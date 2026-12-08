@@ -318,20 +318,37 @@ public sealed partial class App : Application
             updates.Restart();
     }
 
-    private async Task SaveWindowStateAsync()
+    /// <summary>
+    /// Reads the window bounds here, on the UI thread, and writes the file on the thread pool: the task does not need
+    /// the UI thread to finish, so <see cref="Quit"/> can wait for it.
+    /// </summary>
+    private Task SaveWindowStateAsync()
     {
         if (_rootServices?.GetService<AppSettingsService>() is not { } settingsService)
-            return;
+            return Task.CompletedTask;
 
         try
         {
-            if (Window.CaptureState(_settings))
-                await settingsService.Save();
+            if (!Window.CaptureState(_settings))
+                return Task.CompletedTask;
         }
         catch (Exception ex)
         {
-            LogError(ex, "Saving the window settings failed");
+            LogError(ex, "Reading the window state failed");
+            return Task.CompletedTask;
         }
+
+        return Task.Run(async () =>
+        {
+            try
+            {
+                await settingsService.Save();
+            }
+            catch (Exception ex)
+            {
+                LogError(ex, "Saving the window settings failed");
+            }
+        });
     }
 
     /// <summary>Leaves the application: from the tray menu, an update, or closing the window before the first unlock.</summary>
@@ -342,8 +359,9 @@ public sealed partial class App : Application
 
         _exiting = true;
         Window.Dialogs.CloseAll();
-        // Wait for the save so the settings file is not cut short.
-        SaveWindowStateAsync().GetAwaiter().GetResult();
+        // Wait for the save so the settings file is not cut short. The save runs on the thread pool, so blocking the UI
+        // thread here cannot hold it up; the time limit only guards against a stuck disk.
+        SaveWindowStateAsync().Wait(TimeSpan.FromSeconds(5));
         WindowsClipboard.ClearIfOwned();
         _rootServices?.GetService<SshAgentServer>()?.Stop();
         _rootServices?.GetService<BrowserPipeServer>()?.Stop();

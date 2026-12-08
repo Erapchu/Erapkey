@@ -1,0 +1,37 @@
+<Page
+    x:Class="Erapkey.WinUI.Views.CloudSyncPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:h="using:Erapkey.WinUI.Helpers"
+    xmlns:tk="using:CommunityToolkit.WinUI.Controls"
+    xmlns:vm="using:Erapkey.WinUI.ViewModels">
+    <!-- The WPF CloudSyncControl: one card per cloud; sign in, or sync and sign out. -->
+    <Page.Resources>
+        <DataTemplate x:Key="AccountTemplate" x:DataType="vm:CloudAccount">
+            <tk:SettingsCard Description="{x:Bind State, Mode=OneWay}" Header="{x:Bind Title}">
+                <tk:SettingsCard.HeaderIcon>
+                    <FontIcon Glyph="&#xE753;" />
+                </tk:SettingsCard.HeaderIcon>
+                <Grid>
+                    <Button Command="{x:Bind SignInCommand}" Content="{h:Loc Key=SignIn}" Style="{StaticResource AccentButtonStyle}"
+                            Visibility="{x:Bind h:Ui.Show(IsSignedOut), Mode=OneWay}" />
+                    <StackPanel Orientation="Horizontal" Spacing="8" Visibility="{x:Bind h:Ui.Show(IsSignedIn), Mode=OneWay}">
+                        <Button Command="{x:Bind SyncCommand}" Style="{StaticResource AccentButtonStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon FontSize="14" Glyph="&#xE895;" />
+                                <TextBlock Text="{h:Loc Key=Sync}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Command="{x:Bind SignOutCommand}" Content="{h:Loc Key=SignOut}" />
+                    </StackPanel>
+                </Grid>
+            </tk:SettingsCard>
+        </DataTemplate>
+    </Page.Resources>
+    <ScrollViewer>
+        <StackPanel MaxWidth="1000" Spacing="4">
+            <ContentControl HorizontalContentAlignment="Stretch" Content="{x:Bind ViewModel.GoogleDrive}" ContentTemplate="{StaticResource AccountTemplate}" IsTabStop="False" />
+            <ContentControl HorizontalContentAlignment="Stretch" Content="{x:Bind ViewModel.YandexDisk}" ContentTemplate="{StaticResource AccountTemplate}" IsTabStop="False" />
+        </StackPanel>
+    </ScrollViewer>
+</Page>

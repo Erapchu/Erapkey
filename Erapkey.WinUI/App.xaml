@@ -3,6 +3,58 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Application.Resources>
-        <XamlControlsResources />
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <XamlControlsResources />
+            </ResourceDictionary.MergedDictionaries>
+            <FontFamily x:Key="PasswordFontFamily">Consolas</FontFamily>
+            <x:Double x:Key="PasswordFontSize">14</x:Double>
+
+            <!-- A small square button with one icon: copy, reveal, edit, delete. -->
+            <Style x:Key="IconButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+                <Setter Property="Padding" Value="7,6" />
+                <Setter Property="MinWidth" Value="32" />
+                <Setter Property="VerticalAlignment" Value="Bottom" />
+            </Style>
+            <Style x:Key="IconToggleButtonStyle" TargetType="ToggleButton" BasedOn="{StaticResource DefaultToggleButtonStyle}">
+                <Setter Property="Padding" Value="7,6" />
+                <Setter Property="MinWidth" Value="32" />
+                <Setter Property="VerticalAlignment" Value="Bottom" />
+            </Style>
+
+            <!-- A surface for a group of content, as the WPF client's Card style but with stock brushes. -->
+            <Style x:Key="CardBorderStyle" TargetType="Border">
+                <Setter Property="Padding" Value="16" />
+                <Setter Property="CornerRadius" Value="{StaticResource OverlayCornerRadius}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+            </Style>
+
+            <!-- Badge with the payment network of a card (EntryIcon). Theme brushes follow the element's theme. -->
+            <Style x:Key="CardBadgeStyle" TargetType="Border">
+                <Setter Property="CornerRadius" Value="3" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="BorderBrush" Value="{ThemeResource ControlStrongStrokeColorDefaultBrush}" />
+                <Setter Property="Background" Value="{ThemeResource ControlFillColorSecondaryBrush}" />
+            </Style>
+
+            <!-- A monospace field (password, card number, key) whose header keeps the normal font. -->
+            <DataTemplate x:Key="PlainHeaderTemplate">
+                <TextBlock FontFamily="{ThemeResource ContentControlThemeFontFamily}" Text="{Binding}" TextWrapping="Wrap" />
+            </DataTemplate>
+            <Style x:Key="MonoTextBoxStyle" TargetType="TextBox" BasedOn="{StaticResource DefaultTextBoxStyle}">
+                <Setter Property="FontFamily" Value="{StaticResource PasswordFontFamily}" />
+            </Style>
+            <!-- Only for boxes with a Header: a header template shows even when Header is not set. -->
+            <Style x:Key="MonoHeaderedTextBoxStyle" TargetType="TextBox" BasedOn="{StaticResource MonoTextBoxStyle}">
+                <Setter Property="HeaderTemplate" Value="{StaticResource PlainHeaderTemplate}" />
+            </Style>
+
+            <Style x:Key="SecondaryTextStyle" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+                <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+            </Style>
+        </ResourceDictionary>
     </Application.Resources>
 </Application>

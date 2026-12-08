@@ -1,0 +1,99 @@
+<Page
+    x:Class="Erapkey.WinUI.Views.SecurityPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:h="using:Erapkey.WinUI.Helpers"
+    xmlns:tk="using:CommunityToolkit.WinUI.Controls"
+    xmlns:vm="using:Erapkey.WinUI.ViewModels">
+    <!-- The WPF SecurityControl: master password, locking, Windows Hello, SSH agent, browser extension, backups. -->
+    <ScrollViewer>
+        <StackPanel MaxWidth="1000" Spacing="4">
+            <tk:SettingsCard Header="{h:Loc Key=ChangePassword}">
+                <tk:SettingsCard.HeaderIcon>
+                    <FontIcon Glyph="&#xE8D7;" />
+                </tk:SettingsCard.HeaderIcon>
+                <Button Command="{x:Bind ViewModel.DemoCommand}" CommandParameter="ChangePassword" Content="{h:Loc Key=Change}" />
+            </tk:SettingsCard>
+            <tk:SettingsCard Header="{h:Loc Key=LockAfterInactivity}">
+                <tk:SettingsCard.HeaderIcon>
+                    <FontIcon Glyph="&#xE823;" />
+                </tk:SettingsCard.HeaderIcon>
+                <ComboBox MinWidth="164" AutomationProperties.Name="{h:Loc Key=LockAfterInactivity}" SelectedIndex="{x:Bind ViewModel.IdleLockIndex, Mode=TwoWay}">
+                    <ComboBoxItem Content="{h:Loc Key=IdleLockDisabled}" />
+                    <ComboBoxItem Content="{h:Loc Key=IdleLockFiveMinutes}" />
+                    <ComboBoxItem Content="{h:Loc Key=IdleLockTenMinutes}" />
+                    <ComboBoxItem Content="{h:Loc Key=IdleLockFifteenMinutes}" />
+                    <ComboBoxItem Content="{h:Loc Key=IdleLockThirtyMinutes}" />
+                    <ComboBoxItem Content="{h:Loc Key=IdleLockOneHour}" />
+                    <ComboBoxItem Content="{h:Loc Key=IdleLockTwoHours}" />
+                </ComboBox>
+            </tk:SettingsCard>
+            <tk:SettingsCard Header="{h:Loc Key=LockOnWindowsLock}">
+                <tk:SettingsCard.HeaderIcon>
+                    <FontIcon Glyph="&#xE72E;" />
+                </tk:SettingsCard.HeaderIcon>
+                <ToggleSwitch IsOn="{x:Bind ViewModel.LockOnWindowsLock, Mode=TwoWay}" />
+            </tk:SettingsCard>
+            <tk:SettingsCard Description="{h:Loc Key=WindowsHelloDescription}" Header="{h:Loc Key=UnlockWithWindowsHello}">
+                <tk:SettingsCard.HeaderIcon>
+                    <FontIcon Glyph="&#xEB68;" />
+                </tk:SettingsCard.HeaderIcon>
+                <ToggleSwitch IsOn="{x:Bind ViewModel.WindowsHello, Mode=TwoWay}" />
+            </tk:SettingsCard>
+
+            <tk:SettingsExpander Description="{h:Loc Key=SshAgentDescription}" Header="{h:Loc Key=SshAgent}">
+                <tk:SettingsExpander.HeaderIcon>
+                    <FontIcon Glyph="&#xE756;" />
+                </tk:SettingsExpander.HeaderIcon>
+                <ToggleSwitch IsOn="{x:Bind ViewModel.SshAgent, Mode=TwoWay}" />
+                <tk:SettingsExpander.Items>
+                    <tk:SettingsCard HorizontalContentAlignment="Stretch" ContentAlignment="Vertical">
+                        <Grid ColumnSpacing="4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox FontFamily="Consolas" IsReadOnly="True" Text="{x:Bind ViewModel.SshAgentPipePath}" />
+                            <Button Grid.Column="1" Style="{StaticResource IconButtonStyle}" Click="CopyPipe_Click">
+                                <FontIcon FontSize="16" Glyph="&#xE8C8;" />
+                            </Button>
+                        </Grid>
+                    </tk:SettingsCard>
+                </tk:SettingsExpander.Items>
+            </tk:SettingsExpander>
+
+            <tk:SettingsExpander Description="{h:Loc Key=BrowserExtensionDescription}" Header="{h:Loc Key=BrowserExtension}"
+                                 ItemsSource="{x:Bind ViewModel.PairedBrowsers}">
+                <tk:SettingsExpander.HeaderIcon>
+                    <FontIcon Glyph="&#xE774;" />
+                </tk:SettingsExpander.HeaderIcon>
+                <ToggleSwitch IsOn="{x:Bind ViewModel.BrowserExtension, Mode=TwoWay}" />
+                <tk:SettingsExpander.ItemsHeader>
+                    <InfoBar Title="{h:Loc Key=PairedBrowsers}" BorderThickness="0" CornerRadius="0" IsClosable="False" IsIconVisible="False" IsOpen="True"
+                             Message="{x:Bind PairedBrowsersMessage(ViewModel.PairedBrowsers.Count), Mode=OneWay}" />
+                </tk:SettingsExpander.ItemsHeader>
+                <tk:SettingsExpander.ItemTemplate>
+                    <DataTemplate x:DataType="vm:PairedBrowser">
+                        <tk:SettingsCard Description="{x:Bind LastUsed}" Header="{x:Bind Title}">
+                            <Button Click="RemovePairing_Click" Content="{h:Loc Key=RemovePairing}" />
+                        </tk:SettingsCard>
+                    </DataTemplate>
+                </tk:SettingsExpander.ItemTemplate>
+            </tk:SettingsExpander>
+
+            <tk:SettingsExpander Description="{h:Loc Key=BackupsDescription}" Header="{h:Loc Key=Backups}" ItemsSource="{x:Bind ViewModel.Backups}">
+                <tk:SettingsExpander.HeaderIcon>
+                    <FontIcon Glyph="&#xE777;" />
+                </tk:SettingsExpander.HeaderIcon>
+                <Button Command="{x:Bind ViewModel.DemoCommand}" CommandParameter="OpenBackupsFolder" Content="{h:Loc Key=OpenBackupsFolder}" />
+                <tk:SettingsExpander.ItemTemplate>
+                    <DataTemplate x:DataType="vm:BackupItem">
+                        <tk:SettingsCard Description="{x:Bind Reason}" Header="{x:Bind CreatedText}">
+                            <Button Click="RestoreBackup_Click" Content="{h:Loc Key=Restore}" />
+                        </tk:SettingsCard>
+                    </DataTemplate>
+                </tk:SettingsExpander.ItemTemplate>
+            </tk:SettingsExpander>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

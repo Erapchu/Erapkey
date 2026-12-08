@@ -16,6 +16,13 @@
   <ItemGroup>
     <ProjectReference Include="../Erapkey.Core/Erapkey.Core.csproj" />
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.8.260804001" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="CommunityToolkit.WinUI.Controls.Primitives" Version="8.2.251219" />
+    <PackageReference Include="CommunityToolkit.WinUI.Controls.SettingsControls" Version="8.2.251219" />
+    <PackageReference Include="CommunityToolkit.WinUI.Controls.Sizers" Version="8.2.251219" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="..\Erapkey.Desktop\Resources\pass-man.ico" Link="Assets\pass-man.ico" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <!-- Unpackaged publish omits the app PRI: https://github.com/microsoft/WindowsAppSDK/issues/6720 -->
   <Target Name="IncludeWinUIPriInUnpackagedPublish"

@@ -1,0 +1,67 @@
+<Page
+    x:Class="Erapkey.WinUI.Views.TrashPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:h="using:Erapkey.WinUI.Helpers"
+    xmlns:views="using:Erapkey.WinUI.Views"
+    xmlns:vm="using:Erapkey.WinUI.ViewModels">
+    <!-- The WPF TrashControl: one card with the deleted items and the actions for all of them. -->
+    <ScrollViewer>
+        <Border Padding="16,16,16,8" VerticalAlignment="Top" Style="{StaticResource CardBorderStyle}">
+            <StackPanel>
+                <Grid ColumnSpacing="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon FontSize="16" Glyph="&#xE74D;" />
+                    <TextBlock Grid.Column="1" VerticalAlignment="Center" AutomationProperties.HeadingLevel="Level2"
+                               Style="{StaticResource BodyStrongTextBlockStyle}" FontSize="16" Text="{h:Loc Key=RecentlyDeleted}" />
+                    <TextBlock Grid.Column="2" VerticalAlignment="Center" Style="{StaticResource SecondaryTextStyle}"
+                               Text="{x:Bind ViewModel.CountText, Mode=OneWay}" Visibility="{x:Bind h:Ui.Show(ViewModel.HasItems), Mode=OneWay}" />
+                </Grid>
+                <TextBlock Margin="0,10,0,8" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.Description}" TextWrapping="Wrap" />
+                <TextBlock Margin="0,16" HorizontalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                           Text="{h:Loc Key=TrashEmpty}" Visibility="{x:Bind h:Ui.Hide(ViewModel.HasItems), Mode=OneWay}" />
+                <ItemsRepeater ItemsSource="{x:Bind ViewModel.Items}">
+                    <ItemsRepeater.ItemTemplate>
+                        <DataTemplate x:DataType="vm:TrashItem">
+                            <Border Padding="0,12" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0">
+                                <Grid ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="32" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <views:EntryIcon Data="{x:Bind Entry.Data}" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock FontWeight="SemiBold" Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Name}" />
+                                        <TextBlock Margin="0,2,0,0" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind Details}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                    <Button Grid.Column="2" Width="36" Height="36" Padding="0" AutomationProperties.Name="{h:Loc Key=Restore}"
+                                            Click="Restore_Click" ToolTipService.ToolTip="{h:Loc Key=Restore}">
+                                        <FontIcon FontSize="14" Glyph="&#xE7A7;" />
+                                    </Button>
+                                    <Button Grid.Column="3" Width="36" Height="36" Padding="0" AutomationProperties.Name="{h:Loc Key=DeleteForever}"
+                                            Background="Transparent" BorderThickness="0" Click="Delete_Click" ToolTipService.ToolTip="{h:Loc Key=DeleteForever}">
+                                        <FontIcon FontSize="14" Glyph="&#xE74D;" />
+                                    </Button>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsRepeater.ItemTemplate>
+                </ItemsRepeater>
+                <Grid Padding="0,8,0,0" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0"
+                      Visibility="{x:Bind h:Ui.Show(ViewModel.HasItems), Mode=OneWay}">
+                    <HyperlinkButton Margin="-8,0,0,0" Command="{x:Bind ViewModel.RestoreAllCommand}" Content="{h:Loc Key=RestoreAll}"
+                                     Foreground="{ThemeResource TextFillColorPrimaryBrush}" />
+                    <HyperlinkButton Margin="0,0,-8,0" HorizontalAlignment="Right" Command="{x:Bind ViewModel.EmptyTrashCommand}"
+                                     Content="{h:Loc Key=EmptyTrash}" FontWeight="SemiBold" Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
+                </Grid>
+            </StackPanel>
+        </Border>
+    </ScrollViewer>
+</Page>

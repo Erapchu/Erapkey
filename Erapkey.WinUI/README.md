@@ -1,25 +1,48 @@
-# Erapkey · WinUI 3 preview
+# Erapkey · WinUI 3 mockup
 
-A Windows-only comparison with the WPF and Avalonia clients. Uses WinUI's stock Fluent controls (including NavigationView, ListView, PasswordBox and ContentDialog) and Windows' `MicaBackdrop` on the window. Windows uses a solid fallback when Mica is unavailable. The right pane uses an entrance theme transition; the edit dialog uses WinUI's own animation.
+A Windows-only mockup of the Erapkey.Desktop main window. It keeps the WPF layout: sidebar with categories and groups, entries list, details card, settings pages and trash. It is built only from stock WinUI 3 and Windows Community Toolkit controls with the default Fluent theme and Mica. All data is demo data held in memory: nothing is read from or written to disk, and no vault is opened.
 
 ## Run
 
-On Windows x64, with the .NET 11 SDK, Visual Studio's WinUI workload and the Windows SDK installed, open a Developer PowerShell in the repository:
+On Windows x64 with the .NET 11 SDK:
 
 ```powershell
-msbuild .\Erapkey.WinUI\Erapkey.WinUI.csproj /restore /p:Configuration=Release
-$exe = Get-ChildItem .\Erapkey.WinUI\bin\Release -Filter Erapkey.WinUI.exe -Recurse |
+dotnet build .\Erapkey.WinUI\Erapkey.WinUI.csproj
+$exe = Get-ChildItem .\Erapkey.WinUI\bin\Debug -Filter Erapkey.WinUI.exe -Recurse |
     Select-Object -First 1 -ExpandProperty FullName
-& $exe --preview --light
-& $exe --preview --dark
-& $exe --preview --dark --unlock
-& $exe --preview --light --editor
+& $exe --dark --select=GitHub
 ```
 
-`--preview` is a no-disk demo with five synthetic logins. Without it, create or unlock a new encrypted test vault using the real Erapkey Core. Its path is `%LOCALAPPDATA%\Erapkey.WinUI.Preview\erapkey.dat`, separate from WPF and Avalonia. Use only dummy data. Do not copy your real vault here.
+Startup flags (all optional; they only pick what the window shows first):
 
-Windows 11 with transparency enabled is needed to evaluate actual Mica. Light/dark are selected with CLI switches or inherited from Windows when neither is supplied.
+| Flag | Effect |
+| --- | --- |
+| `--light`, `--dark` | Theme; without either the Windows theme is used |
+| `--page=trash\|settings\|appearance\|security\|sync\|about` | Open a page other than the entries |
+| `--category=logins\|sshkeys\|cards\|hosts` | Filter the list by a category |
+| `--select=<name>` | Select an entry by name |
+| `--edit`, `--new` | Edit the selected entry, or start a new login |
+| `--dialog=group` | Open the "Add group" dialog |
 
-### Included
+Windows 11 with transparency enabled is needed to see actual Mica.
 
-Create/open and lock a test vault, filter and search entries, view metadata and masked login passwords, show existing TOTP codes, and add or edit a login. Narrow windows show a list or a record at a time. No importer, passkeys/Hello, browser integration, sync, system auto-lock or full WPF parity. No NativeAOT claim.
+## How it maps to the WPF client
+
+| WPF | WinUI |
+| --- | --- |
+| Custom sidebar | `NavigationView` (left, fixed) with headers, group context menu and an "Add group" row |
+| Page title | `BreadcrumbBar` (Settings › subpage) |
+| Entries list with letter/month headers | Grouped `ListView` over `CollectionViewSource` |
+| Sort popup | `DropDownButton` + `RadioMenuFlyoutItem` |
+| Details card and editors | Card `Border` with `DataTemplateSelector` per entry type |
+| Settings sections | `SettingsCard` / `SettingsExpander` |
+| Password strength bar | `ProgressBar` (error/paused states) |
+| Toasts | `InfoBar` |
+| Dialogs | `ContentDialog` |
+| Converters and triggers | `x:Bind` function bindings (`Helpers/Ui.cs`) |
+
+Strings come from Erapkey.Language through Core's `LocalizationManager`; changing the language opens the window again.
+
+## Not included
+
+Login/unlock window, tray, other windows, real vault and services (sync, SSH agent, browser extension, updates, backups only show demo state), drag-and-drop of entries onto groups, favicons and card brand logos, the hover "…" button on groups (replaced by the context menu) and the "+" in the groups header (replaced by the "Add group" row).

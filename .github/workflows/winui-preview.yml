@@ -41,10 +41,14 @@ jobs:
           $env:ERAPKEY_PREVIEW_FAILURE_LOG = Join-Path $env:RUNNER_TEMP erapkey-winui-startup.log
           $out = New-Item -ItemType Directory -Force (Join-Path $env:RUNNER_TEMP erapkey-winui-shots)
           $variants = @(
-            @{ Name = "01-light";  Args = "--preview --light";     Ready = "All items" },
-            @{ Name = "02-dark";   Args = "--preview --dark";      Ready = "All items" },
-            @{ Name = "03-unlock"; Args = "--preview --dark --unlock"; Ready = "Master password" },
-            @{ Name = "04-editor"; Args = "--preview --light --editor"; Ready = "Save" }
+            @{ Name = "01-light";    Args = "--light --select=GitHub";                    Ready = "GitHub" },
+            @{ Name = "02-dark";     Args = "--dark --select=GitHub";                     Ready = "GitHub" },
+            @{ Name = "03-edit";     Args = "--light --select=GitHub --edit";             Ready = "Save" },
+            @{ Name = "04-host";     Args = "--dark --category=hosts --select=NAS";       Ready = "NAS" },
+            @{ Name = "05-settings"; Args = "--dark --page=settings";                     Ready = "Appearance" },
+            @{ Name = "06-security"; Args = "--light --page=security";                    Ready = "Unlock with Windows Hello" },
+            @{ Name = "07-trash";    Args = "--dark --page=trash";                        Ready = "Restore all" },
+            @{ Name = "08-group";    Args = "--light --dialog=group";                     Ready = "Add group" }
           )
           $cli = @("--yes", "--package=@microsoft/winappcli@0.8.0", "--", "winapp")
           & npx @cli --version

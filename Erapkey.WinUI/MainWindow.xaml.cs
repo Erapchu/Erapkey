@@ -112,6 +112,12 @@ public sealed partial class MainWindow : Window, IDialogService
             Show(ViewModel.SelectedNav);
     }
 
+    /// <summary>
+    /// The page on screen. Frame.CurrentSourcePageType stays null while
+    /// IsNavigationStackEnabled is off, so the page's own type is used.
+    /// </summary>
+    private Type? CurrentPage => ContentFrame.Content?.GetType();
+
     private void Show(object? item)
     {
         if (item is not NavItem nav)
@@ -123,7 +129,7 @@ public sealed partial class MainWindow : Window, IDialogService
             _ => typeof(PasswordsPage)
         };
         // Categories and groups share one page that filters its list, as in the WPF window.
-        if (ContentFrame.CurrentSourcePageType != page)
+        if (CurrentPage != page)
             ContentFrame.Navigate(page, null, new EntranceNavigationTransitionInfo());
         else
             ViewModel.SetHeader(null);
@@ -135,14 +141,14 @@ public sealed partial class MainWindow : Window, IDialogService
             action.Command.Execute(null);
         // Settings again from one of its pages goes back to the list of settings.
         else if (args.InvokedItemContainer?.DataContext == ViewModel.SettingsItem
-                 && ContentFrame.CurrentSourcePageType != typeof(SettingsPage))
+                 && CurrentPage != typeof(SettingsPage))
             ContentFrame.Navigate(typeof(SettingsPage), null,
                 new SlideNavigationTransitionInfo { Effect = SlideNavigationTransitionEffect.FromLeft });
     }
 
     private void Header_ItemClicked(BreadcrumbBar sender, BreadcrumbBarItemClickedEventArgs args)
     {
-        if (args.Index == 0 && SettingsPages.ContainsKey(ContentFrame.CurrentSourcePageType))
+        if (args.Index == 0 && CurrentPage is { } page && SettingsPages.ContainsKey(page))
             ContentFrame.Navigate(typeof(SettingsPage), null,
                 new SlideNavigationTransitionInfo { Effect = SlideNavigationTransitionEffect.FromLeft });
     }

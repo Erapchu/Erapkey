@@ -1,0 +1,58 @@
+<UserControl
+    x:Class="Erapkey.WinUI.Views.CardBrandIcon"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    IsTabStop="False">
+    <!-- The badges of the WPF CardBrandIcon: simple shapes in the colours of the payment networks, drawn in a
+         38x24 box and scaled to the control's size. They mark the network; they are not the networks' logos.
+         One child is visible at a time, see Brand. -->
+    <Viewbox Stretch="Uniform">
+        <Grid Width="38" Height="24">
+            <Border x:Name="Visa" Background="White" BorderBrush="#D0D0D0" BorderThickness="1" CornerRadius="3">
+                <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="11" FontStyle="Italic" FontWeight="Black"
+                           Foreground="#1A1F71" Text="VISA" />
+            </Border>
+            <!-- WinUI has no CombinedGeometry: the overlap of the two circles is drawn as a lens of two arcs. -->
+            <Canvas x:Name="Mastercard">
+                <Ellipse Canvas.Left="6" Canvas.Top="3" Width="18" Height="18" Fill="#EB001B" />
+                <Ellipse Canvas.Left="14" Canvas.Top="3" Width="18" Height="18" Fill="#F79E1B" />
+                <Path Data="M 19,3.938 A 9,9 0 0 1 19,20.062 A 9,9 0 0 1 19,3.938 Z" Fill="#FF5F00" />
+            </Canvas>
+            <Canvas x:Name="Maestro">
+                <Ellipse Canvas.Left="6" Canvas.Top="3" Width="18" Height="18" Fill="#EB001B" />
+                <Ellipse Canvas.Left="14" Canvas.Top="3" Width="18" Height="18" Fill="#00A2E5" />
+                <Path Data="M 19,3.938 A 9,9 0 0 1 19,20.062 A 9,9 0 0 1 19,3.938 Z" Fill="#7375CF" />
+            </Canvas>
+            <Border x:Name="Mir" Background="White" BorderBrush="#D0D0D0" BorderThickness="1" CornerRadius="3">
+                <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="11" FontWeight="Black" Foreground="#0F754E" Text="МИР" />
+            </Border>
+            <Border x:Name="AmericanExpress" Background="#2E77BC" CornerRadius="3">
+                <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="9.5" FontWeight="Black" Foreground="White" Text="AMEX" />
+            </Border>
+            <Canvas x:Name="UnionPay">
+                <Path Data="M 6,2 L 16,2 L 13,22 L 3,22 Z" Fill="#E21836" />
+                <Path Data="M 15,2 L 25,2 L 22,22 L 12,22 Z" Fill="#00447C" />
+                <Path Data="M 24,2 L 35,2 L 32,22 L 21,22 Z" Fill="#007B84" />
+            </Canvas>
+            <StackPanel x:Name="Jcb" HorizontalAlignment="Center" VerticalAlignment="Center" Orientation="Horizontal">
+                <Border Width="10" Height="20" Margin="1,0" Background="#0E4C96" CornerRadius="3">
+                    <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="9" FontWeight="Bold" Foreground="White" Text="J" />
+                </Border>
+                <Border Width="10" Height="20" Margin="1,0" Background="#E0261A" CornerRadius="3">
+                    <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="9" FontWeight="Bold" Foreground="White" Text="C" />
+                </Border>
+                <Border Width="10" Height="20" Margin="1,0" Background="#007940" CornerRadius="3">
+                    <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="9" FontWeight="Bold" Foreground="White" Text="B" />
+                </Border>
+            </StackPanel>
+            <Border x:Name="Discover" Background="White" BorderBrush="#D0D0D0" BorderThickness="1" CornerRadius="3">
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Orientation="Horizontal">
+                    <TextBlock VerticalAlignment="Center" FontSize="7" FontWeight="Bold" Foreground="#231F20" Text="DISC" />
+                    <Ellipse Width="6" Height="6" Margin="0.5,0" VerticalAlignment="Center" Fill="#F58220" />
+                    <TextBlock VerticalAlignment="Center" FontSize="7" FontWeight="Bold" Foreground="#231F20" Text="VER" />
+                </StackPanel>
+            </Border>
+            <FontIcon x:Name="Generic" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="18" Glyph="&#xE8C7;" />
+        </Grid>
+    </Viewbox>
+</UserControl>

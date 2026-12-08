@@ -31,14 +31,6 @@
                 <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
             </Style>
 
-            <!-- Badge with the payment network of a card (EntryIcon). Theme brushes follow the element's theme. -->
-            <Style x:Key="CardBadgeStyle" TargetType="Border">
-                <Setter Property="CornerRadius" Value="3" />
-                <Setter Property="BorderThickness" Value="1" />
-                <Setter Property="BorderBrush" Value="{ThemeResource ControlStrongStrokeColorDefaultBrush}" />
-                <Setter Property="Background" Value="{ThemeResource ControlFillColorSecondaryBrush}" />
-            </Style>
-
             <!-- A monospace field (password, card number, key) whose header keeps the normal font. -->
             <DataTemplate x:Key="PlainHeaderTemplate">
                 <TextBlock FontFamily="{ThemeResource ContentControlThemeFontFamily}" Text="{Binding}" TextWrapping="Wrap" />

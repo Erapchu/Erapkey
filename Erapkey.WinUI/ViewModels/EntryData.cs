@@ -613,20 +613,6 @@ public sealed partial class CardEntry(CardData model, EntryViewModel entry) : En
 
     public string BrandName => GetBrandName(Brand) ?? "";
 
-    /// <summary>Short brand mark on the card badge.</summary>
-    public string BrandShort => Brand switch
-    {
-        CardBrand.Visa => "VISA",
-        CardBrand.Mastercard => "MC",
-        CardBrand.Mir => "МИР",
-        CardBrand.AmericanExpress => "AMEX",
-        CardBrand.UnionPay => "UP",
-        CardBrand.Jcb => "JCB",
-        CardBrand.Maestro => "MAE",
-        CardBrand.Discover => "DISC",
-        _ => "CARD"
-    };
-
     public static string? GetBrandName(CardBrand brand) => brand switch
     {
         CardBrand.Visa => "Visa",
@@ -648,7 +634,7 @@ public sealed partial class CardEntry(CardData model, EntryViewModel entry) : En
         : "CardBrandDetected");
 
     private void OnBrandChanged() =>
-        Changed(nameof(Brand), nameof(BrandName), nameof(BrandShort), nameof(SelectedBrand), nameof(IsBrandChosen), nameof(BrandHint));
+        Changed(nameof(Brand), nameof(BrandName), nameof(SelectedBrand), nameof(IsBrandChosen), nameof(BrandHint));
 
     public override void HideSecrets() => IsNumberRevealed = IsCvvRevealed = IsPinRevealed = false;
 

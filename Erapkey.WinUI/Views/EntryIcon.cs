@@ -1,6 +1,6 @@
 using Erapkey.WinUI.ViewModels;
-using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using System.ComponentModel;
 
@@ -8,7 +8,7 @@ namespace Erapkey.WinUI.Views;
 
 /// <summary>
 /// Icon of an entry: the site's favicon for logins once it is loaded, otherwise the glyph of its type;
-/// a badge with the payment network for cards (the WPF client draws card logos).
+/// the badge of the payment network for cards.
 /// </summary>
 public sealed partial class EntryIcon : ContentControl
 {
@@ -60,7 +60,7 @@ public sealed partial class EntryIcon : ContentControl
 
     private void Data_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(EntryData.Image) or nameof(EntryData.Glyph) or nameof(CardEntry.BrandShort))
+        if (e.PropertyName is nameof(EntryData.Image) or nameof(EntryData.Glyph) or nameof(CardEntry.Brand))
             Update();
     }
 
@@ -70,21 +70,22 @@ public sealed partial class EntryIcon : ContentControl
         {
             null => null,
             { Image: { } image } => new Image { Source = image, Width = IconSize, Height = IconSize },
-            CardEntry card => new Border
-            {
-                Width = Math.Round(IconSize * 1.6),
-                Height = Math.Round(IconSize * 1.0),
-                Style = (Style)Application.Current.Resources["CardBadgeStyle"],
-                Child = new TextBlock
-                {
-                    Text = card.BrandShort,
-                    FontSize = Math.Max(8, IconSize * 0.42),
-                    FontWeight = FontWeights.Bold,
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                    VerticalAlignment = VerticalAlignment.Center
-                }
-            },
+            CardEntry card => CardIcon(card),
             var data => new FontIcon { Glyph = data.Glyph, FontSize = IconSize }
         };
+    }
+
+    /// <summary>The network's badge, 32x20 in the list as in the WPF client, scaled up in the details card.</summary>
+    private CardBrandIcon CardIcon(CardEntry card)
+    {
+        var icon = new CardBrandIcon
+        {
+            Brand = card.Brand,
+            Width = Math.Round(IconSize * 16 / 9),
+            Height = Math.Round(IconSize * 10 / 9)
+        };
+        ToolTipService.SetToolTip(icon, card.BrandName);
+        AutomationProperties.SetName(icon, card.BrandName);
+        return icon;
     }
 }

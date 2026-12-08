@@ -86,7 +86,6 @@ The executable is `Erapkey.exe`, like the WPF one. They share the single-instanc
 ## Differences from the WPF client
 
 - The file pickers (SSH key import and save) start in Documents: WinUI pickers cannot start in `~/.ssh`.
-- Cards show the network as a text badge, not the drawn logos.
 - Groups have a context menu instead of the "…" button that shows on hover, and an "Add group" row instead of the "+" in the header.
 - Theme and language are saved when they change, not when the window closes.
 

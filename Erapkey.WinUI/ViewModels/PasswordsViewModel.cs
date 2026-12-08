@@ -288,89 +288,24 @@ public sealed partial class PasswordsViewModel : ObservableObject
         }
     }
 
-    /// <summary>Brings <see cref="Groups"/> to <paramref name="target"/> with as few removals and insertions as it takes.</summary>
+    /// <summary>
+    /// Brings <see cref="Groups"/> to <paramref name="target"/> in place. A header keeps its group and only its changed
+    /// rows; rows are matched by entry id, so a saved edit (a new view model of the same entry) takes its row.
+    /// </summary>
     private void UpdateGroups(IReadOnlyList<EntryGroup> target)
     {
         IsUpdatingList = true;
         try
         {
-            var headers = target.Select(group => group.Header).ToHashSet();
-            for (var index = Groups.Count - 1; index >= 0; index--)
+            CollectionSync.Apply(Groups, target, group => group.Header, (group, wanted) =>
             {
-                if (!headers.Contains(Groups[index].Header))
-                    Groups.RemoveAt(index);
-            }
-
-            for (var index = 0; index < target.Count; index++)
-            {
-                var wanted = target[index];
-                var found = -1;
-                for (var other = index; other < Groups.Count; other++)
-                {
-                    if (Groups[other].Header == wanted.Header)
-                    {
-                        found = other;
-                        break;
-                    }
-                }
-
-                if (found < 0)
-                {
-                    // A new header comes with its rows.
-                    Groups.Insert(index, wanted);
-                    continue;
-                }
-                if (found != index)
-                {
-                    var group = Groups[found];
-                    Groups.RemoveAt(found);
-                    Groups.Insert(index, group);
-                }
-                UpdateEntries(Groups[index], wanted);
-            }
+                CollectionSync.Apply(group, wanted, entry => entry.Id, (_, saved) => saved);
+                return group;
+            });
         }
         finally
         {
             IsUpdatingList = false;
-        }
-    }
-
-    /// <summary>Rows are matched by entry id: a saved edit is a new view model of the same entry and takes its row.</summary>
-    private static void UpdateEntries(EntryGroup current, EntryGroup target)
-    {
-        var ids = target.Select(entry => entry.Id).ToHashSet();
-        for (var index = current.Count - 1; index >= 0; index--)
-        {
-            if (!ids.Contains(current[index].Id))
-                current.RemoveAt(index);
-        }
-
-        for (var index = 0; index < target.Count; index++)
-        {
-            var wanted = target[index];
-            var found = -1;
-            for (var other = index; other < current.Count; other++)
-            {
-                if (current[other].Id == wanted.Id)
-                {
-                    found = other;
-                    break;
-                }
-            }
-
-            if (found < 0)
-            {
-                current.Insert(index, wanted);
-            }
-            else if (found != index)
-            {
-                current.RemoveAt(found);
-                current.Insert(index, wanted);
-            }
-            else if (!ReferenceEquals(current[index], wanted))
-            {
-                current[index] = wanted;
-            }
         }
     }
 

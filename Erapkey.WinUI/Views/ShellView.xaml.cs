@@ -65,6 +65,7 @@ public sealed partial class ShellView : UserControl, IDialogService
         WeakReferenceMessenger.Default.UnregisterAll(this);
         ViewModel.PropertyChanged -= ViewModel_PropertyChanged;
         ViewModel.Settings.PropertyChanged -= Settings_PropertyChanged;
+        ViewModel.Settings.Detach();
     }
 
     /// <summary>Selects an entry asked for by the browser extension.</summary>
@@ -131,7 +132,7 @@ public sealed partial class ShellView : UserControl, IDialogService
         };
         // Categories and groups share one page that filters its list, as in the WPF window.
         if (CurrentPage != page)
-            ContentFrame.Navigate(page, null, new EntranceNavigationTransitionInfo());
+            ContentFrame.Navigate(page, null, Ui.Transition(new EntranceNavigationTransitionInfo()));
         else
             ViewModel.SetHeader(null);
     }
@@ -144,14 +145,14 @@ public sealed partial class ShellView : UserControl, IDialogService
         else if (args.InvokedItemContainer?.DataContext == ViewModel.SettingsItem
                  && CurrentPage != typeof(SettingsPage))
             ContentFrame.Navigate(typeof(SettingsPage), null,
-                new SlideNavigationTransitionInfo { Effect = SlideNavigationTransitionEffect.FromLeft });
+                Ui.Transition(new SlideNavigationTransitionInfo { Effect = SlideNavigationTransitionEffect.FromLeft }));
     }
 
     private void Header_ItemClicked(BreadcrumbBar sender, BreadcrumbBarItemClickedEventArgs args)
     {
         if (args.Index == 0 && CurrentPage is { } page && SettingsPages.ContainsKey(page))
             ContentFrame.Navigate(typeof(SettingsPage), null,
-                new SlideNavigationTransitionInfo { Effect = SlideNavigationTransitionEffect.FromLeft });
+                Ui.Transition(new SlideNavigationTransitionInfo { Effect = SlideNavigationTransitionEffect.FromLeft }));
     }
 
     private void ContentFrame_Navigated(object sender, NavigationEventArgs e) =>
@@ -165,7 +166,7 @@ public sealed partial class ShellView : UserControl, IDialogService
                 App.Current.Window.ApplyTheme(ViewModel.Settings.Theme);
                 break;
             case nameof(SettingsViewModel.LanguageIndex):
-                var language = ViewModel.Settings.LanguageIndex switch { 1 => "en", 2 => "ru", _ => "system" };
+                var language = ViewModel.Settings.Language;
                 DispatcherQueue.TryEnqueue(() => App.Current.ChangeLanguage(language));
                 break;
         }

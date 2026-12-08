@@ -28,19 +28,20 @@
                     </StackPanel>
                 </Grid>
             </Border>
-            <tk:SettingsCard Description="{x:Bind ViewModel.UpdateStatus, Mode=OneWay}" Header="{h:Loc Key=Updates}">
+            <!-- Updates come from GitHub releases through Velopack; a copy that was not installed by it only shows the status. -->
+            <tk:SettingsCard Description="{x:Bind ViewModel.Updates.StatusText, Mode=OneWay}" Header="{h:Loc Key=Updates}">
                 <tk:SettingsCard.HeaderIcon>
                     <FontIcon Glyph="&#xE895;" />
                 </tk:SettingsCard.HeaderIcon>
-                <Grid>
-                    <Button Command="{x:Bind ViewModel.CheckForUpdatesCommand}" Content="{h:Loc Key=UpdateCheckNow}"
-                            Visibility="{x:Bind h:Ui.Hide(ViewModel.IsUpdateReady), Mode=OneWay}" />
-                    <Button Command="{x:Bind ViewModel.DemoCommand}" CommandParameter="UpdateRestart" Content="{h:Loc Key=UpdateRestart}"
-                            Style="{StaticResource AccentButtonStyle}" Visibility="{x:Bind h:Ui.Show(ViewModel.IsUpdateReady), Mode=OneWay}" />
+                <Grid Visibility="{x:Bind h:Ui.Show(ViewModel.Updates.IsSupported), Mode=OneWay}">
+                    <Button Command="{x:Bind ViewModel.Updates.CheckCommand}" Content="{h:Loc Key=UpdateCheckNow}"
+                            Visibility="{x:Bind h:Ui.Hide(ViewModel.Updates.IsUpdateReady), Mode=OneWay}" />
+                    <Button Command="{x:Bind ViewModel.Updates.RestartCommand}" Content="{h:Loc Key=UpdateRestart}"
+                            Style="{StaticResource AccentButtonStyle}" Visibility="{x:Bind h:Ui.Show(ViewModel.Updates.IsUpdateReady), Mode=OneWay}" />
                 </Grid>
             </tk:SettingsCard>
-            <tk:SettingsCard Header="{h:Loc Key=UpdateCheckAutomatically}">
-                <ToggleSwitch IsOn="{x:Bind ViewModel.CheckUpdatesAutomatically, Mode=TwoWay}" />
+            <tk:SettingsCard Header="{h:Loc Key=UpdateCheckAutomatically}" Visibility="{x:Bind h:Ui.Show(ViewModel.Updates.IsSupported), Mode=OneWay}">
+                <ToggleSwitch IsOn="{x:Bind ViewModel.Updates.AutoCheck, Mode=TwoWay}" />
             </tk:SettingsCard>
         </StackPanel>
     </ScrollViewer>

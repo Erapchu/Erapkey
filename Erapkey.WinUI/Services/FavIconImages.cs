@@ -42,15 +42,20 @@ public static class FavIconImages
             {
                 if (!Decoded.TryGetValue(domain, out var image))
                 {
-                    image = await DecodeAsync(bytes);
+                    image = await ImageBytes.DecodeAsync(bytes, 32);
                     Decoded[domain] = image;
                 }
                 if (image is not null)
                     set(image);
             }));
     }
+}
 
-    private static async Task<ImageSource?> DecodeAsync(byte[]? bytes)
+/// <summary>Decodes downloaded image bytes (a favicon, a cloud profile picture) for WinUI.</summary>
+public static class ImageBytes
+{
+    /// <summary>The image, decoded at <paramref name="width"/> pixels; null when the bytes are not an image WinUI can show.</summary>
+    public static async Task<ImageSource?> DecodeAsync(byte[]? bytes, int width)
     {
         if (bytes is not { Length: > 0 })
             return null;
@@ -60,13 +65,12 @@ public static class FavIconImages
             using var stream = new InMemoryRandomAccessStream();
             await stream.WriteAsync(bytes.AsBuffer());
             stream.Seek(0);
-            var image = new BitmapImage { DecodePixelWidth = 32 };
+            var image = new BitmapImage { DecodePixelWidth = width };
             await image.SetSourceAsync(stream);
             return image;
         }
         catch (Exception)
         {
-            // Not an image WinUI can show: the glyph stays.
             return null;
         }
     }

@@ -1,4 +1,3 @@
-using CommunityToolkit.Mvvm.Messaging;
 using Erapkey.WinUI.Helpers;
 using Erapkey.WinUI.ViewModels;
 using Microsoft.UI.Xaml;
@@ -8,14 +7,20 @@ namespace Erapkey.WinUI.Views;
 
 public sealed partial class SecurityPage : Page
 {
-    public SecurityPage() => InitializeComponent();
+    public SecurityPage()
+    {
+        InitializeComponent();
+        // Pairings and backups change outside this page; they are read each time it opens.
+        Loaded += (_, _) =>
+        {
+            ViewModel.LoadBrowserPairings();
+            ViewModel.LoadBackups();
+        };
+    }
 
     public SettingsViewModel ViewModel { get; } = App.Main.Settings;
 
     public string PairedBrowsersMessage(int count) => count == 0 ? L.Get("NoPairedBrowsers") : "";
-
-    private void CopyPipe_Click(object sender, RoutedEventArgs e) =>
-        WeakReferenceMessenger.Default.Send(new CopyRequest(ViewModel.SshAgentPipePath));
 
     private void RemovePairing_Click(object sender, RoutedEventArgs e)
     {
@@ -25,7 +30,7 @@ public sealed partial class SecurityPage : Page
 
     private void RestoreBackup_Click(object sender, RoutedEventArgs e)
     {
-        if ((sender as FrameworkElement)?.DataContext is BackupItem backup)
+        if ((sender as FrameworkElement)?.DataContext is BackupItem backup && ViewModel.RestoreBackupCommand.CanExecute(backup))
             ViewModel.RestoreBackupCommand.Execute(backup);
     }
 }

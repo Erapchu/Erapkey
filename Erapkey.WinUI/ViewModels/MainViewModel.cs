@@ -25,6 +25,7 @@ public sealed partial class MainViewModel : ObservableObject
         Passwords = new PasswordsViewModel(this, _vault, services.GetRequiredService<AppSettingsService>(),
             services.GetRequiredService<SshAgentServer>(), loggers.CreateLogger<PasswordsViewModel>());
         Trash = new TrashViewModel(this, _vault, loggers.CreateLogger<TrashViewModel>());
+        Settings = new SettingsViewModel(this, services);
 
         AllPasswords = new NavItem(NavKind.All, "AllPasswords", "");
         TrashItem = new NavItem(NavKind.Trash, "Trash", "");
@@ -43,6 +44,7 @@ public sealed partial class MainViewModel : ObservableObject
         FooterItems.Add(SettingsItem);
         RefreshGroupItems();
 
+        SettingsItem.HasBadge = Settings.IsUpdateReady;
         Settings.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(SettingsViewModel.IsUpdateReady))
@@ -59,7 +61,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     public PasswordsViewModel Passwords { get; }
     public TrashViewModel Trash { get; }
-    public SettingsViewModel Settings { get; } = new();
+    public SettingsViewModel Settings { get; }
 
     public NavItem AllPasswords { get; }
     public NavItem TrashItem { get; }
@@ -127,6 +129,14 @@ public sealed partial class MainViewModel : ObservableObject
 
         if (SelectedNav is NavItem { Kind: NavKind.Group })
             SetHeader(null);
+    }
+
+    /// <summary>After a sync or a backup restore changed the vault: the list, the groups and the trash show it again.</summary>
+    public async Task ReloadVaultAsync()
+    {
+        RefreshGroupItems();
+        await Passwords.ReloadAsync();
+        await Trash.RefreshAsync();
     }
 
     public NavItem? FindGroupItem(Guid? groupId) =>

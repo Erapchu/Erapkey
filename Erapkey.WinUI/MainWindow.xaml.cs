@@ -68,8 +68,6 @@ public sealed partial class MainWindow : Window
     public void ShowShell(IServiceProvider services, bool openSettings = false)
     {
         var main = new MainViewModel(services);
-        main.Settings.Theme = _settings.ThemeMode;
-        main.Settings.LanguageIndex = _settings.Language switch { "en" => 1, "ru" => 2, _ => 0 };
         App.Main = main;
         Body.Content = new ShellView(main, Dialogs, openSettings);
         _ = main.Passwords.LoadAsync();

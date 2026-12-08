@@ -8,24 +8,36 @@
     <!-- The WPF CloudSyncControl: one card per cloud; sign in, or sync and sign out. -->
     <Page.Resources>
         <DataTemplate x:Key="AccountTemplate" x:DataType="vm:CloudAccount">
-            <tk:SettingsCard Description="{x:Bind State, Mode=OneWay}" Header="{x:Bind Title}">
-                <tk:SettingsCard.HeaderIcon>
-                    <FontIcon Glyph="&#xE753;" />
-                </tk:SettingsCard.HeaderIcon>
-                <Grid>
-                    <Button Command="{x:Bind SignInCommand}" Content="{h:Loc Key=SignIn}" Style="{StaticResource AccentButtonStyle}"
-                            Visibility="{x:Bind h:Ui.Show(IsSignedOut), Mode=OneWay}" />
-                    <StackPanel Orientation="Horizontal" Spacing="8" Visibility="{x:Bind h:Ui.Show(IsSignedIn), Mode=OneWay}">
-                        <Button Command="{x:Bind SyncCommand}" Style="{StaticResource AccentButtonStyle}">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <FontIcon FontSize="14" Glyph="&#xE895;" />
-                                <TextBlock Text="{h:Loc Key=Sync}" />
-                            </StackPanel>
-                        </Button>
-                        <Button Command="{x:Bind SignOutCommand}" Content="{h:Loc Key=SignOut}" />
+            <StackPanel Spacing="0">
+                <tk:SettingsCard Description="{x:Bind State, Mode=OneWay}" Header="{x:Bind Title}">
+                    <tk:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE753;" />
+                    </tk:SettingsCard.HeaderIcon>
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <!-- The signed-in account: its picture, or a ring while it loads. -->
+                        <ProgressRing Width="24" Height="24" IsActive="{x:Bind FetchingUserInfo, Mode=OneWay}"
+                                      Visibility="{x:Bind h:Ui.Show(FetchingUserInfo), Mode=OneWay}" />
+                        <PersonPicture Width="32" Height="32" ProfilePicture="{x:Bind ProfileImage, Mode=OneWay}"
+                                       Visibility="{x:Bind h:Ui.Show(HasProfileImage), Mode=OneWay}" />
+                        <Button Command="{x:Bind SignInCommand}" Content="{h:Loc Key=SignIn}" IsEnabled="{x:Bind CanSignIn}"
+                                Style="{StaticResource AccentButtonStyle}" Visibility="{x:Bind h:Ui.Show(IsSignedOut), Mode=OneWay}" />
+                        <StackPanel Orientation="Horizontal" Spacing="8" Visibility="{x:Bind h:Ui.Show(IsConnected), Mode=OneWay}">
+                            <Button Command="{x:Bind SyncCommand}" IsEnabled="{x:Bind h:Ui.Not(Transferring), Mode=OneWay}" Style="{StaticResource AccentButtonStyle}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <FontIcon FontSize="14" Glyph="&#xE895;" />
+                                    <TextBlock Text="{h:Loc Key=Sync}" />
+                                </StackPanel>
+                            </Button>
+                            <Button Command="{x:Bind SignOutCommand}" Content="{h:Loc Key=SignOut}" IsEnabled="{x:Bind h:Ui.Not(Transferring), Mode=OneWay}" />
+                        </StackPanel>
                     </StackPanel>
-                </Grid>
-            </tk:SettingsCard>
+                </tk:SettingsCard>
+                <!-- The sync in progress and its stage. -->
+                <StackPanel Margin="16,8,16,4" Spacing="4" Visibility="{x:Bind h:Ui.Show(Transferring), Mode=OneWay}">
+                    <ProgressBar IsIndeterminate="True" />
+                    <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind SyncState, Mode=OneWay}" />
+                </StackPanel>
+            </StackPanel>
         </DataTemplate>
     </Page.Resources>
     <ScrollViewer>

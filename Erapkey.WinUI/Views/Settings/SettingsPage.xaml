@@ -7,11 +7,11 @@
     <!-- The WPF SettingsControl: a card per section; the clickable ones open a page. -->
     <ScrollViewer>
         <StackPanel MaxWidth="1000" Spacing="4">
-            <tk:SettingsCard Click="Appearance_Click" Header="{h:Loc Key=Appearance}" IsClickEnabled="True">
-                <tk:SettingsCard.HeaderIcon>
+            <h:InvokableSettingsCard Command="{x:Bind OpenCommand}" CommandParameter="Appearance" Header="{h:Loc Key=Appearance}" IsClickEnabled="True">
+                <h:InvokableSettingsCard.HeaderIcon>
                     <FontIcon Glyph="&#xE790;" />
-                </tk:SettingsCard.HeaderIcon>
-            </tk:SettingsCard>
+                </h:InvokableSettingsCard.HeaderIcon>
+            </h:InvokableSettingsCard>
             <tk:SettingsCard Header="{h:Loc Key=Language}">
                 <tk:SettingsCard.HeaderIcon>
                     <FontIcon Glyph="&#xF2B7;" />
@@ -22,31 +22,31 @@
                     <ComboBoxItem Content="Русский" />
                 </ComboBox>
             </tk:SettingsCard>
-            <tk:SettingsCard Click="Security_Click" Header="{h:Loc Key=Security}" IsClickEnabled="True">
-                <tk:SettingsCard.HeaderIcon>
+            <h:InvokableSettingsCard Command="{x:Bind OpenCommand}" CommandParameter="Security" Header="{h:Loc Key=Security}" IsClickEnabled="True">
+                <h:InvokableSettingsCard.HeaderIcon>
                     <FontIcon Glyph="&#xE72E;" />
-                </tk:SettingsCard.HeaderIcon>
-            </tk:SettingsCard>
-            <tk:SettingsCard Click="CloudSync_Click" Description="{h:Loc Key=CloudProviders}" Header="{h:Loc Key=CloudSync}" IsClickEnabled="True">
-                <tk:SettingsCard.HeaderIcon>
+                </h:InvokableSettingsCard.HeaderIcon>
+            </h:InvokableSettingsCard>
+            <h:InvokableSettingsCard Command="{x:Bind OpenCommand}" CommandParameter="CloudSync" Description="{h:Loc Key=CloudProviders}" Header="{h:Loc Key=CloudSync}" IsClickEnabled="True">
+                <h:InvokableSettingsCard.HeaderIcon>
                     <FontIcon Glyph="&#xE753;" />
-                </tk:SettingsCard.HeaderIcon>
-            </tk:SettingsCard>
-            <tk:SettingsCard Click="About_Click" Header="{h:Loc Key=About}" IsClickEnabled="True">
-                <tk:SettingsCard.HeaderIcon>
+                </h:InvokableSettingsCard.HeaderIcon>
+            </h:InvokableSettingsCard>
+            <h:InvokableSettingsCard Command="{x:Bind OpenCommand}" CommandParameter="About" Header="{h:Loc Key=About}" IsClickEnabled="True">
+                <h:InvokableSettingsCard.HeaderIcon>
                     <FontIcon Glyph="&#xE946;" />
-                </tk:SettingsCard.HeaderIcon>
-                <tk:SettingsCard.Description>
+                </h:InvokableSettingsCard.HeaderIcon>
+                <h:InvokableSettingsCard.Description>
                     <StackPanel>
                         <TextBlock>
                             <Run Text="{h:Loc Key=AppVersion}" />
                             <Run Text="{x:Bind ViewModel.AppVersion}" />
                         </TextBlock>
-                        <TextBlock Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" Text="{x:Bind ViewModel.UpdateAvailableText}"
+                        <TextBlock Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" Text="{x:Bind ViewModel.Updates.UpdateAvailableText, Mode=OneWay}"
                                    Visibility="{x:Bind h:Ui.Show(ViewModel.IsUpdateReady), Mode=OneWay}" />
                     </StackPanel>
-                </tk:SettingsCard.Description>
-            </tk:SettingsCard>
+                </h:InvokableSettingsCard.Description>
+            </h:InvokableSettingsCard>
         </StackPanel>
     </ScrollViewer>
 </Page>

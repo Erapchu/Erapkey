@@ -23,6 +23,10 @@ public static class Ui
     public static Microsoft.UI.Xaml.Media.Brush CriticalIf(bool critical) =>
         (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources[critical ? "SystemFillColorCriticalBrush" : "AccentFillColorDefaultBrush"];
 
+    /// <summary>The page transition, or none when animations are turned off in the settings.</summary>
+    public static Microsoft.UI.Xaml.Media.Animation.NavigationTransitionInfo Transition(Microsoft.UI.Xaml.Media.Animation.NavigationTransitionInfo info) =>
+        App.Current.Settings.AnimationsEnabled ? info : new Microsoft.UI.Xaml.Media.Animation.SuppressNavigationTransitionInfo();
+
     public static string RevealGlyph(bool revealed) => revealed ? "\uED1A" : "\uE890";
 
     public static string Date(DateTime utc) =>

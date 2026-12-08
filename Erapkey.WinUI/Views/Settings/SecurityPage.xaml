@@ -12,7 +12,7 @@
                 <tk:SettingsCard.HeaderIcon>
                     <FontIcon Glyph="&#xE8D7;" />
                 </tk:SettingsCard.HeaderIcon>
-                <Button Command="{x:Bind ViewModel.DemoCommand}" CommandParameter="ChangePassword" Content="{h:Loc Key=Change}" />
+                <Button Command="{x:Bind ViewModel.ChangePasswordCommand}" Content="{h:Loc Key=Change}" />
             </tk:SettingsCard>
             <tk:SettingsCard Header="{h:Loc Key=LockAfterInactivity}">
                 <tk:SettingsCard.HeaderIcon>
@@ -38,7 +38,7 @@
                 <tk:SettingsCard.HeaderIcon>
                     <FontIcon Glyph="&#xEB68;" />
                 </tk:SettingsCard.HeaderIcon>
-                <ToggleSwitch IsOn="{x:Bind ViewModel.WindowsHello, Mode=TwoWay}" />
+                <ToggleSwitch IsEnabled="{x:Bind ViewModel.IsWindowsHelloAvailable}" IsOn="{x:Bind ViewModel.WindowsHello, Mode=TwoWay}" />
             </tk:SettingsCard>
 
             <tk:SettingsExpander Description="{h:Loc Key=SshAgentDescription}" Header="{h:Loc Key=SshAgent}">
@@ -54,7 +54,8 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <TextBox FontFamily="Consolas" IsReadOnly="True" Text="{x:Bind ViewModel.SshAgentPipePath}" />
-                            <Button Grid.Column="1" Style="{StaticResource IconButtonStyle}" Click="CopyPipe_Click">
+                            <Button Grid.Column="1" Style="{StaticResource IconButtonStyle}" Command="{x:Bind ViewModel.CopySshAgentPipePathCommand}"
+                                    AutomationProperties.Name="{h:Loc Key=CopySshAgentPipe}" ToolTipService.ToolTip="{h:Loc Key=CopySshAgentPipe}">
                                 <FontIcon FontSize="16" Glyph="&#xE8C8;" />
                             </Button>
                         </Grid>
@@ -85,7 +86,7 @@
                 <tk:SettingsExpander.HeaderIcon>
                     <FontIcon Glyph="&#xE777;" />
                 </tk:SettingsExpander.HeaderIcon>
-                <Button Command="{x:Bind ViewModel.DemoCommand}" CommandParameter="OpenBackupsFolder" Content="{h:Loc Key=OpenBackupsFolder}" />
+                <Button Command="{x:Bind ViewModel.OpenBackupsFolderCommand}" Content="{h:Loc Key=OpenBackupsFolder}" />
                 <tk:SettingsExpander.ItemTemplate>
                     <DataTemplate x:DataType="vm:BackupItem">
                         <tk:SettingsCard Description="{x:Bind Reason}" Header="{x:Bind CreatedText}">

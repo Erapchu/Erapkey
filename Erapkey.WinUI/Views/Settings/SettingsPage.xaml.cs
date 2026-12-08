@@ -1,5 +1,6 @@
+using CommunityToolkit.Mvvm.Input;
+using Erapkey.WinUI.Helpers;
 using Erapkey.WinUI.ViewModels;
-using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Animation;
 
@@ -11,11 +12,17 @@ public sealed partial class SettingsPage : Page
 
     public SettingsViewModel ViewModel { get; } = App.Main.Settings;
 
-    private void Open(Type page) =>
-        Frame.Navigate(page, null, new SlideNavigationTransitionInfo { Effect = SlideNavigationTransitionEffect.FromRight });
-
-    private void Appearance_Click(object sender, RoutedEventArgs e) => Open(typeof(AppearancePage));
-    private void Security_Click(object sender, RoutedEventArgs e) => Open(typeof(SecurityPage));
-    private void CloudSync_Click(object sender, RoutedEventArgs e) => Open(typeof(CloudSyncPage));
-    private void About_Click(object sender, RoutedEventArgs e) => Open(typeof(AboutPage));
+    /// <summary>Opens a settings page by its name: Appearance, Security, CloudSync or About.</summary>
+    [RelayCommand]
+    private void Open(string page)
+    {
+        var type = page switch
+        {
+            "Appearance" => typeof(AppearancePage),
+            "Security" => typeof(SecurityPage),
+            "CloudSync" => typeof(CloudSyncPage),
+            _ => typeof(AboutPage)
+        };
+        Frame.Navigate(type, null, Ui.Transition(new SlideNavigationTransitionInfo { Effect = SlideNavigationTransitionEffect.FromRight }));
+    }
 }

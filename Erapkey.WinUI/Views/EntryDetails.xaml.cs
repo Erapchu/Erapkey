@@ -1,7 +1,10 @@
 using Erapkey.WinUI.Helpers;
 using Erapkey.WinUI.ViewModels;
+using Microsoft.UI.Composition;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Hosting;
+using System.Numerics;
 
 namespace Erapkey.WinUI.Views;
 
@@ -29,10 +32,60 @@ public sealed partial class EntryDetails : UserControl
 
     private void ViewModel_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        // A new or edited entry starts with its name, as in the WPF card.
-        if (e.PropertyName == nameof(PasswordsViewModel.IsEditing) && ViewModel.IsEditing)
-            DispatcherQueue.TryEnqueue(() => NameEditBox.Focus(FocusState.Programmatic));
+        switch (e.PropertyName)
+        {
+            case nameof(PasswordsViewModel.IsEditing):
+                // A new or edited entry starts with its name, as in the WPF card.
+                if (ViewModel.IsEditing)
+                    DispatcherQueue.TryEnqueue(() => NameEditBox.Focus(FocusState.Programmatic));
+                PlayEntrance();
+                break;
+            case nameof(PasswordsViewModel.Selected):
+                PlayEntrance();
+                break;
+        }
     }
+
+    private bool _entranceQueued;
+
+    /// <summary>
+    /// The card slides in from the right and fades in when it shows another entry or switches between viewing and
+    /// editing. A save changes both at once, so they are played as one.
+    /// </summary>
+    private void PlayEntrance()
+    {
+        if (_entranceQueued || !App.Current.Settings.AnimationsEnabled)
+            return;
+        _entranceQueued = true;
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            _entranceQueued = false;
+            if (!ViewModel.HasDetails)
+                return;
+
+            var visual = ElementCompositionPreview.GetElementVisual(Card);
+            var compositor = visual.Compositor;
+            ElementCompositionPreview.SetIsTranslationEnabled(Card, true);
+            // The Fluent "decelerate" curve: fast at first, settling into place.
+            var ease = compositor.CreateCubicBezierEasingFunction(new Vector2(0.1f, 0.9f), new Vector2(0.2f, 1f));
+            var duration = TimeSpan.FromMilliseconds(250);
+
+            var slide = compositor.CreateVector3KeyFrameAnimation();
+            slide.InsertKeyFrame(0, new Vector3(EntranceOffset, 0, 0));
+            slide.InsertKeyFrame(1, Vector3.Zero, ease);
+            slide.Duration = duration;
+
+            var fade = compositor.CreateScalarKeyFrameAnimation();
+            fade.InsertKeyFrame(0, 0);
+            fade.InsertKeyFrame(1, 1, ease);
+            fade.Duration = duration;
+
+            visual.StartAnimation("Translation", slide);
+            visual.StartAnimation(nameof(Visual.Opacity), fade);
+        });
+    }
+
+    private const float EntranceOffset = 32;
 
     public static string CardNumber(string formatted, string masked, bool revealed) => revealed ? formatted : masked;
 

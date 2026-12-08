@@ -83,7 +83,16 @@ public sealed partial class PasswordsPage : Page
         _syncing = true;
         EntriesList.SelectedItem = ViewModel.Selected;
         _syncing = false;
-        if (ViewModel.Selected is { } selected)
+
+        if (EntriesList.SelectedItem is not EntryViewModel selected)
+            return;
+
+        // Let the grouped panel lay out the changes first. ScrollIntoView while they are pending
+        // can recycle the other visible rows, even if the selected entry is already on screen.
+        EntriesList.UpdateLayout();
+        if (EntriesList.ContainerFromItem(selected) is UIElement row)
+            row.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = App.Current.Settings.AnimationsEnabled });
+        else
             EntriesList.ScrollIntoView(selected);
     }
 

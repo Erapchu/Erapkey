@@ -2,6 +2,12 @@ name: Build and create release
 
 on:
   workflow_dispatch:
+    inputs:
+      client:
+        description: Desktop client to release
+        type: choice
+        options: [WPF, WinUI]
+        default: WPF
 
 permissions:
   contents: write
@@ -14,7 +20,12 @@ jobs:
     if: github.ref == 'refs/heads/master'
     runs-on: windows-latest
     env:
-      PROJECT_PATH: .\Erapkey.Desktop\Erapkey.Desktop.csproj
+      # Both clients build Erapkey.exe with the same version and ship as the same Velopack package,
+      # so a release of either one updates an installed copy.
+      PROJECT_PATH: ${{ inputs.client == 'WinUI' && '.\Erapkey.WinUI\Erapkey.WinUI.csproj' || '.\Erapkey.Desktop\Erapkey.Desktop.csproj' }}
+      # WPF ships as a single file; WinUI ships as a folder, since the Windows App SDK is not bundled into one.
+      PUBLISH_SINGLE_FILE: ${{ inputs.client == 'WinUI' && 'false' || 'true' }}
+      PUBLISH_DIR: ${{ github.workspace }}\publish\
       CONFIGURATION: Release
     steps:
     - name: Checkout
@@ -50,7 +61,9 @@ jobs:
         @{ Settings = $settings } | ConvertTo-Json -Depth 5 | Set-Content -Path .\Erapkey.Desktop\settings.secrets.json -Encoding utf8
     - name: Publish application
       if: steps.version.outputs.published == 'false'
-      run: msbuild $env:PROJECT_PATH /t:Publish /p:Configuration=$env:CONFIGURATION /p:RuntimeIdentifier=win-x64 /p:SelfContained=true /p:PublishReadyToRun=true /p:PublishSingleFile=true
+      run: |
+        "Client: ${{ inputs.client || 'WPF' }}" >> $env:GITHUB_STEP_SUMMARY
+        msbuild $env:PROJECT_PATH /t:Publish /p:Configuration=$env:CONFIGURATION /p:RuntimeIdentifier=win-x64 /p:SelfContained=true /p:PublishReadyToRun=true /p:PublishSingleFile=$env:PUBLISH_SINGLE_FILE "/p:PublishDir=$env:PUBLISH_DIR"
     - name: Install Velopack CLI
       if: steps.version.outputs.published == 'false'
       run: dotnet tool install -g vpk --version 1.2.161
@@ -73,7 +86,7 @@ jobs:
         vpk pack
         --packId Erapkey.App
         --packVersion $env:VERSION
-        --packDir .\Erapkey.Desktop\bin\Release\win-x64\publish
+        --packDir $env:PUBLISH_DIR
         --mainExe Erapkey.exe
         --packTitle Erapkey
         --packAuthors "Andrey Nasonov"

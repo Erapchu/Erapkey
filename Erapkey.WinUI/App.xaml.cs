@@ -48,11 +48,7 @@ public sealed partial class App : Application
     {
         Dispatcher = DispatcherQueue.GetForCurrentThread();
         AppDomain.CurrentDomain.UnhandledException += (_, e) => LogError(e.ExceptionObject as Exception, "Domain unhandled exception");
-        UnhandledException += (_, e) =>
-        {
-            LogError(e.Exception, "Dispatcher unhandled exception");
-            TracePreviewFailure(e.Exception);
-        };
+        UnhandledException += (_, e) => LogError(e.Exception, "Dispatcher unhandled exception");
         InitializeComponent();
     }
 
@@ -364,14 +360,5 @@ public sealed partial class App : Application
     {
         var logger = _rootServices?.GetService<ILogger<App>>();
         logger?.LogError(exception, message);
-    }
-
-    private static void TracePreviewFailure(Exception exception)
-    {
-        // Only the CI capture opts into logging an exception.
-        if (Environment.GetEnvironmentVariable("ERAPKEY_PREVIEW_FAILURE_LOG") is not { Length: > 0 } file) return;
-        try { File.AppendAllText(file, exception + Environment.NewLine); }
-        catch (IOException) { }
-        catch (UnauthorizedAccessException) { }
     }
 }

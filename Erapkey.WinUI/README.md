@@ -4,7 +4,7 @@ A port of the WPF client (Erapkey.Desktop) to WinUI 3, with the same features in
 
 Both clients work on the same data and share their logic through Erapkey.Core (cross-platform) and Erapkey.Windows (Win32 and WinRT, no UI framework). The view models are per client: the WinUI ones are ports of the WPF ones.
 
-The WPF client is still the one that ships. Releases, the Velopack package (`Erapkey.App`) and the installer are built from Erapkey.Desktop.
+The WPF client is still the one that ships by default. The release workflow can build either client (see [Release](#release)).
 
 ## Run
 
@@ -18,7 +18,7 @@ dotnet build .\Erapkey.WinUI\Erapkey.WinUI.csproj
 The executable is `Erapkey.exe`, like the WPF one. They share the single-instance lock, so only one of them runs at a time: starting a second copy brings the running one forward.
 
 - A Debug build uses the Dev data folder, `%LocalAppData%\Erapkey.Dev`, the same one a WPF Debug build uses. A Release build uses the real one, `%LocalAppData%\Erapkey`.
-- To try it on a throwaway vault, set `ERAPKEY_DATA_DIR` to an empty folder before starting it. It opens on the "create a vault" screen.
+- To try a Debug build on a throwaway vault, set `ERAPKEY_DATA_DIR` to an empty folder before starting it. Release builds ignore this variable. It opens on the "create a vault" screen.
 - Windows 11 with transparency turned on is needed to see Mica.
 
 ## What it covers
@@ -88,6 +88,9 @@ The executable is `Erapkey.exe`, like the WPF one. They share the single-instanc
 - Groups have a context menu instead of the "…" button that shows on hover, and an "Add group" row instead of the "+" in the header.
 - Theme and language are saved when they change, not when the window closes.
 
-## CI
+## Release
 
-`.github/workflows/winui-preview.yml` publishes a self-contained build on pushes to `experiment/winui3-mica` and uploads it with screenshots of the first-run screen in light and dark. Screenshots of the unlocked window would need a seeded test vault.
+`.github/workflows/dotnet-desktop.yml` ("Build and create release", run by hand on master) has a `client` input: `WPF` (default) or `WinUI`.
+
+- Either client is published as a self-contained win-x64 build with ReadyToRun. WPF is a single file; WinUI is a folder, as the Windows App SDK can't be bundled into one file.
+- Both are released under the same version and Velopack package (`Erapkey.App`, `Erapkey.exe`). Releasing WinUI therefore updates installed copies to the WinUI client, and a later WPF release switches them back.

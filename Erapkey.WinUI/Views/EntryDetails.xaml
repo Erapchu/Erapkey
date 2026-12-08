@@ -327,7 +327,8 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <views:EntryIcon Width="36" Data="{x:Bind ViewModel.Selected.Data, Mode=OneWay}" IconSize="24" />
+                <!-- MinWidth, not Width: a card's network badge is wider than the other icons. -->
+                <views:EntryIcon MinWidth="36" Data="{x:Bind ViewModel.Selected.Data, Mode=OneWay}" IconSize="24" />
                 <TextBlock Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource SubtitleTextBlockStyle}"
                            Text="{x:Bind ViewModel.Selected.Name, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">

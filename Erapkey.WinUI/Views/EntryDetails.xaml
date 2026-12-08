@@ -461,7 +461,7 @@
                                      Login="{StaticResource LoginEditor}" SshKey="{StaticResource SshKeyEditor}" />
     </UserControl.Resources>
 
-    <Border x:Name="Card" Padding="0" Style="{StaticResource CardBorderStyle}" VerticalAlignment="Stretch"
+    <Border Padding="0" Style="{StaticResource CardBorderStyle}" VerticalAlignment="Stretch"
             Visibility="{x:Bind h:Ui.Show(ViewModel.HasDetails), Mode=OneWay}">
         <Grid>
             <Grid.RowDefinitions>

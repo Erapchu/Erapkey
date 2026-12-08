@@ -25,7 +25,7 @@ public sealed partial class CardBrandIcon : UserControl
 
     private void ShowBrand()
     {
-        if (Generic is null)
+        if (Badges is null)
             return;
 
         UIElement shown = Brand switch
@@ -40,7 +40,8 @@ public sealed partial class CardBrandIcon : UserControl
             CardBrand.Discover => Discover,
             _ => Generic,
         };
-        foreach (var child in ((Panel)Generic.Parent).Children)
+        // Not Generic.Parent, as in WPF: WinUI sets Parent only once the control is in the tree.
+        foreach (var child in Badges.Children)
             child.Visibility = ReferenceEquals(child, shown) ? Visibility.Visible : Visibility.Collapsed;
     }
 }

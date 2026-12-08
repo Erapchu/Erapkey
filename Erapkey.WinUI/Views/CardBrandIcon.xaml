@@ -7,7 +7,7 @@
          38x24 box and scaled to the control's size. They mark the network; they are not the networks' logos.
          One child is visible at a time, see Brand. -->
     <Viewbox Stretch="Uniform">
-        <Grid Width="38" Height="24">
+        <Grid x:Name="Badges" Width="38" Height="24">
             <Border x:Name="Visa" Background="White" BorderBrush="#D0D0D0" BorderThickness="1" CornerRadius="3">
                 <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="11" FontStyle="Italic" FontWeight="Black"
                            Foreground="#1A1F71" Text="VISA" />

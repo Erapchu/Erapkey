@@ -16,6 +16,7 @@ using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
 namespace Erapkey.Desktop.Views.Windows
@@ -93,6 +94,7 @@ namespace Erapkey.Desktop.Views.Windows
                 return;
 
             ModalHost.Dismiss();
+            CompleteSettingsTransition();
             if (_settingsPageButton != null)
                 CloseSettingsPage();
 
@@ -226,6 +228,7 @@ namespace Erapkey.Desktop.Views.Windows
 
         private void OpenSettingsPage(UserControl page, Button sourceButton, string titleKey)
         {
+            var leaving = CaptureSettingsPage();
             _settingsPageButton = sourceButton;
             NavigationContent.Content = page;
             SettingsPageTitle.SetBinding(TextBlock.TextProperty, new Binding($"[{titleKey}]")
@@ -234,7 +237,7 @@ namespace Erapkey.Desktop.Views.Windows
                 Mode = BindingMode.OneWay
             });
             SettingsPageBreadcrumb.Visibility = Visibility.Visible;
-            AnimateSettingsPage(64);
+            AnimateSettingsPage(leaving, forward: true);
             Dispatcher.InvokeAsync(() => SettingsBreadcrumbButton.Focus(), DispatcherPriority.Loaded);
         }
 
@@ -257,8 +260,9 @@ namespace Erapkey.Desktop.Views.Windows
             if (sourceButton == null)
                 return;
 
+            var leaving = CaptureSettingsPage();
             CloseSettingsPage();
-            AnimateSettingsPage(-64);
+            AnimateSettingsPage(leaving, forward: false);
             Dispatcher.InvokeAsync(() => sourceButton.Focus(), DispatcherPriority.Loaded);
         }
 
@@ -270,10 +274,104 @@ namespace Erapkey.Desktop.Views.Windows
             _settingsPageButton = null;
         }
 
-        private void AnimateSettingsPage(double horizontalOffset)
+        // Settings pages move like Unigram's settings: a 48 px slide and a cross-fade over 150 ms,
+        // decelerating as 1 - (1 - t)^3. Forward, the incoming page slides in from the trailing edge
+        // on top of the outgoing one; back, the outgoing page slides out to it on top of the list.
+        private const double SettingsTransitionDistance = 48;
+        private static readonly TimeSpan SettingsTransitionDuration = TimeSpan.FromMilliseconds(150);
+        private int _settingsTransitionVersion;
+
+        /// <summary>
+        /// Ends a running settings transition and returns a picture of the page shown now, for it to
+        /// cross-fade with the next one; null when nothing is to be animated.
+        /// </summary>
+        private BitmapSource CaptureSettingsPage()
         {
-            if (IsVisible && UiAnimations.ShouldAnimate(this))
-                AnimateNavigation(new Vector(horizontalOffset, 0), 0, TimeSpan.FromMilliseconds(250));
+            CompleteSettingsTransition();
+
+            var width = NavigationContent.ActualWidth;
+            var height = NavigationContent.ActualHeight;
+            if (!IsVisible || !UiAnimations.ShouldAnimate(this) || width < 1 || height < 1)
+                return null;
+
+            // A brush over the content's own box, so that the picture lines up with it pixel for pixel.
+            var bounds = new Rect(0, 0, width, height);
+            var brush = new VisualBrush(NavigationContent)
+            {
+                Stretch = Stretch.None,
+                AlignmentX = AlignmentX.Left,
+                AlignmentY = AlignmentY.Top,
+                ViewboxUnits = BrushMappingMode.Absolute,
+                Viewbox = bounds
+            };
+            var visual = new DrawingVisual();
+            using (var context = visual.RenderOpen())
+                context.DrawRectangle(brush, null, bounds);
+
+            var dpi = VisualTreeHelper.GetDpi(NavigationContent);
+            var bitmap = new RenderTargetBitmap(
+                (int)Math.Ceiling(width * dpi.DpiScaleX), (int)Math.Ceiling(height * dpi.DpiScaleY),
+                dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
+            bitmap.Render(visual);
+            bitmap.Freeze();
+
+            NavigationSnapshot.Width = width;
+            NavigationSnapshot.Height = height;
+            return bitmap;
+        }
+
+        private void AnimateSettingsPage(BitmapSource leaving, bool forward)
+        {
+            if (leaving == null)
+                return;
+
+            var version = ++_settingsTransitionVersion;
+            var easing = new CubicEase { EasingMode = EasingMode.EaseOut };
+
+            DoubleAnimation CreateAnimation(double from, double to) => new(from, to, SettingsTransitionDuration)
+            {
+                EasingFunction = easing,
+                FillBehavior = FillBehavior.HoldEnd
+            };
+
+            // The page that moves is the one on top.
+            Panel.SetZIndex(NavigationSnapshot, forward ? 0 : 1);
+            Panel.SetZIndex(NavigationContent, forward ? 1 : 0);
+            NavigationSnapshot.Source = leaving;
+            NavigationSnapshot.Visibility = Visibility.Visible;
+
+            var fadeOut = CreateAnimation(1, 0);
+            fadeOut.Completed += (_, _) =>
+            {
+                if (version == _settingsTransitionVersion)
+                    CompleteSettingsTransition();
+            };
+
+            NavigationContent.BeginAnimation(OpacityProperty, CreateAnimation(0, 1));
+            NavigationSnapshot.BeginAnimation(OpacityProperty, fadeOut);
+            if (forward)
+                NavigationOffset.BeginAnimation(TranslateTransform.XProperty, CreateAnimation(SettingsTransitionDistance, 0));
+            else
+                NavigationSnapshotOffset.BeginAnimation(TranslateTransform.XProperty, CreateAnimation(0, SettingsTransitionDistance));
+        }
+
+        /// <summary>
+        /// Brings the incoming settings page to rest and drops the picture of the outgoing one.
+        /// </summary>
+        private void CompleteSettingsTransition()
+        {
+            if (NavigationSnapshot.Source == null)
+                return;
+
+            _settingsTransitionVersion++;
+            NavigationContent.BeginAnimation(OpacityProperty, null);
+            NavigationOffset.BeginAnimation(TranslateTransform.XProperty, null);
+            NavigationSnapshot.BeginAnimation(OpacityProperty, null);
+            NavigationSnapshotOffset.BeginAnimation(TranslateTransform.XProperty, null);
+            NavigationSnapshot.Visibility = Visibility.Collapsed;
+            NavigationSnapshot.Source = null;
+            Panel.SetZIndex(NavigationSnapshot, 0);
+            Panel.SetZIndex(NavigationContent, 0);
         }
 
         protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e)
@@ -282,6 +380,8 @@ namespace Erapkey.Desktop.Views.Windows
             if (e.Property != UiAnimations.IsEnabledProperty || e.NewValue is not false)
                 return;
 
+            if (NavigationSnapshot != null)
+                CompleteSettingsTransition();
             NavigationContent?.BeginAnimation(OpacityProperty, null);
             NavigationOffset?.BeginAnimation(TranslateTransform.XProperty, null);
             NavigationOffset?.BeginAnimation(TranslateTransform.YProperty, null);

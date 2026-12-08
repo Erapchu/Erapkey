@@ -252,19 +252,33 @@
                             TextWrapping="Wrap" />
                     </DockPanel>
                 </Grid>
-                <ContentControl
-                    x:Name="NavigationContent"
-                    HorizontalContentAlignment="Stretch"
-                    VerticalContentAlignment="Stretch">
-                    <ContentControl.Style>
-                        <Style TargetType="ContentControl">
-                            <Setter Property="Content" Value="{Binding SelectedNavigationItem.Content}" />
-                        </Style>
-                    </ContentControl.Style>
-                    <ContentControl.RenderTransform>
-                        <TranslateTransform x:Name="NavigationOffset" />
-                    </ContentControl.RenderTransform>
-                </ContentControl>
+                <Grid>
+                    <ContentControl
+                        x:Name="NavigationContent"
+                        HorizontalContentAlignment="Stretch"
+                        VerticalContentAlignment="Stretch">
+                        <ContentControl.Style>
+                            <Style TargetType="ContentControl">
+                                <Setter Property="Content" Value="{Binding SelectedNavigationItem.Content}" />
+                            </Style>
+                        </ContentControl.Style>
+                        <ContentControl.RenderTransform>
+                            <TranslateTransform x:Name="NavigationOffset" />
+                        </ContentControl.RenderTransform>
+                    </ContentControl>
+                    <!-- A picture of the settings page that is leaving, shown only while it cross-fades with the new one. -->
+                    <Image
+                        x:Name="NavigationSnapshot"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Top"
+                        IsHitTestVisible="False"
+                        Stretch="Fill"
+                        Visibility="Collapsed">
+                        <Image.RenderTransform>
+                            <TranslateTransform x:Name="NavigationSnapshotOffset" />
+                        </Image.RenderTransform>
+                    </Image>
+                </Grid>
             </DockPanel>
         </Grid>
         <controls:ModalHost x:Name="ModalHost" />

@@ -177,7 +177,7 @@
             </Border>
         </DataTemplate>
     </UserControl.Resources>
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <ScrollViewer helpers:SmoothScrolling.IsEnabled="True" VerticalScrollBarVisibility="Auto">
         <StackPanel>
             <ContentControl Content="{Binding GoogleDrive}" ContentTemplate="{StaticResource CloudAccountTemplate}" />
             <ContentControl Content="{Binding YandexDisk}" ContentTemplate="{StaticResource CloudAccountTemplate}" />

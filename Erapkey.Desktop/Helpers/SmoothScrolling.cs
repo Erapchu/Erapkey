@@ -83,8 +83,10 @@ namespace Erapkey.Desktop.Helpers
             private const double NotchDelta = Mouse.MouseWheelDeltaForOneLine;
             private const double LineHeight = 16;
 
-            // What is left shrinks by e every 50 ms: 95% of a notch in 150 ms, at rest in about 250.
-            private const double TimeConstant = 0.05;
+            // What is left shrinks by e every 80 ms: 95% of a notch in 240 ms, at rest in about 370,
+            // near the soft glide of the system's own wheel scrolling. Each notch adds to the speed
+            // rather than restarting the glide, as inertia does, so a fast spin keeps one smooth motion.
+            private const double TimeConstant = 0.08;
 
             private readonly ScrollViewer _viewer;
             private double _offset;
@@ -172,9 +174,8 @@ namespace Erapkey.Desktop.Helpers
                     Stop();
                 }
 
-                // Whole device pixels, so that text does not shimmer while it moves.
-                var scale = VisualTreeHelper.GetDpi(_viewer).DpiScaleY;
-                _viewer.ScrollToVerticalOffset(_offset == _target ? _target : Math.Round(_offset * scale) / scale);
+                // The window's layout rounding puts the content on whole device pixels.
+                _viewer.ScrollToVerticalOffset(_offset);
             }
         }
     }

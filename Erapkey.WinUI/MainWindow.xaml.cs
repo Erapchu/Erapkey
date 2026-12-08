@@ -1,178 +1,112 @@
-using CommunityToolkit.Mvvm.Messaging;
 using Erapkey.Core.Helpers;
-using Erapkey.Core.Models;
-using Erapkey.WinUI.Helpers;
+using Erapkey.Core.Settings;
+using Erapkey.WinUI.Services;
 using Erapkey.WinUI.ViewModels;
 using Erapkey.WinUI.Views;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Media.Animation;
-using Microsoft.UI.Xaml.Navigation;
-using System.ComponentModel;
-using Windows.ApplicationModel.DataTransfer;
+using System.Runtime.InteropServices;
+using Windows.Graphics;
 using WinRT.Interop;
 
 namespace Erapkey.WinUI;
 
-public sealed partial class MainWindow : Window, IDialogService
+/// <summary>
+/// The window host: title bar, Mica, size and position from the settings, the theme, and which screen shows —
+/// <see cref="UnlockView"/> or <see cref="ShellView"/>. Closing hides it to the tray once the vault was unlocked.
+/// </summary>
+public sealed partial class MainWindow : Window
 {
-    private static readonly Dictionary<Type, string> SettingsPages = new()
-    {
-        [typeof(AppearancePage)] = "Appearance",
-        [typeof(SecurityPage)] = "Security",
-        [typeof(CloudSyncPage)] = "CloudSync",
-        [typeof(AboutPage)] = "About",
-    };
+    private readonly AppSettings _settings;
+    private readonly IntPtr _handle;
+    private RectInt32 _normalBounds;
+    private bool _stateRestored;
+    private bool _closed;
 
-    private readonly DispatcherQueueTimer _statusTimer;
-
-    public MainWindow(MainViewModel viewModel, StartupOptions options)
+    public MainWindow(AppSettings settings)
     {
-        ViewModel = viewModel;
-        ViewModel.Dialogs = this;
+        _settings = settings;
         InitializeComponent();
+        _handle = WindowNative.GetWindowHandle(this);
 
         Title = Constants.DisplayName;
         AppTitleBar.Title = Constants.DisplayName;
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "pass-man.ico"));
+        Dialogs = new DialogService(Root, BringToFront);
+
         PlaceWindow();
-
-        _statusTimer = DispatcherQueue.CreateTimer();
-        _statusTimer.Interval = TimeSpan.FromSeconds(2.5);
-        _statusTimer.Tick += (_, _) => { _statusTimer.Stop(); Status.IsOpen = false; };
-
-        WeakReferenceMessenger.Default.Register<MainWindow, CopyRequest>(this, static (w, m) => w.Copy(m.Text));
-        WeakReferenceMessenger.Default.Register<MainWindow, StatusRequest>(this, static (w, m) => w.ShowStatus(m.Text));
-        Closed += (_, _) => WeakReferenceMessenger.Default.UnregisterAll(this);
-
-        ViewModel.PropertyChanged += ViewModel_PropertyChanged;
-        ViewModel.Settings.PropertyChanged += Settings_PropertyChanged;
-        ApplyTheme();
-        Start(options);
+        AppWindow.Changed += AppWindow_Changed;
+        AppWindow.Closing += AppWindow_Closing;
+        Activated += (_, _) => RestoreState();
+        Closed += (_, _) => _closed = true;
+        ApplyTheme(settings.ThemeMode);
     }
 
-    public MainViewModel ViewModel { get; }
+    public DialogService Dialogs { get; }
 
-    private void Start(StartupOptions options)
+    public IntPtr Handle => _handle;
+
+    private OverlappedPresenter? Presenter => AppWindow.Presenter as OverlappedPresenter;
+
+    /// <summary>Whether a dialog can show without bringing the window forward first.</summary>
+    public bool CanShowDialog =>
+        !_closed && AppWindow.IsVisible && Presenter?.State != OverlappedPresenterState.Minimized && !Dialogs.IsBusy;
+
+    private UnlockView? Unlock => Body.Content as UnlockView;
+
+    private ShellView? Shell => Body.Content as ShellView;
+
+    public void ShowUnlock(UnlockViewModel viewModel)
     {
-        var category = options.Category switch
-        {
-            "logins" => CredentialType.Login,
-            "sshkeys" => CredentialType.SshKey,
-            "cards" => CredentialType.Card,
-            "hosts" => CredentialType.Host,
-            _ => (CredentialType?)null
-        };
-        if (category is not null)
-            ViewModel.SelectedNav = ViewModel.MenuItems.OfType<NavItem>().First(i => i.Category == category);
-
-        switch (options.Page)
-        {
-            case "trash":
-                ViewModel.SelectedNav = ViewModel.TrashItem;
-                break;
-            case "settings" or "appearance" or "security" or "sync" or "about":
-                ViewModel.SelectedNav = ViewModel.SettingsItem;
-                Show(ViewModel.SelectedNav);
-                Type? page = options.Page switch
-                {
-                    "appearance" => typeof(AppearancePage),
-                    "security" => typeof(SecurityPage),
-                    "sync" => typeof(CloudSyncPage),
-                    "about" => typeof(AboutPage),
-                    _ => null
-                };
-                if (page is not null)
-                    ContentFrame.Navigate(page, null, new SuppressNavigationTransitionInfo());
-                return;
-        }
-
-        Show(ViewModel.SelectedNav);
-        if (options.Dialog == "group")
-            Root.Loaded += (_, _) => ViewModel.AddGroupCommand.Execute(null);
-        var passwords = ViewModel.Passwords;
-        if (options.New)
-            passwords.NewItemCommand.Execute(nameof(CredentialType.Login));
-        else if (options.Edit || ViewModel.SelectedNav is NavItem { ShowsEntries: true })
-        {
-            passwords.Selected = passwords.Groups.SelectMany(g => g)
-                .FirstOrDefault(e => options.Select is null || e.Name == options.Select);
-            if (options.Edit)
-                passwords.EditCommand.Execute(null);
-        }
+        Body.Content = new UnlockView(viewModel, _handle);
     }
 
-    private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+    /// <summary>Shows the vault of this unlock; <paramref name="openSettings"/> after a language change.</summary>
+    public void ShowShell(IServiceProvider services, bool openSettings = false)
     {
-        if (e.PropertyName == nameof(MainViewModel.SelectedNav))
-            Show(ViewModel.SelectedNav);
+        // The pages still run on the mock-up's demo data; they move to the vault's services in the next stage.
+        var main = new MainViewModel();
+        main.Settings.Theme = _settings.ThemeMode;
+        main.Settings.LanguageIndex = _settings.Language switch { "en" => 1, "ru" => 2, _ => 0 };
+        App.Main = main;
+        Body.Content = new ShellView(main, Dialogs, openSettings);
     }
 
-    /// <summary>
-    /// The page on screen. Frame.CurrentSourcePageType stays null while
-    /// IsNavigationStackEnabled is off, so the page's own type is used.
-    /// </summary>
-    private Type? CurrentPage => ContentFrame.Content?.GetType();
+    public void ShowStartupError(string message) => Unlock?.ShowStartupError(message);
 
-    private void Show(object? item)
+    public void ResetUnlockForSessionLock() => Unlock?.ResetForSessionLock();
+
+    public void SelectEntry(Guid entryId) => Shell?.SelectEntry(entryId);
+
+    /// <summary>Offers Windows Hello on the unlock screen, once it is on screen.</summary>
+    public void OfferWindowsHello()
     {
-        if (item is not NavItem nav)
+        DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
+        {
+            if (Unlock is { } unlock && AppWindow.IsVisible)
+                unlock.ViewModel.OfferWindowsHelloOnce();
+        });
+    }
+
+    /// <summary>Restores, shows and activates the window, from the tray or behind other windows.</summary>
+    public void BringToFront()
+    {
+        if (_closed)
             return;
-        var page = nav.Kind switch
-        {
-            NavKind.Trash => typeof(TrashPage),
-            NavKind.Settings => typeof(SettingsPage),
-            _ => typeof(PasswordsPage)
-        };
-        // Categories and groups share one page that filters its list, as in the WPF window.
-        if (CurrentPage != page)
-            ContentFrame.Navigate(page, null, new EntranceNavigationTransitionInfo());
-        else
-            ViewModel.SetHeader(null);
+
+        if (Presenter?.State == OverlappedPresenterState.Minimized)
+            Presenter.Restore();
+        AppWindow.Show();
+        Activate();
+        SetForegroundWindow(_handle);
+        Unlock?.FocusPassword();
     }
 
-    private void Navigation_ItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args)
+    public void ApplyTheme(AppTheme theme)
     {
-        if (args.InvokedItemContainer?.DataContext is NavAction action)
-            action.Command.Execute(null);
-        // Settings again from one of its pages goes back to the list of settings.
-        else if (args.InvokedItemContainer?.DataContext == ViewModel.SettingsItem
-                 && CurrentPage != typeof(SettingsPage))
-            ContentFrame.Navigate(typeof(SettingsPage), null,
-                new SlideNavigationTransitionInfo { Effect = SlideNavigationTransitionEffect.FromLeft });
-    }
-
-    private void Header_ItemClicked(BreadcrumbBar sender, BreadcrumbBarItemClickedEventArgs args)
-    {
-        if (args.Index == 0 && CurrentPage is { } page && SettingsPages.ContainsKey(page))
-            ContentFrame.Navigate(typeof(SettingsPage), null,
-                new SlideNavigationTransitionInfo { Effect = SlideNavigationTransitionEffect.FromLeft });
-    }
-
-    private void ContentFrame_Navigated(object sender, NavigationEventArgs e) =>
-        ViewModel.SetHeader(SettingsPages.TryGetValue(e.SourcePageType, out var key) ? L.Get(key) : null);
-
-    private void Settings_PropertyChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        switch (e.PropertyName)
-        {
-            case nameof(SettingsViewModel.Theme):
-                ApplyTheme();
-                break;
-            case nameof(SettingsViewModel.LanguageIndex):
-                var settings = ViewModel.Settings;
-                DispatcherQueue.TryEnqueue(() => App.Current.ChangeLanguage(settings.LanguageIndex, settings.Theme));
-                break;
-        }
-    }
-
-    private void ApplyTheme()
-    {
-        var theme = ViewModel.Settings.Theme;
         Root.RequestedTheme = theme switch
         {
             AppTheme.Light => ElementTheme.Light,
@@ -187,88 +121,100 @@ public sealed partial class MainWindow : Window, IDialogService
         };
     }
 
-    /// <summary>The WPF window's size, centred on the screen, in physical pixels.</summary>
+    public new void Close()
+    {
+        if (!_closed)
+            base.Close();
+    }
+
+    private void AppWindow_Closing(AppWindow sender, AppWindowClosingEventArgs args)
+    {
+        // Before the first unlock closing leaves the application, as the WPF login window did.
+        if (!App.Current.KeepsRunningInTray)
+            return;
+
+        args.Cancel = true;
+        AppWindow.Hide();
+    }
+
+    private void AppWindow_Changed(AppWindow sender, AppWindowChangedEventArgs args)
+    {
+        if ((args.DidPositionChange || args.DidSizeChange) && Presenter?.State == OverlappedPresenterState.Restored)
+            _normalBounds = new RectInt32(AppWindow.Position.X, AppWindow.Position.Y, AppWindow.Size.Width, AppWindow.Size.Height);
+    }
+
+    private double Scale => GetDpiForWindow(_handle) / 96.0;
+
+    /// <summary>
+    /// The size and position saved by either client, in device-independent units as WPF stores them,
+    /// if they are still on a screen; otherwise the WPF window's default size, centred.
+    /// </summary>
     private void PlaceWindow()
     {
-        var scale = GetDpiForWindow(WindowNative.GetWindowHandle(this)) / 96.0;
+        var scale = Scale;
         int Px(double dips) => (int)Math.Round(dips * scale);
-        if (AppWindow.Presenter is OverlappedPresenter presenter)
+        if (Presenter is { } presenter)
         {
             presenter.PreferredMinimumWidth = Px(640);
             presenter.PreferredMinimumHeight = Px(360);
         }
 
+        if (_settings.MainWindowSettings is { Width: > 0, Height: > 0 } saved)
+        {
+            var bounds = new RectInt32(Px(saved.Left), Px(saved.Top), Px(saved.Width), Px(saved.Height));
+            if (DisplayArea.GetFromRect(bounds, DisplayAreaFallback.None) is not null)
+            {
+                AppWindow.MoveAndResize(bounds);
+                _normalBounds = bounds;
+                return;
+            }
+        }
+
         var area = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary).WorkArea;
         var width = Math.Min(Px(1000), area.Width);
         var height = Math.Min(Px(660), area.Height);
-        AppWindow.MoveAndResize(new Windows.Graphics.RectInt32(
-            area.X + (area.Width - width) / 2, area.Y + (area.Height - height) / 2, width, height));
+        _normalBounds = new RectInt32(area.X + (area.Width - width) / 2, area.Y + (area.Height - height) / 2, width, height);
+        AppWindow.MoveAndResize(_normalBounds);
     }
 
-    [System.Runtime.InteropServices.DllImport("user32.dll")]
-    private static extern uint GetDpiForWindow(nint hwnd);
-
-    private void Copy(string text)
+    /// <summary>Maximizes the window once it is first shown, if it was maximized when last saved.</summary>
+    private void RestoreState()
     {
-        var package = new DataPackage();
-        package.SetText(text);
-        Clipboard.SetContent(package);
-        ShowStatus(L.Get("TextCopied"));
+        if (_stateRestored)
+            return;
+
+        _stateRestored = true;
+        if (_settings.MainWindowSettings?.WindowState == WindowPlacementState.Maximized)
+            Presenter?.Maximize();
     }
 
-    public void ShowStatus(string message)
+    /// <summary>Writes the window's normal bounds and state into the settings; false when nothing changed or it is minimized.</summary>
+    public bool CaptureState(AppSettings settings)
     {
-        Status.Message = message;
-        Status.IsOpen = true;
-        _statusTimer.Stop();
-        _statusTimer.Start();
-    }
+        if (_closed || Presenter is not { } presenter || presenter.State == OverlappedPresenterState.Minimized
+            || _normalBounds.Width <= 0 || _normalBounds.Height <= 0)
+            return false;
 
-    public async Task<bool> ConfirmAsync(string title, string message, string primaryButton)
-    {
-        var dialog = new ContentDialog
+        var scale = Scale;
+        var current = new WindowSettings
         {
-            Title = title,
-            Content = new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap },
-            PrimaryButtonText = primaryButton,
-            CloseButtonText = L.Get("Cancel"),
-            DefaultButton = ContentDialogButton.Close
+            Left = _normalBounds.X / scale,
+            Top = _normalBounds.Y / scale,
+            Width = _normalBounds.Width / scale,
+            Height = _normalBounds.Height / scale,
+            WindowState = presenter.State == OverlappedPresenterState.Maximized ? WindowPlacementState.Maximized : WindowPlacementState.Normal
         };
-        return await ShowDialogAsync(dialog) == ContentDialogResult.Primary;
+        if (current.Equals(settings.MainWindowSettings))
+            return false;
+
+        settings.MainWindowSettings = current;
+        return true;
     }
 
-    public async Task<PasswordGroup?> EditGroupAsync(PasswordGroup? group)
-    {
-        var dialog = new GroupDialog(group);
-        return await ShowDialogAsync(dialog) == ContentDialogResult.Primary ? dialog.Result : null;
-    }
+    [LibraryImport("user32.dll")]
+    private static partial uint GetDpiForWindow(IntPtr window);
 
-    private async Task<ContentDialogResult> ShowDialogAsync(ContentDialog dialog)
-    {
-        dialog.XamlRoot = Root.XamlRoot;
-        // A dialog opens in the popup layer and does not inherit the theme chosen in settings.
-        dialog.RequestedTheme = Root.ActualTheme;
-        dialog.Style ??= (Style)Application.Current.Resources["DefaultContentDialogStyle"];
-        return await dialog.ShowAsync();
-    }
-}
-
-/// <summary>Picks the sidebar template: an item, a group (with a context menu), a header or an action.</summary>
-public sealed partial class NavTemplateSelector : DataTemplateSelector
-{
-    public DataTemplate? Item { get; set; }
-    public DataTemplate? Group { get; set; }
-    public DataTemplate? Header { get; set; }
-    public DataTemplate? Action { get; set; }
-
-    protected override DataTemplate? SelectTemplateCore(object item) => item switch
-    {
-        NavItem { Kind: NavKind.Group } => Group,
-        NavItem => Item,
-        NavHeader => Header,
-        NavAction => Action,
-        _ => null
-    };
-
-    protected override DataTemplate? SelectTemplateCore(object item, DependencyObject container) => SelectTemplateCore(item);
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool SetForegroundWindow(IntPtr window);
 }

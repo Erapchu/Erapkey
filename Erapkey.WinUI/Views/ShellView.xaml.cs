@@ -1,0 +1,184 @@
+using CommunityToolkit.Mvvm.Messaging;
+using Erapkey.Core.Models;
+using Erapkey.WinUI.Helpers;
+using Erapkey.WinUI.Services;
+using Erapkey.WinUI.ViewModels;
+using Erapkey.Windows.Clipboard;
+using Microsoft.UI.Dispatching;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media.Animation;
+using Microsoft.UI.Xaml.Navigation;
+using System.ComponentModel;
+
+namespace Erapkey.WinUI.Views;
+
+/// <summary>The unlocked vault: the sidebar (all entries, categories, groups, deleted items, settings) and its pages.</summary>
+public sealed partial class ShellView : UserControl, IDialogService
+{
+    private static readonly Dictionary<Type, string> SettingsPages = new()
+    {
+        [typeof(AppearancePage)] = "Appearance",
+        [typeof(SecurityPage)] = "Security",
+        [typeof(CloudSyncPage)] = "CloudSync",
+        [typeof(AboutPage)] = "About",
+    };
+
+    private readonly DialogService _dialogs;
+    private readonly DispatcherQueueTimer _statusTimer;
+
+    public ShellView(MainViewModel viewModel, DialogService dialogs, bool openSettings)
+    {
+        ViewModel = viewModel;
+        ViewModel.Dialogs = this;
+        _dialogs = dialogs;
+        InitializeComponent();
+
+        _statusTimer = DispatcherQueue.CreateTimer();
+        _statusTimer.Interval = TimeSpan.FromSeconds(2.5);
+        _statusTimer.Tick += (_, _) => { _statusTimer.Stop(); Status.IsOpen = false; };
+
+        WeakReferenceMessenger.Default.Register<ShellView, CopyRequest>(this, static (v, m) => v.Copy(m.Text));
+        WeakReferenceMessenger.Default.Register<ShellView, StatusRequest>(this, static (v, m) => v.ShowStatus(m.Text));
+        ViewModel.PropertyChanged += ViewModel_PropertyChanged;
+        ViewModel.Settings.PropertyChanged += Settings_PropertyChanged;
+        Unloaded += (_, _) => Detach();
+
+        if (openSettings)
+        {
+            ViewModel.SelectedNav = ViewModel.SettingsItem;
+            ContentFrame.Navigate(typeof(SettingsPage), null, new SuppressNavigationTransitionInfo());
+            ContentFrame.Navigate(typeof(AppearancePage), null, new SuppressNavigationTransitionInfo());
+        }
+        else
+        {
+            Show(ViewModel.SelectedNav);
+        }
+    }
+
+    public MainViewModel ViewModel { get; }
+
+    /// <summary>Stops listening when the vault locks or the language changes.</summary>
+    private void Detach()
+    {
+        _statusTimer.Stop();
+        WeakReferenceMessenger.Default.UnregisterAll(this);
+        ViewModel.PropertyChanged -= ViewModel_PropertyChanged;
+        ViewModel.Settings.PropertyChanged -= Settings_PropertyChanged;
+    }
+
+    /// <summary>Selects an entry asked for by the browser extension.</summary>
+    public void SelectEntry(Guid entryId)
+    {
+        ViewModel.SelectedNav = ViewModel.AllPasswords;
+        ViewModel.Passwords.Selected = ViewModel.Passwords.Groups.SelectMany(g => g).FirstOrDefault(e => e.Id == entryId);
+    }
+
+    private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(MainViewModel.SelectedNav))
+            Show(ViewModel.SelectedNav);
+    }
+
+    /// <summary>
+    /// The page on screen. Frame.CurrentSourcePageType stays null while
+    /// IsNavigationStackEnabled is off, so the page's own type is used.
+    /// </summary>
+    private Type? CurrentPage => ContentFrame.Content?.GetType();
+
+    private void Show(object? item)
+    {
+        if (item is not NavItem nav)
+            return;
+        var page = nav.Kind switch
+        {
+            NavKind.Trash => typeof(TrashPage),
+            NavKind.Settings => typeof(SettingsPage),
+            _ => typeof(PasswordsPage)
+        };
+        // Categories and groups share one page that filters its list, as in the WPF window.
+        if (CurrentPage != page)
+            ContentFrame.Navigate(page, null, new EntranceNavigationTransitionInfo());
+        else
+            ViewModel.SetHeader(null);
+    }
+
+    private void Navigation_ItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args)
+    {
+        if (args.InvokedItemContainer?.DataContext is NavAction action)
+            action.Command.Execute(null);
+        // Settings again from one of its pages goes back to the list of settings.
+        else if (args.InvokedItemContainer?.DataContext == ViewModel.SettingsItem
+                 && CurrentPage != typeof(SettingsPage))
+            ContentFrame.Navigate(typeof(SettingsPage), null,
+                new SlideNavigationTransitionInfo { Effect = SlideNavigationTransitionEffect.FromLeft });
+    }
+
+    private void Header_ItemClicked(BreadcrumbBar sender, BreadcrumbBarItemClickedEventArgs args)
+    {
+        if (args.Index == 0 && CurrentPage is { } page && SettingsPages.ContainsKey(page))
+            ContentFrame.Navigate(typeof(SettingsPage), null,
+                new SlideNavigationTransitionInfo { Effect = SlideNavigationTransitionEffect.FromLeft });
+    }
+
+    private void ContentFrame_Navigated(object sender, NavigationEventArgs e) =>
+        ViewModel.SetHeader(SettingsPages.TryGetValue(e.SourcePageType, out var key) ? L.Get(key) : null);
+
+    private void Settings_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        switch (e.PropertyName)
+        {
+            case nameof(SettingsViewModel.Theme):
+                App.Current.Window.ApplyTheme(ViewModel.Settings.Theme);
+                break;
+            case nameof(SettingsViewModel.LanguageIndex):
+                var language = ViewModel.Settings.LanguageIndex switch { 1 => "en", 2 => "ru", _ => "system" };
+                DispatcherQueue.TryEnqueue(() => App.Current.ChangeLanguage(language));
+                break;
+        }
+    }
+
+    /// <summary>Copies through the Windows clipboard helper: kept out of the history, cleared after 30 s.</summary>
+    private void Copy(string text)
+    {
+        WindowsClipboard.SetText(text);
+        ShowStatus(L.Get("TextCopied"));
+    }
+
+    public void ShowStatus(string message)
+    {
+        Status.Message = message;
+        Status.IsOpen = true;
+        _statusTimer.Stop();
+        _statusTimer.Start();
+    }
+
+    public Task<bool> ConfirmAsync(string title, string message, string primaryButton) =>
+        _dialogs.ConfirmAsync(title, message, primaryButton);
+
+    public async Task<PasswordGroup?> EditGroupAsync(PasswordGroup? group)
+    {
+        var dialog = new GroupDialog(group);
+        return await _dialogs.ShowAsync(dialog) == ContentDialogResult.Primary ? dialog.Result : null;
+    }
+}
+
+/// <summary>Picks the sidebar template: an item, a group (with a context menu), a header or an action.</summary>
+public sealed partial class NavTemplateSelector : DataTemplateSelector
+{
+    public DataTemplate? Item { get; set; }
+    public DataTemplate? Group { get; set; }
+    public DataTemplate? Header { get; set; }
+    public DataTemplate? Action { get; set; }
+
+    protected override DataTemplate? SelectTemplateCore(object item) => item switch
+    {
+        NavItem { Kind: NavKind.Group } => Group,
+        NavItem => Item,
+        NavHeader => Header,
+        NavAction => Action,
+        _ => null
+    };
+
+    protected override DataTemplate? SelectTemplateCore(object item, DependencyObject container) => SelectTemplateCore(item);
+}

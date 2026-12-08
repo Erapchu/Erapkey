@@ -1,13 +1,12 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
+using Erapkey.Core.Settings;
 using Erapkey.WinUI.Helpers;
 using System.Collections.ObjectModel;
 using System.Reflection;
 
 namespace Erapkey.WinUI.ViewModels;
-
-public enum AppTheme { Inherit, Light, Dark }
 
 public sealed record PairedBrowser(string Title, string LastUsed);
 

@@ -76,6 +76,7 @@
             SelectedItem="{x:Bind ViewModel.SelectedNav, Mode=TwoWay}">
             <!-- The pages sit on the window's Mica, as in the WPF window: no lighter card behind them. -->
             <NavigationView.Resources>
+                <SolidColorBrush x:Key="NavigationViewSelectionIndicatorForeground" Color="Transparent" />
                 <SolidColorBrush x:Key="NavigationViewContentBackground" Color="Transparent" />
                 <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush" Color="Transparent" />
                 <Thickness x:Key="NavigationViewContentGridBorderThickness">0</Thickness>

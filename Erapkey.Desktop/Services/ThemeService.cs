@@ -1,4 +1,4 @@
-﻿using Erapkey.Desktop.Settings;
+﻿using Erapkey.Core.Settings;
 using System.Windows;
 
 namespace Erapkey.Desktop.Services

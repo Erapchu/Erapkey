@@ -6,7 +6,7 @@ using Erapkey.Core.Helpers;
 using Erapkey.Core.Services;
 using Erapkey.Core.Services.Browser;
 using Erapkey.Desktop.Services;
-using Erapkey.Desktop.Settings;
+using Erapkey.Core.Settings;
 using Erapkey.Desktop.ViewModels;
 using Erapkey.Desktop.Views;
 using Erapkey.Desktop.Views.Windows;
@@ -21,6 +21,7 @@ using NLog.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Erapkey.Windows.Updates;
 
 namespace Erapkey.Desktop
 {
@@ -126,7 +127,7 @@ namespace Erapkey.Desktop
             services.AddSingleton<ThemeService>();
             services.AddSingleton<AppSettingsService>();
             services.AddSingleton<IWindowsHelloSettings>(sp => sp.GetRequiredService<AppSettingsService>());
-            services.AddSingleton<ImageService>();
+            services.AddSingleton<ImageDownloader>();
             services.AddSingleton<UpdateService>();
             services.AddSingleton<WindowsHelloUnlock>();
             services.AddSingleton<IVaultKeyObserver>(sp => sp.GetRequiredService<WindowsHelloUnlock>());
@@ -136,6 +137,7 @@ namespace Erapkey.Desktop
         /// <summary>Lives as long as the application and finds the vault of the current unlock itself.</summary>
         private static IServiceCollection AddSshAgent(this IServiceCollection services)
         {
+            services.AddSingleton<IVaultHost, DesktopVaultHost>();
             services.AddSingleton<SshAgentKeyStore>();
             services.AddSingleton<ISshAgentKeyStore>(sp => sp.GetRequiredService<SshAgentKeyStore>());
             services.AddSingleton<SshAgent>();
@@ -159,7 +161,8 @@ namespace Erapkey.Desktop
         private static IServiceCollection AddFavIcons(this IServiceCollection services)
         {
             var connectionString = "Data Source=" + Path.Combine(Constants.CacheDirectoryPath, "FavIcon.db");
-            services.AddSingleton<IFavIconCollector, FavIconCollector>();
+            services.AddSingleton<FavIconCollector>();
+            services.AddSingleton<IFavIconCollector, DesktopFavIconCollector>();
             services.AddScoped<FavIconCacheService>();
             services.AddSingleton<IFavIconRepository>(new FavIconRepository(connectionString));
             return services;

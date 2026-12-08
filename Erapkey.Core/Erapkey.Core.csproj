@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Erapkey.Language\Erapkey.Language.csproj" />
+    <ProjectReference Include="..\Erapkey.FavIcons.Application\Erapkey.FavIcons.Application.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -29,6 +30,8 @@
     <PackageReference Include="BouncyCastle.Cryptography" Version="2.7.0" />
     <PackageReference Include="Microsoft.Extensions.Http" Version="11.0.0" />
     <PackageReference Include="Otp.NET" Version="1.4.1" />
+    <PackageReference Include="Unidecode.NET" Version="2.2.1" />
+    <PackageReference Include="ZXing.Net" Version="0.16.11" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="11.0.0" />
     <PackageReference Include="zxcvbn-core" Version="7.0.92" />
   </ItemGroup>

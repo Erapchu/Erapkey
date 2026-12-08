@@ -2,15 +2,14 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using Erapkey.Core.Localization;
-using Erapkey.Desktop.Settings;
+using Erapkey.Core.Settings;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows;
 using Velopack;
 using Velopack.Sources;
 
-namespace Erapkey.Desktop.Services
+namespace Erapkey.Windows.Updates
 {
     public enum UpdateState
     {
@@ -41,6 +40,9 @@ namespace Erapkey.Desktop.Services
 
         /// <summary>Raised on the UI thread once an update has been downloaded and can be installed.</summary>
         public event EventHandler UpdateReady;
+
+        /// <summary>Raised when the updater waits for the application to exit; the application then shuts down normally.</summary>
+        public event EventHandler ExitRequested;
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(StatusText))]
@@ -190,8 +192,15 @@ namespace Erapkey.Desktop.Services
                 State = UpdateState.Downloading;
                 _logger.LogInformation("Downloading update {Version}", AvailableVersion);
 
-                var dispatcher = Application.Current.Dispatcher;
-                await _manager.DownloadUpdatesAsync(info, p => dispatcher.BeginInvoke(() => Progress = p));
+                // Progress comes from a worker thread; the UI thread is the one this check runs on.
+                var ui = SynchronizationContext.Current;
+                await _manager.DownloadUpdatesAsync(info, p =>
+                {
+                    if (ui is null)
+                        Progress = p;
+                    else
+                        ui.Post(_ => Progress = p, null);
+                });
 
                 _downloaded = info;
                 State = UpdateState.ReadyToRestart;
@@ -225,7 +234,7 @@ namespace Erapkey.Desktop.Services
                 return;
             }
 
-            Application.Current.Shutdown();
+            ExitRequested?.Invoke(this, EventArgs.Empty);
         }
 
         private async Task SaveSettingsAsync()

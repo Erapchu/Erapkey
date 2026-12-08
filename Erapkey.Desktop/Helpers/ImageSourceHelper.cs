@@ -1,4 +1,5 @@
-﻿using System.IO;
+﻿using Erapkey.Core.Services;
+using System.IO;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
@@ -13,6 +14,20 @@ namespace Erapkey.Desktop.Helpers
             using var imageFileStream = new MemoryStream();
             encoder.Save(imageFileStream);
             return imageFileStream.ToArray();
+        }
+
+        /// <summary>The TOTP setup link in a QR picture (see <see cref="TotpQrReader"/>); null when there is none.</summary>
+        public static string ReadTotpSetupLink(BitmapSource image)
+        {
+            var width = image.PixelWidth;
+            var height = image.PixelHeight;
+            if ((long)width * height > TotpQrReader.MaxPixels)
+                return null;
+
+            var bitmap = new FormatConvertedBitmap(image, PixelFormats.Bgra32, null, 0);
+            var pixels = new byte[width * 4 * height];
+            bitmap.CopyPixels(pixels, width * 4, 0);
+            return TotpQrReader.ReadSetupLink(pixels, width, height);
         }
 
         public static ImageSource ToImageSource(byte[] bytes)

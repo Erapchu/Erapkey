@@ -1,28 +1,24 @@
 using Microsoft.Extensions.Logging;
 using Erapkey.Core.Models;
-using Erapkey.Core.Services;
-using Erapkey.Desktop.Views.Windows;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows;
-using System.Windows.Threading;
 
-namespace Erapkey.Desktop.Services
+namespace Erapkey.Core.Services
 {
     /// <summary>
     /// Gives the SSH agent the SSH key entries of the unlocked vault and asks the user before each use.
-    /// While the vault is locked the agent has no keys: a request then shows the unlock window and waits
+    /// While the vault is locked the agent has no keys: a request then shows the unlock screen and waits
     /// a minute for the user. An answer "remember" lasts until the vault is locked.
     /// </summary>
-    internal sealed class SshAgentKeyStore : ISshAgentKeyStore
+    public sealed class SshAgentKeyStore : ISshAgentKeyStore
     {
         private static readonly TimeSpan UnlockWait = TimeSpan.FromMinutes(1);
         private static readonly TimeSpan UnlockPromptInterval = TimeSpan.FromSeconds(30);
 
-        private readonly App _app;
+        private readonly IVaultHost _host;
         private readonly ILogger<SshAgentKeyStore> _logger;
         private readonly SemaphoreSlim _prompt = new(1, 1);
         private readonly object _sync = new();
@@ -30,17 +26,15 @@ namespace Erapkey.Desktop.Services
         private CredentialsCryptoService _approvalsVault;
         private DateTime _lastUnlockPrompt = DateTime.MinValue;
 
-        public SshAgentKeyStore(ILogger<SshAgentKeyStore> logger)
+        public SshAgentKeyStore(IVaultHost host, ILogger<SshAgentKeyStore> logger)
         {
-            _app = (App)Application.Current;
+            _host = host;
             _logger = logger;
         }
 
-        private Dispatcher Dispatcher => _app.Dispatcher;
-
         public async Task<IReadOnlyList<SshAgentIdentity>> GetIdentitiesAsync(PipeClient client, CancellationToken cancellationToken)
         {
-            var vault = await GetVaultAsync(waitForUnlock: true, cancellationToken);
+            var vault = await GetVaultAsync(waitForUnlock: true, cancellationToken).ConfigureAwait(false);
             if (vault == null)
                 return [];
 
@@ -54,7 +48,7 @@ namespace Erapkey.Desktop.Services
 
         public async Task<SshKeyData> AuthorizeAsync(SshAgentIdentity identity, PipeClient client, CancellationToken cancellationToken)
         {
-            var vault = await GetVaultAsync(waitForUnlock: false, cancellationToken);
+            var vault = await GetVaultAsync(waitForUnlock: false, cancellationToken).ConfigureAwait(false);
             if (vault?.Credentials.Find(item => item.Id == identity.CredentialId && item.Type == CredentialType.SshKey) is not { } credential)
                 return null;
 
@@ -64,13 +58,14 @@ namespace Erapkey.Desktop.Services
                 return credential.SshKey.Clone();
 
             // One question at a time; a second request for the same key may be answered by the first.
-            await _prompt.WaitAsync(cancellationToken);
+            await _prompt.WaitAsync(cancellationToken).ConfigureAwait(false);
             try
             {
                 if (IsApproved(vault, approval))
                     return credential.SshKey.Clone();
 
-                var (allowed, remember) = await Dispatcher.InvokeAsync(() => AskAsync(credential.NameField.Value, client)).Task.Unwrap();
+                var (allowed, remember) = await _host.ConfirmSshRequestAsync(credential.NameField.Value, client, cancellationToken)
+                    .ConfigureAwait(false);
                 if (!allowed)
                     return null;
 
@@ -104,38 +99,28 @@ namespace Erapkey.Desktop.Services
             }
         }
 
-        private static Task<(bool Allowed, bool Remember)> AskAsync(string keyName, PipeClient client)
-        {
-            var result = new TaskCompletionSource<(bool, bool)>();
-            var window = new SshAgentConfirmWindow(keyName, client);
-            window.Closed += (_, _) => result.TrySetResult((window.Allowed, window.Remember));
-            window.Show();
-            window.Activate();
-            return result.Task;
-        }
-
         private async Task<CredentialsCryptoService> GetVaultAsync(bool waitForUnlock, CancellationToken cancellationToken)
         {
-            var vault = await Dispatcher.InvokeAsync(() => _app.UnlockedVault);
+            var vault = await _host.GetUnlockedVaultAsync(cancellationToken).ConfigureAwait(false);
             if (vault != null || !waitForUnlock)
                 return vault;
 
-            await Dispatcher.InvokeAsync(() =>
+            // A program that retries in a loop must not keep opening the window.
+            lock (_sync)
             {
-                // A program that retries in a loop must not keep opening the window.
-                if (DateTime.UtcNow - _lastUnlockPrompt < UnlockPromptInterval)
-                    return;
-
-                _lastUnlockPrompt = DateTime.UtcNow;
-                _logger.LogInformation("SSH agent request while the vault is locked; asking to unlock");
-                _app.RequestUnlock();
-            });
+                if (DateTime.UtcNow - _lastUnlockPrompt >= UnlockPromptInterval)
+                {
+                    _lastUnlockPrompt = DateTime.UtcNow;
+                    _logger.LogInformation("SSH agent request while the vault is locked; asking to unlock");
+                    _host.RequestUnlock();
+                }
+            }
 
             var deadline = DateTime.UtcNow + UnlockWait;
             while (DateTime.UtcNow < deadline)
             {
-                await Task.Delay(500, cancellationToken);
-                vault = await Dispatcher.InvokeAsync(() => _app.UnlockedVault);
+                await Task.Delay(500, cancellationToken).ConfigureAwait(false);
+                vault = await _host.GetUnlockedVaultAsync(cancellationToken).ConfigureAwait(false);
                 if (vault != null)
                     return vault;
             }

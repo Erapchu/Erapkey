@@ -1,8 +1,8 @@
 using System.Threading.Tasks;
 
-namespace Erapkey.Windows.WindowsHello
+namespace Erapkey.Core.Settings
 {
-    /// <summary>The Windows Hello switch of the application settings, which <see cref="WindowsHelloUnlock"/> reads and saves.</summary>
+    /// <summary>The Windows Hello switch of the application settings, which WindowsHelloUnlock (Erapkey.Windows) reads and saves.</summary>
     public interface IWindowsHelloSettings
     {
         bool WindowsHelloEnabled { get; }

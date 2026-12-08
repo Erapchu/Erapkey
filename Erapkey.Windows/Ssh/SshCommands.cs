@@ -1,6 +1,5 @@
 using Erapkey.Core.Helpers;
 using Erapkey.Core.Models;
-using Erapkey.Desktop.ViewModels.Entries;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -9,14 +8,14 @@ using System.IO;
 using System.Linq;
 using System.Text;
 
-namespace Erapkey.Desktop.Helpers
+namespace Erapkey.Windows.Ssh
 {
     /// <summary>
     /// <c>ssh</c> command lines for hosts: copied to the clipboard or started in a terminal.
     /// With a linked key, ssh gets <c>-i key.pub</c> and the Erapkey agent: it offers exactly that key
     /// and the agent signs with it, so the private key never leaves the vault. A public key is not a secret.
     /// </summary>
-    internal static class SshCommands
+    public static class SshCommands
     {
         /// <summary>Name of the Windows Terminal window that collects all connections as tabs.</summary>
         private const string TerminalWindowName = "Erapkey";
@@ -49,7 +48,7 @@ namespace Erapkey.Desktop.Helpers
         /// Arguments of ssh (without the program) that connect to the host. With <paramref name="identityFile"/>
         /// and <paramref name="agentPath"/> ssh signs in with that key through the Erapkey agent only.
         /// </summary>
-        public static IReadOnlyList<string> BuildArguments(HostViewModel host, string identityFile, string agentPath)
+        public static IReadOnlyList<string> BuildArguments(int port, string destination, string identityFile, string agentPath)
         {
             var arguments = new List<string>();
             if (identityFile != null && agentPath != null)
@@ -57,12 +56,12 @@ namespace Erapkey.Desktop.Helpers
                 arguments.AddRange(["-o", "IdentityAgent=" + agentPath, "-o", "IdentitiesOnly=yes", "-i", identityFile]);
             }
 
-            if (host.Port != HostData.DefaultPort)
-                arguments.AddRange(["-p", host.Port.ToString(CultureInfo.InvariantCulture)]);
+            if (port != HostData.DefaultPort)
+                arguments.AddRange(["-p", port.ToString(CultureInfo.InvariantCulture)]);
 
             // "--": a host or user starting with "-" (for example "-oProxyCommand=…" in a synced vault)
             // must stay an address, not become an option that runs a command.
-            arguments.AddRange(["--", host.Destination]);
+            arguments.AddRange(["--", destination]);
             return arguments;
         }
 

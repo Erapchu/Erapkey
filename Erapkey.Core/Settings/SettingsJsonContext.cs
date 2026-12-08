@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace Erapkey.Desktop.Settings
+namespace Erapkey.Core.Settings
 {
     /// <summary>
     /// Source-generated metadata for settings.json. Reading is as lenient as Newtonsoft.Json was, which wrote the files

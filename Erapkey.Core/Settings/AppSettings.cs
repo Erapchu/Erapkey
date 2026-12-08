@@ -2,7 +2,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Erapkey.Desktop.Settings
+namespace Erapkey.Core.Settings
 {
     public class AppSettings
     {

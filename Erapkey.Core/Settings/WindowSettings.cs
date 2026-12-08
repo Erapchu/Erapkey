@@ -1,9 +1,16 @@
 ﻿using System;
 using System.Diagnostics;
-using System.Windows;
 
-namespace Erapkey.Desktop.Settings
+namespace Erapkey.Core.Settings
 {
+    /// <summary>The window state saved in the settings file; the values are those of WPF's WindowState.</summary>
+    public enum WindowPlacementState
+    {
+        Normal = 0,
+        Minimized = 1,
+        Maximized = 2
+    }
+
     [DebuggerDisplay("Left: {Left}, Top: {Top}, Width: {Width}, Height: {Height}, State: {WindowState}")]
     public class WindowSettings
     {
@@ -11,7 +18,7 @@ namespace Erapkey.Desktop.Settings
         public double Top { get; set; }
         public double Width { get; set; }
         public double Height { get; set; }
-        public WindowState WindowState { get; set; }
+        public WindowPlacementState WindowState { get; set; }
 
         public override bool Equals(object obj)
         {

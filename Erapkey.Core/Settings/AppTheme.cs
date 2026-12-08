@@ -1,4 +1,4 @@
-namespace Erapkey.Desktop.Settings
+namespace Erapkey.Core.Settings
 {
     public enum AppTheme
     {

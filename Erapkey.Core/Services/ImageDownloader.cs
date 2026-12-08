@@ -1,42 +1,39 @@
-﻿using System.Net.Http;
+﻿using Erapkey.Core.Helpers;
+using Microsoft.Extensions.Logging;
 using System;
 using System.IO;
+using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using Microsoft.Extensions.Logging;
-using Erapkey.Desktop.Helpers;
-using Erapkey.Core.Helpers;
 
-namespace Erapkey.Desktop.Services
+namespace Erapkey.Core.Services
 {
-    public class ImageService
+    /// <summary>Downloads images (favicons, cloud avatars) as encoded bytes; the UI decodes them.</summary>
+    public class ImageDownloader
     {
-        private readonly IHttpClientFactory _httpClientFactory;
-        private readonly ILogger<ImageService> _logger;
+        private static readonly TimeSpan ProfileImageLifetime = TimeSpan.FromDays(7);
 
-        public ImageService(IHttpClientFactory httpClientFactory, ILogger<ImageService> logger)
+        private readonly IHttpClientFactory _httpClientFactory;
+        private readonly ILogger<ImageDownloader> _logger;
+
+        public ImageDownloader(IHttpClientFactory httpClientFactory, ILogger<ImageDownloader> logger)
         {
             _httpClientFactory = httpClientFactory;
             _logger = logger;
         }
 
-        public async Task<ImageSource> GetProfileImageAsync(string imageUrl, CancellationToken cancellationToken)
+        /// <summary>A cloud account picture, cached for a week in the cache folder.</summary>
+        public async Task<byte[]> GetProfileImageAsync(string imageUrl, CancellationToken cancellationToken)
         {
             var key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(imageUrl)));
             var directory = Path.Combine(Constants.CacheDirectoryPath, "CloudAvatars");
-            var path = Path.Combine(directory, key + ".png");
-
+            var path = Path.Combine(directory, key + ".img");
             try
             {
-                if (File.Exists(path) && DateTime.UtcNow - File.GetLastWriteTimeUtc(path) < TimeSpan.FromDays(7))
-                {
-                    var bytes = await File.ReadAllBytesAsync(path, cancellationToken).ConfigureAwait(false);
-                    return ImageSourceHelper.ToImageSource(bytes);
-                }
+                if (File.Exists(path) && DateTime.UtcNow - File.GetLastWriteTimeUtc(path) < ProfileImageLifetime)
+                    return await File.ReadAllBytesAsync(path, cancellationToken).ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -50,8 +47,7 @@ namespace Erapkey.Desktop.Services
                 var temporaryPath = Path.Combine(directory, Guid.NewGuid().ToString("N") + ".tmp");
                 try
                 {
-                    await File.WriteAllBytesAsync(temporaryPath, ImageSourceHelper.ToBytes(image), cancellationToken)
-                        .ConfigureAwait(false);
+                    await File.WriteAllBytesAsync(temporaryPath, image, cancellationToken).ConfigureAwait(false);
                     File.Move(temporaryPath, path, overwrite: true);
                 }
                 finally
@@ -67,20 +63,14 @@ namespace Erapkey.Desktop.Services
             return image;
         }
 
-        public async Task<ImageSource> GetImageAsync(string imageUrl, CancellationToken cancellationToken)
+        /// <summary>The image at <paramref name="imageUrl"/>; throws <see cref="HttpRequestException"/> for an error status.</summary>
+        public async Task<byte[]> GetImageAsync(string imageUrl, CancellationToken cancellationToken)
         {
             var client = _httpClientFactory.CreateClient();
             using var request = new HttpRequestMessage(HttpMethod.Get, imageUrl);
             using var response = await client.SendAsync(request, cancellationToken).ConfigureAwait(false);
             response.EnsureSuccessStatusCode();
-            using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-            var bitmapImage = new BitmapImage();
-            bitmapImage.BeginInit();
-            bitmapImage.CacheOption = BitmapCacheOption.OnLoad;
-            bitmapImage.StreamSource = stream;
-            bitmapImage.EndInit();
-            bitmapImage.Freeze();
-            return bitmapImage;
+            return await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
         }
     }
 }

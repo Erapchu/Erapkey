@@ -1,42 +1,40 @@
-using Erapkey.Desktop.Settings;
-using Erapkey.Windows.Session;
+using Erapkey.Core.Settings;
 using System;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
-using System.Windows.Interop;
-using System.Windows.Threading;
+using System.Threading;
 
-namespace Erapkey.Desktop.Helpers
+namespace Erapkey.Windows.Session
 {
     /// <summary>
     /// Locks the vault when Windows locks the session or after the idle time set in Settings.
-    /// The Windows side is <see cref="WindowsSession"/>; this class hooks the messages of a WPF window.
+    /// Create it on the UI thread: the lock runs there, through the <see cref="SynchronizationContext"/> of that thread.
+    /// The UI passes the messages of <c>window</c> to <see cref="OnWindowMessage"/>.
     /// </summary>
-    internal sealed class VaultAutoLock : IDisposable
+    public sealed class VaultAutoLock : IDisposable
     {
-        private readonly HwndSource _source;
+        private readonly IntPtr _window;
         private readonly AppSettings _settings;
         private readonly Action _lockVault;
-        private readonly DispatcherTimer _timer;
+        private readonly SynchronizationContext _ui;
+        private readonly Timer _timer;
         private readonly bool _registered;
         private bool _idle;
 
-        internal VaultAutoLock(HwndSource source, AppSettings settings, Action lockVault)
+        public VaultAutoLock(IntPtr window, AppSettings settings, Action lockVault)
         {
-            _source = source;
+            _window = window;
             _settings = settings;
             _lockVault = lockVault;
-            source.AddHook(WindowProc);
-            _registered = WindowsSession.RegisterSessionNotification(source.Handle);
+            _ui = SynchronizationContext.Current ?? throw new InvalidOperationException("Create VaultAutoLock on the UI thread.");
+            _registered = WindowsSession.RegisterSessionNotification(window);
             if (!_registered)
                 Trace.TraceError("Could not register for Windows session notifications: {0}", Marshal.GetLastPInvokeError());
 
-            _timer = new DispatcherTimer(DispatcherPriority.Normal) { Interval = TimeSpan.FromSeconds(1) };
-            _timer.Tick += CheckIdle;
-            _timer.Start();
+            _timer = new Timer(_ => _ui.Post(_ => CheckIdle(), null), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
         }
 
-        private void CheckIdle(object sender, EventArgs e)
+        private void CheckIdle()
         {
             var idleLockTimeout = _settings.IdleLockTimeout;
             if (idleLockTimeout == IdleLockTimeout.Disabled)
@@ -55,21 +53,19 @@ namespace Erapkey.Desktop.Helpers
                 _lockVault();
         }
 
-        private IntPtr WindowProc(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
+        /// <summary>Call for every message of the window given to the constructor.</summary>
+        public void OnWindowMessage(int message, IntPtr wParam)
         {
+            // Not inside the window procedure: locking closes windows.
             if (WindowsSession.IsLockMessage(message, wParam) && _settings.LockOnWindowsLock)
-                _source.Dispatcher.InvokeAsync(_lockVault, DispatcherPriority.Send);
-
-            return IntPtr.Zero;
+                _ui.Post(_ => _lockVault(), null);
         }
 
         public void Dispose()
         {
-            _timer.Stop();
-            _timer.Tick -= CheckIdle;
+            _timer.Dispose();
             if (_registered)
-                WindowsSession.UnregisterSessionNotification(_source.Handle);
-            _source.RemoveHook(WindowProc);
+                WindowsSession.UnregisterSessionNotification(_window);
         }
     }
 }

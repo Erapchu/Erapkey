@@ -1,14 +1,12 @@
 ﻿using AsyncKeyedLock;
 using Microsoft.Extensions.Logging;
-using Erapkey.Desktop.Helpers;
 using System;
 using System.IO;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Erapkey.Core.Helpers;
-using Erapkey.Windows.WindowsHello;
 
-namespace Erapkey.Desktop.Settings
+namespace Erapkey.Core.Settings
 {
     public class AppSettingsService : IWindowsHelloSettings
     {
@@ -69,7 +67,7 @@ namespace Erapkey.Desktop.Settings
             _logger = logger;
         }
 
-        internal static AppSettings Load(out Exception readError)
+        public static AppSettings Load(out Exception readError)
         {
             readError = null;
             var path = Constants.CommonSettingsFilePath;

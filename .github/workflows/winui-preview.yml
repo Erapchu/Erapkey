@@ -28,7 +28,7 @@ jobs:
           name: Erapkey-WinUI-win-x64
           path: ${{ runner.temp }}\erapkey-winui
           if-no-files-found: error
-      - name: Capture sample windows
+      - name: Capture the first-run screen
         continue-on-error: true
         timeout-minutes: 5
         env:
@@ -37,24 +37,23 @@ jobs:
           npm_config_audit: "false"
           npm_config_fund: "false"
         run: |
-          $exe = Join-Path $env:RUNNER_TEMP erapkey-winui\Erapkey.WinUI.exe
+          # The port has no demo data: an empty data folder opens on the "create a vault" screen.
+          # Screenshots of the unlocked window would need a seeded test vault.
+          $exe = Join-Path $env:RUNNER_TEMP erapkey-winui\Erapkey.exe
           $env:ERAPKEY_PREVIEW_FAILURE_LOG = Join-Path $env:RUNNER_TEMP erapkey-winui-startup.log
           $out = New-Item -ItemType Directory -Force (Join-Path $env:RUNNER_TEMP erapkey-winui-shots)
           $variants = @(
-            @{ Name = "01-light";    Args = "--light --select=GitHub";                    Ready = "GitHub" },
-            @{ Name = "02-dark";     Args = "--dark --select=GitHub";                     Ready = "GitHub" },
-            @{ Name = "03-edit";     Args = "--light --select=GitHub --edit";             Ready = "Save" },
-            @{ Name = "04-host";     Args = "--dark --category=hosts --select=NAS";       Ready = "NAS" },
-            @{ Name = "05-settings"; Args = "--dark --page=settings";                     Ready = "Appearance" },
-            @{ Name = "06-security"; Args = "--light --page=security";                    Ready = "Unlock with Windows Hello" },
-            @{ Name = "07-trash";    Args = "--dark --page=trash";                        Ready = "Restore all" },
-            @{ Name = "08-group";    Args = "--light --dialog=group";                     Ready = "Add group" }
+            @{ Name = "01-create-vault-light"; Theme = 1 },
+            @{ Name = "02-create-vault-dark";  Theme = 2 }
           )
           $cli = @("--yes", "--package=@microsoft/winappcli@0.8.0", "--", "winapp")
           & npx @cli --version
           if ($LASTEXITCODE -ne 0) { throw "Windows App CLI is unavailable." }
           foreach ($variant in $variants) {
-            $app = Start-Process -FilePath $exe -ArgumentList $variant.Args -WorkingDirectory (Split-Path $exe) -PassThru
+            $data = New-Item -ItemType Directory -Force (Join-Path $env:RUNNER_TEMP "erapkey-data-$($variant.Name)")
+            Set-Content -Path (Join-Path $data.FullName commonSettings.json) -Value "{ ""ThemeMode"": $($variant.Theme), ""Language"": ""en"" }"
+            $env:ERAPKEY_DATA_DIR = $data.FullName
+            $app = Start-Process -FilePath $exe -WorkingDirectory (Split-Path $exe) -PassThru
             try {
               $deadline = (Get-Date).AddSeconds(15)
               do {
@@ -62,18 +61,18 @@ jobs:
                 $app.Refresh()
               } while (!$app.HasExited -and $app.MainWindowHandle -eq 0 -and (Get-Date) -lt $deadline)
               if ($app.HasExited -or $app.MainWindowHandle -eq 0) {
-                if ($app.HasExited) { Write-Warning "Preview exited with $($app.ExitCode)." }
+                if ($app.HasExited) { Write-Warning "Erapkey exited with $($app.ExitCode)." }
                 if (Test-Path $env:ERAPKEY_PREVIEW_FAILURE_LOG) {
                   Get-Content $env:ERAPKEY_PREVIEW_FAILURE_LOG
                   Remove-Item $env:ERAPKEY_PREVIEW_FAILURE_LOG
                 }
                 Get-WinEvent -FilterHashtable @{ LogName="Application"; StartTime=(Get-Date).AddMinutes(-2) } -ErrorAction SilentlyContinue |
-                  Where-Object { $_.Message -match 'Erapkey.WinUI' } | Select-Object -First 5 | Format-List ProviderName,Message
+                  Where-Object { $_.Message -match 'Erapkey' } | Select-Object -First 5 | Format-List ProviderName,Message
                 Write-Warning "No window for $($variant.Name)."
                 continue
               }
               $hwnd = $app.MainWindowHandle.ToInt64()
-              & npx @cli ui wait-for $variant.Ready -w $hwnd --timeout 4000
+              & npx @cli ui wait-for "Enter" -w $hwnd --timeout 8000
               if ($LASTEXITCODE -ne 0) {
                 & npx @cli ui inspect -w $hwnd --interactive
                 Write-Warning "Expected UI element not found for $($variant.Name); attempting window capture."

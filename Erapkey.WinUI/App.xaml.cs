@@ -142,6 +142,7 @@ public sealed partial class App : Application
                 throw;
             }
         });
+        FavIconImages.Initialize(_rootServices.GetRequiredService<FavIconCollector>());
         return _rootServices;
     }
 

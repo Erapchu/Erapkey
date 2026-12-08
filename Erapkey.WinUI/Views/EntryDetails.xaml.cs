@@ -39,6 +39,10 @@ public sealed partial class EntryDetails : UserControl
     public static string Modified(DateTime utc) => L.Format("ModifiedFormatted", utc.ToLocalTime());
 
     public static string Created(DateTime utc) => L.Format("CreatedFormatted", utc.ToLocalTime());
+
+    /// <summary>A linked SSH key whose entry is gone shows in the caution colour.</summary>
+    public static Microsoft.UI.Xaml.Media.Brush MissingKeyBrush(bool missing) =>
+        (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources[missing ? "SystemFillColorCautionBrush" : "TextFillColorPrimaryBrush"];
 }
 
 /// <summary>Picks the view or editor of an entry type, as the WPF DataTemplates keyed by type did.</summary>

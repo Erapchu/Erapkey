@@ -11,4 +11,7 @@ public interface IDialogService
     Task<bool> ConfirmAsync(string title, string message, string primaryButton);
 
     void ShowStatus(string message);
+
+    /// <summary>Copies through the Windows clipboard (kept out of history, cleared after 30 s) and says so.</summary>
+    void Copy(string text);
 }

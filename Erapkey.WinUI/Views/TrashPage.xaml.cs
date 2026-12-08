@@ -6,7 +6,12 @@ namespace Erapkey.WinUI.Views;
 
 public sealed partial class TrashPage : Page
 {
-    public TrashPage() => InitializeComponent();
+    public TrashPage()
+    {
+        InitializeComponent();
+        // Expired entries go and the list is read again each time the page opens.
+        Loaded += async (_, _) => await ViewModel.RefreshAsync();
+    }
 
     public TrashViewModel ViewModel { get; } = App.Main.Trash;
 

@@ -1,42 +1,47 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Erapkey.Core.Models;
+using Erapkey.Core.Services;
+using Erapkey.Core.Settings;
 using Erapkey.WinUI.Helpers;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using System.Collections.ObjectModel;
 
 namespace Erapkey.WinUI.ViewModels;
 
-/// <summary>The window: the sidebar, the page header and the pages' view models.</summary>
+/// <summary>The unlocked vault: the sidebar, the page header and the pages' view models. One per unlock.</summary>
 public sealed partial class MainViewModel : ObservableObject
 {
     public static int TrashRetentionDays => (int)PasswordVault.TrashRetention.TotalDays;
 
-    public MainViewModel()
-    {
-        Passwords = new PasswordsViewModel(this);
-        Trash = new TrashViewModel(this);
+    private readonly CredentialsCryptoService _vault;
 
-        AllPasswords = new NavItem(NavKind.All, "AllPasswords", "\uE72E");
-        TrashItem = new NavItem(NavKind.Trash, "Trash", "\uE74D");
-        SettingsItem = new NavItem(NavKind.Settings, "Settings", "\uE713");
-        AddGroupAction = new NavAction(L.Get("AddPasswordGroup"), "\uE710", AddGroupCommand);
+    public MainViewModel(IServiceProvider services)
+    {
+        Services = services;
+        _vault = services.GetRequiredService<CredentialsCryptoService>();
+        var loggers = services.GetRequiredService<ILoggerFactory>();
+        Passwords = new PasswordsViewModel(this, _vault, services.GetRequiredService<AppSettingsService>(),
+            services.GetRequiredService<SshAgentServer>(), loggers.CreateLogger<PasswordsViewModel>());
+        Trash = new TrashViewModel(this, _vault, loggers.CreateLogger<TrashViewModel>());
+
+        AllPasswords = new NavItem(NavKind.All, "AllPasswords", "");
+        TrashItem = new NavItem(NavKind.Trash, "Trash", "");
+        SettingsItem = new NavItem(NavKind.Settings, "Settings", "");
+        AddGroupAction = new NavAction(L.Get("AddPasswordGroup"), "", AddGroupCommand);
 
         MenuItems.Add(AllPasswords);
         MenuItems.Add(new NavHeader(L.Get("Categories")));
-        MenuItems.Add(new NavItem(NavKind.Category, "CategoryLogins", "\uE8D7", CredentialType.Login));
-        MenuItems.Add(new NavItem(NavKind.Category, "CategorySshKeys", "\uE756", CredentialType.SshKey));
-        MenuItems.Add(new NavItem(NavKind.Category, "CategoryCards", "\uE8C7", CredentialType.Card));
-        MenuItems.Add(new NavItem(NavKind.Category, "CategoryHosts", "\uE977", CredentialType.Host));
-        MenuItems.Add(new NavHeader(L.Get("PasswordGroups")));
+        MenuItems.Add(new NavItem(NavKind.Category, "CategoryLogins", "", CredentialType.Login));
+        MenuItems.Add(new NavItem(NavKind.Category, "CategorySshKeys", "", CredentialType.SshKey));
+        MenuItems.Add(new NavItem(NavKind.Category, "CategoryCards", "", CredentialType.Card));
+        MenuItems.Add(new NavItem(NavKind.Category, "CategoryHosts", "", CredentialType.Host));
+        MenuItems.Add(GroupsHeader);
+        MenuItems.Add(AddGroupAction);
         FooterItems.Add(TrashItem);
         FooterItems.Add(SettingsItem);
-
-        DemoData.Fill(this);
-        foreach (var group in Groups)
-            MenuItems.Add(new NavItem(group, EditGroupCommand, DeleteGroupCommand));
-        MenuItems.Add(AddGroupAction);
-        Passwords.RefreshGroups();
-        Passwords.Refresh();
+        RefreshGroupItems();
 
         Settings.PropertyChanged += (_, e) =>
         {
@@ -46,19 +51,21 @@ public sealed partial class MainViewModel : ObservableObject
         SelectedNav = AllPasswords;
     }
 
-    /// <summary>Set by the window before anything can ask for a dialog.</summary>
+    /// <summary>The services of this unlock.</summary>
+    public IServiceProvider Services { get; }
+
+    /// <summary>Set by the shell before anything can ask for a dialog.</summary>
     public IDialogService Dialogs { get; set; } = null!;
 
     public PasswordsViewModel Passwords { get; }
     public TrashViewModel Trash { get; }
     public SettingsViewModel Settings { get; } = new();
 
-    public List<PasswordGroup> Groups { get; } = [];
-
     public NavItem AllPasswords { get; }
     public NavItem TrashItem { get; }
     public NavItem SettingsItem { get; }
     private NavAction AddGroupAction { get; }
+    private NavHeader GroupsHeader { get; } = new(L.Get("PasswordGroups"));
 
     /// <summary>All entries, categories and groups; scrolls in the sidebar.</summary>
     public ObservableCollection<object> MenuItems { get; } = [];
@@ -89,16 +96,52 @@ public sealed partial class MainViewModel : ObservableObject
             Breadcrumbs.Add(settingsPage);
     }
 
+    /// <summary>The sidebar items of the password groups, in the vault's order, before "Add group".</summary>
+    private void RefreshGroupItems()
+    {
+        var groups = _vault.PasswordGroups;
+        var items = MenuItems.OfType<NavItem>().Where(i => i.Kind == NavKind.Group).ToList();
+        foreach (var item in items.Where(i => groups.All(g => g.Id != i.Group!.Id)))
+        {
+            if (SelectedNav == item)
+                SelectedNav = AllPasswords;
+            MenuItems.Remove(item);
+        }
+
+        var first = MenuItems.IndexOf(GroupsHeader) + 1;
+        for (var position = 0; position < groups.Count; position++)
+        {
+            var group = groups[position];
+            var item = MenuItems.OfType<NavItem>().FirstOrDefault(i => i.Group?.Id == group.Id);
+            if (item is null)
+            {
+                MenuItems.Insert(first + position, new NavItem(group, EditGroupCommand, DeleteGroupCommand));
+                continue;
+            }
+
+            item.Update(group);
+            var at = MenuItems.IndexOf(item);
+            if (at != first + position)
+                MenuItems.Move(at, first + position);
+        }
+
+        if (SelectedNav is NavItem { Kind: NavKind.Group })
+            SetHeader(null);
+    }
+
+    public NavItem? FindGroupItem(Guid? groupId) =>
+        groupId is null ? AllPasswords : MenuItems.OfType<NavItem>().FirstOrDefault(i => i.Group?.Id == groupId);
+
     [RelayCommand]
     private async Task AddGroupAsync()
     {
         if (await Dialogs.EditGroupAsync(null) is not { } group)
             return;
-        Groups.Add(group);
-        var item = new NavItem(group, EditGroupCommand, DeleteGroupCommand);
-        MenuItems.Insert(MenuItems.IndexOf(AddGroupAction), item);
-        Passwords.RefreshGroups();
-        SelectedNav = item;
+        if (!await Passwords.SaveGroupAsync(group, isNew: true))
+            return;
+        RefreshGroupItems();
+        // The new group is shown, as in the WPF client.
+        SelectedNav = FindGroupItem(group.Id);
     }
 
     [RelayCommand]
@@ -106,11 +149,8 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (item?.Group is not { } old || await Dialogs.EditGroupAsync(old) is not { } group)
             return;
-        Groups[Groups.IndexOf(old)] = group;
-        item.Update(group);
-        Passwords.RefreshGroups();
-        if (SelectedNav == item)
-            SetHeader(null);
+        if (await Passwords.SaveGroupAsync(group, isNew: false))
+            RefreshGroupItems();
     }
 
     [RelayCommand]
@@ -121,12 +161,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (!await Dialogs.ConfirmAsync(L.Get("DeletePasswordGroup"),
                 L.Format("DeletePasswordGroupConfirmation", group.Name), L.Get("Delete")))
             return;
-        foreach (var entry in Passwords.Entries.Where(e => e.GroupId == group.Id))
-            entry.GroupId = null;
-        Groups.Remove(group);
-        if (SelectedNav == item)
-            SelectedNav = AllPasswords;
-        MenuItems.Remove(item);
-        Passwords.RefreshGroups();
+        if (await Passwords.DeleteGroupAsync(group))
+            RefreshGroupItems();
     }
 }

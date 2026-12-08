@@ -53,7 +53,7 @@
                         <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="12">
                             <TextBlock FontFamily="{StaticResource PasswordFontFamily}" FontSize="22" Text="{x:Bind TotpCode, Mode=OneWay}" />
                             <ProgressRing Width="20" Height="20" IsIndeterminate="False" Maximum="{x:Bind TotpPeriod, Mode=OneWay}"
-                                          Value="{x:Bind TotpSeconds, Mode=OneWay}" />
+                                          Foreground="{x:Bind h:Ui.CriticalIf(TotpIsEnding), Mode=OneWay}" Value="{x:Bind TotpSeconds, Mode=OneWay}" />
                             <TextBlock VerticalAlignment="Center" Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind TotpSeconds, Mode=OneWay}" />
                         </StackPanel>
                         <Button Grid.Column="1" Style="{StaticResource IconButtonStyle}" AutomationProperties.Name="{h:Loc Key=CopyTotp}"
@@ -125,7 +125,7 @@
                         <ToggleButton Grid.Column="1" Style="{StaticResource IconToggleButtonStyle}" IsChecked="{x:Bind IsNumberRevealed, Mode=TwoWay}">
                             <FontIcon FontSize="16" Glyph="{x:Bind h:Ui.RevealGlyph(IsNumberRevealed), Mode=OneWay}" />
                         </ToggleButton>
-                        <Button Grid.Column="2" Style="{StaticResource IconButtonStyle}" Command="{x:Bind CopyCommand}" CommandParameter="{x:Bind Digits, Mode=OneWay}">
+                        <Button Grid.Column="2" Style="{StaticResource IconButtonStyle}" Command="{x:Bind CopyCommand}" CommandParameter="{x:Bind NumberDigits, Mode=OneWay}">
                             <FontIcon FontSize="16" Glyph="&#xE8C8;" />
                         </Button>
                     </Grid>
@@ -205,7 +205,7 @@
                         <FontIcon FontSize="16" Glyph="&#xE8C8;" />
                     </Button>
                 </Grid>
-                <TextBox Header="{h:Loc Key=Port}" IsReadOnly="True" Text="{x:Bind PortText, Mode=OneWay}" />
+                <TextBox Header="{h:Loc Key=Port}" IsReadOnly="True" Text="{x:Bind PortDisplay, Mode=OneWay}" />
                 <Grid ColumnSpacing="4" Visibility="{x:Bind h:Ui.Show(HasUsername), Mode=OneWay}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -221,19 +221,22 @@
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon FontSize="16" Glyph="&#xE756;" />
                         <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="{x:Bind SshKey.Name, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{x:Bind SshKey.Name, Mode=OneWay}" TextTrimming="CharacterEllipsis"
+                                       Foreground="{x:Bind views:EntryDetails.MissingKeyBrush(SshKey.IsMissing), Mode=OneWay}" />
                             <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind SshKey.KeyType, Mode=OneWay}" />
                         </StackPanel>
                     </StackPanel>
                 </StackPanel>
                 <tk:WrapPanel Margin="0,4,0,0" HorizontalSpacing="8" VerticalSpacing="8">
-                    <Button Command="{x:Bind ConnectSshCommand}" IsEnabled="{x:Bind HasHostname, Mode=OneWay}" Style="{StaticResource AccentButtonStyle}">
+                    <Button Command="{x:Bind ConnectSshCommand}" IsEnabled="{x:Bind HasHostname, Mode=OneWay}" Style="{StaticResource AccentButtonStyle}"
+                            ToolTipService.ToolTip="{h:Loc Key=ConnectSshHint}">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <FontIcon FontSize="16" Glyph="&#xE756;" />
                             <TextBlock Text="{h:Loc Key=ConnectSsh}" />
                         </StackPanel>
                     </Button>
-                    <Button Command="{x:Bind CopySshCommandCommand}" IsEnabled="{x:Bind HasHostname, Mode=OneWay}">
+                    <Button Command="{x:Bind CopySshCommandCommand}" IsEnabled="{x:Bind HasHostname, Mode=OneWay}"
+                            ToolTipService.ToolTip="{h:Loc Key=CopySshCommandHint}">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <FontIcon FontSize="16" Glyph="&#xE8C8;" />
                             <TextBlock Text="{h:Loc Key=CopySshCommand}" />
@@ -329,15 +332,28 @@
                         <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="12">
                             <TextBlock FontFamily="{StaticResource PasswordFontFamily}" FontSize="22" Text="{x:Bind TotpCode, Mode=OneWay}" />
                             <ProgressRing Width="20" Height="20" IsIndeterminate="False" Maximum="{x:Bind TotpPeriod, Mode=OneWay}"
-                                          Value="{x:Bind TotpSeconds, Mode=OneWay}" />
+                                          Foreground="{x:Bind h:Ui.CriticalIf(TotpIsEnding), Mode=OneWay}" Value="{x:Bind TotpSeconds, Mode=OneWay}" />
                         </StackPanel>
-                        <Button Grid.Column="1" Style="{StaticResource IconButtonStyle}" Command="{x:Bind RemoveCurrentTotpCommand}"
-                                AutomationProperties.Name="{h:Loc Key=Delete}" ToolTipService.ToolTip="{h:Loc Key=Delete}">
-                            <FontIcon FontSize="16" Glyph="&#xE74D;" />
-                        </Button>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                            <Button Style="{StaticResource IconButtonStyle}" Command="{x:Bind ReplaceCurrentTotpCommand}"
+                                    AutomationProperties.Name="{h:Loc Key=ReplaceTotp}" ToolTipService.ToolTip="{h:Loc Key=ReplaceTotp}">
+                                <FontIcon FontSize="16" Glyph="&#xE8AC;" />
+                            </Button>
+                            <Button Style="{StaticResource IconButtonStyle}" Command="{x:Bind RemoveCurrentTotpCommand}"
+                                    AutomationProperties.Name="{h:Loc Key=Delete}" ToolTipService.ToolTip="{h:Loc Key=Delete}">
+                                <FontIcon FontSize="16" Glyph="&#xE74D;" />
+                            </Button>
+                        </StackPanel>
                     </Grid>
                 </StackPanel>
-                <TextBlock Text="{h:Loc Key=TotpRemovalPending}" TextWrapping="Wrap" Visibility="{x:Bind h:Ui.Show(RemoveTotp), Mode=OneWay}" />
+                <Grid ColumnSpacing="8" Visibility="{x:Bind h:Ui.Show(RemoveTotp), Mode=OneWay}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock VerticalAlignment="Center" Text="{h:Loc Key=TotpRemovalPending}" TextWrapping="Wrap" />
+                    <Button Grid.Column="1" Command="{x:Bind UndoRemoveTotpCommand}" Content="{h:Loc Key=Restore}" />
+                </Grid>
                 <StackPanel Spacing="6" Visibility="{x:Bind h:Ui.Show(ShowTotpSetup), Mode=OneWay}">
                     <TextBlock Text="{h:Loc Key=TotpSetup}" TextWrapping="Wrap" />
                     <Grid ColumnSpacing="4">
@@ -350,6 +366,8 @@
                     </Grid>
                     <TextBlock Foreground="{ThemeResource SystemFillColorCriticalBrush}" Text="{h:Loc Key=InvalidTotp}" TextWrapping="Wrap"
                                Visibility="{x:Bind h:Ui.Show(HasInvalidTotp), Mode=OneWay}" />
+                    <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind TotpQrStatus, Mode=OneWay}" TextWrapping="Wrap"
+                               Visibility="{x:Bind h:Ui.ShowText(TotpQrStatus), Mode=OneWay}" />
                 </StackPanel>
                 <TextBox Header="{h:Loc Key=Website}" MaxLength="5000" Text="{x:Bind Website, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" />
             </StackPanel>
@@ -357,9 +375,25 @@
 
         <DataTemplate x:Key="CardEditor" x:DataType="vm:CardEntry">
             <StackPanel Spacing="12">
-                <TextBox Style="{StaticResource MonoHeaderedTextBoxStyle}" Header="{h:Loc Key=CardNumber}" InputScope="Number"
-                         Text="{x:Bind Number, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind BrandName, Mode=OneWay}" Visibility="{x:Bind h:Ui.ShowText(BrandName), Mode=OneWay}" />
+                <StackPanel Spacing="6">
+                    <TextBox Style="{StaticResource MonoHeaderedTextBoxStyle}" Header="{h:Loc Key=CardNumber}" InputScope="Number"
+                             h:CardInputBehavior.Kind="Number" Text="{x:Bind Number, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Foreground="{ThemeResource SystemFillColorCautionBrush}" Text="{h:Loc Key=CardNumberSuspicious}" TextWrapping="Wrap"
+                               Visibility="{x:Bind h:Ui.Show(IsNumberSuspicious), Mode=OneWay}" />
+                </StackPanel>
+                <StackPanel Spacing="6">
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ComboBox HorizontalAlignment="Stretch" Header="{h:Loc Key=PaymentSystem}" ItemsSource="{x:Bind BrandOptions}"
+                                  SelectedItem="{x:Bind SelectedBrand, Mode=TwoWay}" DisplayMemberPath="Name" />
+                        <Button Grid.Column="1" VerticalAlignment="Bottom" Command="{x:Bind DetectBrandCommand}" Content="{h:Loc Key=DetectCardBrand}"
+                                Visibility="{x:Bind h:Ui.Show(IsBrandChosen), Mode=OneWay}" />
+                    </Grid>
+                    <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind BrandHint, Mode=OneWay}" TextWrapping="Wrap" />
+                </StackPanel>
                 <TextBox Header="{h:Loc Key=CardHolder}" Text="{x:Bind Holder, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                 <Grid ColumnSpacing="12">
                     <Grid.ColumnDefinitions>
@@ -367,18 +401,25 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <TextBox Style="{StaticResource MonoHeaderedTextBoxStyle}" Header="{h:Loc Key=CardExpiry}" MaxLength="5"
+                    <TextBox Style="{StaticResource MonoHeaderedTextBoxStyle}" Header="{h:Loc Key=CardExpiry}" h:CardInputBehavior.Kind="Expiry"
                              PlaceholderText="{h:Loc Key=CardExpiryFormat}" Text="{x:Bind Expiry, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                    <PasswordBox Grid.Column="1" Header="{h:Loc Key=CardCvv}" MaxLength="4" Password="{x:Bind Cvv, Mode=TwoWay}" />
-                    <PasswordBox Grid.Column="2" Header="{h:Loc Key=CardPin}" MaxLength="12" Password="{x:Bind Pin, Mode=TwoWay}" />
+                    <PasswordBox Grid.Column="1" Header="{h:Loc Key=CardCvv}" h:CardInputBehavior.Kind="Cvv" Password="{x:Bind Cvv, Mode=TwoWay}" />
+                    <PasswordBox Grid.Column="2" Header="{h:Loc Key=CardPin}" h:CardInputBehavior.Kind="Pin" Password="{x:Bind Pin, Mode=TwoWay}" />
                 </Grid>
+                <TextBlock Foreground="{ThemeResource SystemFillColorCautionBrush}" Text="{h:Loc Key=CardExpiryInput}" TextWrapping="Wrap"
+                           Visibility="{x:Bind h:Ui.Show(IsExpiryInvalid), Mode=OneWay}" />
             </StackPanel>
         </DataTemplate>
 
         <DataTemplate x:Key="HostEditor" x:DataType="vm:HostEntry">
             <StackPanel Spacing="12">
                 <TextBox Header="{h:Loc Key=Hostname}" Text="{x:Bind Hostname, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                <NumberBox Header="{h:Loc Key=Port}" Maximum="65535" Minimum="1" SpinButtonPlacementMode="Compact" Value="{x:Bind Port, Mode=TwoWay}" />
+                <StackPanel Spacing="6">
+                    <TextBox Header="{h:Loc Key=Port}" InputScope="Number" MaxLength="5" PlaceholderText="22"
+                             Text="{x:Bind PortText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Foreground="{ThemeResource SystemFillColorCriticalBrush}" Text="{h:Loc Key=PortInvalid}" TextWrapping="Wrap"
+                               Visibility="{x:Bind h:Ui.Show(IsPortInvalid), Mode=OneWay}" />
+                </StackPanel>
                 <TextBox Header="{h:Loc Key=Username}" Text="{x:Bind Username, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                 <ComboBox HorizontalAlignment="Stretch" Header="{h:Loc Key=SshKey}" ItemsSource="{x:Bind SshKeyOptions}" SelectedItem="{x:Bind SshKey, Mode=TwoWay}">
                     <ComboBox.ItemTemplate>
@@ -397,14 +438,19 @@
 
         <DataTemplate x:Key="SshKeyEditor" x:DataType="vm:SshKeyEntry">
             <StackPanel Spacing="12">
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Button Command="{x:Bind ImportKeyCommand}" Content="{h:Loc Key=ImportSshKey}" />
-                    <Button Command="{x:Bind ImportKeyCommand}" Content="{h:Loc Key=GenerateSshKey}" />
+                <StackPanel Spacing="6">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Command="{x:Bind ImportKeyCommand}" Content="{h:Loc Key=ImportSshKey}" />
+                        <Button Command="{x:Bind GenerateKeyCommand}" Content="{h:Loc Key=GenerateSshKey}"
+                                IsEnabled="{x:Bind h:Ui.Not(HasPrivateKey), Mode=OneWay}" />
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind KeyStatus, Mode=OneWay}" TextWrapping="Wrap"
+                               Visibility="{x:Bind h:Ui.ShowText(KeyStatus), Mode=OneWay}" />
                 </StackPanel>
                 <TextBox MinHeight="96" MaxHeight="200" AcceptsReturn="True" Style="{StaticResource MonoHeaderedTextBoxStyle}" Header="{h:Loc Key=PrivateKey}"
-                         ScrollViewer.VerticalScrollBarVisibility="Auto" Text="{x:Bind PrivateKey, Mode=TwoWay}" TextWrapping="Wrap" />
+                         ScrollViewer.VerticalScrollBarVisibility="Auto" Text="{x:Bind PrivateKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" />
                 <TextBox MaxHeight="120" AcceptsReturn="True" Style="{StaticResource MonoHeaderedTextBoxStyle}" Header="{h:Loc Key=PublicKey}"
-                         ScrollViewer.VerticalScrollBarVisibility="Auto" Text="{x:Bind PublicKey, Mode=TwoWay}" TextWrapping="Wrap" />
+                         ScrollViewer.VerticalScrollBarVisibility="Auto" Text="{x:Bind PublicKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" />
                 <PasswordBox Header="{h:Loc Key=Passphrase}" Password="{x:Bind Passphrase, Mode=TwoWay}" />
             </StackPanel>
         </DataTemplate>
@@ -486,6 +532,16 @@
                 <StackPanel Spacing="12">
                     <ContentControl HorizontalContentAlignment="Stretch" Content="{x:Bind ViewModel.Draft.Data, Mode=OneWay}"
                                     ContentTemplateSelector="{StaticResource EditorSelector}" IsTabStop="False" />
+                    <ItemsRepeater ItemsSource="{x:Bind ViewModel.Draft.AdditionalFields, Mode=OneWay}">
+                        <ItemsRepeater.Layout>
+                            <StackLayout Spacing="12" />
+                        </ItemsRepeater.Layout>
+                        <ItemsRepeater.ItemTemplate>
+                            <DataTemplate x:DataType="vm:FieldItem">
+                                <TextBox Header="{x:Bind Name}" Text="{x:Bind Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            </DataTemplate>
+                        </ItemsRepeater.ItemTemplate>
+                    </ItemsRepeater>
                     <TextBox MinHeight="64" AcceptsReturn="True" Header="{h:Loc Key=Other}" MaxLength="5000"
                              Text="{x:Bind ViewModel.Draft.Other, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" />
                     <ComboBox MinWidth="160" Header="{h:Loc Key=PasswordGroupLabel}" ItemsSource="{x:Bind ViewModel.GroupOptions, Mode=OneWay}"

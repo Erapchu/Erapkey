@@ -19,6 +19,10 @@ public static class Ui
     public static string MaskFixed(string? value, bool revealed, int dots) =>
         revealed ? value ?? "" : new string('●', dots);
 
+    /// <summary>Red in the last seconds of a TOTP code, otherwise the accent colour.</summary>
+    public static Microsoft.UI.Xaml.Media.Brush CriticalIf(bool critical) =>
+        (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources[critical ? "SystemFillColorCriticalBrush" : "AccentFillColorDefaultBrush"];
+
     public static string RevealGlyph(bool revealed) => revealed ? "\uED1A" : "\uE890";
 
     public static string Date(DateTime utc) =>

@@ -67,12 +67,12 @@ public sealed partial class MainWindow : Window
     /// <summary>Shows the vault of this unlock; <paramref name="openSettings"/> after a language change.</summary>
     public void ShowShell(IServiceProvider services, bool openSettings = false)
     {
-        // The pages still run on the mock-up's demo data; they move to the vault's services in the next stage.
-        var main = new MainViewModel();
+        var main = new MainViewModel(services);
         main.Settings.Theme = _settings.ThemeMode;
         main.Settings.LanguageIndex = _settings.Language switch { "en" => 1, "ru" => 2, _ => 0 };
         App.Main = main;
         Body.Content = new ShellView(main, Dialogs, openSettings);
+        _ = main.Passwords.LoadAsync();
     }
 
     public void ShowStartupError(string message) => Unlock?.ShowStartupError(message);

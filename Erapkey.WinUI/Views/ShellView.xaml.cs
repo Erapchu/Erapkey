@@ -70,8 +70,41 @@ public sealed partial class ShellView : UserControl, IDialogService
     /// <summary>Selects an entry asked for by the browser extension.</summary>
     public void SelectEntry(Guid entryId)
     {
+        if (ViewModel.Passwords.IsEditing)
+            return;
         ViewModel.SelectedNav = ViewModel.AllPasswords;
-        ViewModel.Passwords.Selected = ViewModel.Passwords.Groups.SelectMany(g => g).FirstOrDefault(e => e.Id == entryId);
+        _ = ViewModel.Passwords.SelectEntryAsync(entryId);
+    }
+
+    /// <summary>The group an entry dropped on this sidebar item goes to: "All" takes it out of its group.</summary>
+    private static bool TryGetDropGroup(object sender, out Guid? groupId)
+    {
+        groupId = null;
+        switch ((sender as FrameworkElement)?.DataContext)
+        {
+            case NavItem { Kind: NavKind.All }:
+                return true;
+            case NavItem { Kind: NavKind.Group, Group: { } group }:
+                groupId = group.Id;
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private void Nav_DragOver(object sender, DragEventArgs e)
+    {
+        var ids = PasswordsPage.DraggedEntryIds(e.DataView);
+        e.AcceptedOperation = ids is not null && TryGetDropGroup(sender, out var groupId)
+            && ViewModel.Passwords.CanMoveToGroup(ids, groupId)
+            ? global::Windows.ApplicationModel.DataTransfer.DataPackageOperation.Move
+            : global::Windows.ApplicationModel.DataTransfer.DataPackageOperation.None;
+    }
+
+    private async void Nav_Drop(object sender, DragEventArgs e)
+    {
+        if (PasswordsPage.DraggedEntryIds(e.DataView) is { } ids && TryGetDropGroup(sender, out var groupId))
+            await ViewModel.Passwords.MoveToGroupAsync(ids, groupId);
     }
 
     private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -139,7 +172,7 @@ public sealed partial class ShellView : UserControl, IDialogService
     }
 
     /// <summary>Copies through the Windows clipboard helper: kept out of the history, cleared after 30 s.</summary>
-    private void Copy(string text)
+    public void Copy(string text)
     {
         WindowsClipboard.SetText(text);
         ShowStatus(L.Get("TextCopied"));

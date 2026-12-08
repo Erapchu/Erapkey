@@ -2,12 +2,18 @@ using Erapkey.WinUI.ViewModels;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using System.ComponentModel;
+using Windows.ApplicationModel.DataTransfer;
+using VirtualKey = Windows.System.VirtualKey;
 
 namespace Erapkey.WinUI.Views;
 
 public sealed partial class PasswordsPage : Page
 {
+    // Dragged entries travel only inside this process, as ids; nothing of them is put on the system's drag data.
+    private const string EntryIdsProperty = "Erapkey.EntryIds";
+
     private readonly DispatcherQueueTimer _timer;
     private bool _syncing;
 
@@ -20,8 +26,18 @@ public sealed partial class PasswordsPage : Page
         _timer = DispatcherQueue.CreateTimer();
         _timer.Interval = TimeSpan.FromSeconds(1);
         _timer.Tick += (_, _) => ViewModel.Tick();
-        Loaded += (_, _) => { SyncSelection(); ViewModel.Tick(); _timer.Start(); };
-        Unloaded += (_, _) => _timer.Stop();
+        Loaded += (_, _) =>
+        {
+            ApplyPaneRatio();
+            SyncSelection();
+            ViewModel.Tick();
+            _timer.Start();
+        };
+        Unloaded += (_, _) =>
+        {
+            _timer.Stop();
+            SavePaneRatio();
+        };
     }
 
     public PasswordsViewModel ViewModel { get; } = App.Main.Passwords;
@@ -68,6 +84,25 @@ public sealed partial class PasswordsPage : Page
             ViewModel.Selected = EntriesList.SelectedItem as EntryViewModel;
     }
 
+    /// <summary>Up and Down in the search box move through the list, as in the WPF client.</summary>
+    private void SearchBox_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        var delta = e.Key switch
+        {
+            VirtualKey.Down => 1,
+            VirtualKey.Up => -1,
+            _ => 0
+        };
+        if (delta != 0 && ViewModel.MoveSelection(delta))
+            e.Handled = true;
+    }
+
+    private void NewItem_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel.FilterCategory is { } type)
+            ViewModel.NewItemCommand.Execute(type.ToString());
+    }
+
     private void EditEntry_Click(object sender, RoutedEventArgs e)
     {
         if ((sender as FrameworkElement)?.DataContext is EntryViewModel entry)
@@ -79,4 +114,48 @@ public sealed partial class PasswordsPage : Page
         if ((sender as FrameworkElement)?.DataContext is EntryViewModel entry)
             await ViewModel.DeleteEntryAsync(entry);
     }
+
+    #region Drag and drop
+
+    private void EntriesList_DragItemsStarting(object sender, DragItemsStartingEventArgs e)
+    {
+        var ids = e.Items.OfType<EntryViewModel>().Select(entry => entry.Id).ToArray();
+        if (ids.Length == 0 || ViewModel.IsEditing)
+        {
+            e.Cancel = true;
+            return;
+        }
+        e.Data.Properties[EntryIdsProperty] = ids;
+        e.Data.RequestedOperation = DataPackageOperation.Move;
+    }
+
+    /// <summary>The entries being dragged from the list, or null for anything else.</summary>
+    public static IReadOnlyCollection<Guid>? DraggedEntryIds(DataPackageView data) =>
+        data.Properties.TryGetValue(EntryIdsProperty, out var value) && value is Guid[] ids ? ids : null;
+
+    #endregion
+
+    #region Splitter
+
+    /// <summary>The share of the width the details take, as saved by either client.</summary>
+    private void ApplyPaneRatio()
+    {
+        var ratio = ViewModel.DetailsPaneRatio;
+        if (ratio is <= 0 or >= 1)
+            return;
+        ListColumn.Width = new GridLength(1 - ratio, GridUnitType.Star);
+        DetailsColumn.Width = new GridLength(ratio, GridUnitType.Star);
+    }
+
+    private void Splitter_ManipulationCompleted(object sender, ManipulationCompletedRoutedEventArgs e) => SavePaneRatio();
+
+    private void SavePaneRatio()
+    {
+        var list = ListColumn.ActualWidth;
+        var details = DetailsColumn.ActualWidth;
+        if (list > 0 && details > 0)
+            _ = ViewModel.SaveDetailsPaneRatioAsync(Math.Round(details / (list + details), 3));
+    }
+
+    #endregion
 }

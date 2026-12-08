@@ -58,7 +58,10 @@
     <Content Include="..\Erapkey.Desktop\Resources\pass-man.ico" Link="Assets\pass-man.ico" CopyToOutputDirectory="PreserveNewest" />
     <!-- The same configuration as the WPF client: NLog, and the OAuth client ids written by CI. -->
     <None Include="..\Erapkey.Desktop\settings.json" Link="settings.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <None Include="..\Erapkey.Desktop\settings.secrets.json" Link="settings.secrets.json" Condition="Exists('..\Erapkey.Desktop\settings.secrets.json')"
+    <None Update="settings.secrets.json"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\Erapkey.Desktop\settings.secrets.json" Link="settings.secrets.json"
+          Condition="!Exists('settings.secrets.json') And Exists('..\Erapkey.Desktop\settings.secrets.json')"
           CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="..\docs\licenses\zxcvbn-core.txt" Link="licenses\zxcvbn-core.txt"
           CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />

@@ -1,5 +1,4 @@
 using Erapkey.WinUI.Helpers;
-using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
@@ -13,14 +12,12 @@ public sealed class DialogService
 {
     private readonly SemaphoreSlim _turn = new(1, 1);
     private readonly FrameworkElement _root;
-    private readonly DispatcherQueue _dispatcher;
     private readonly Action _bringToFront;
     private CancellationTokenSource _session = new();
 
     public DialogService(FrameworkElement root, Action bringToFront)
     {
         _root = root;
-        _dispatcher = root.DispatcherQueue;
         _bringToFront = bringToFront;
     }
 
@@ -50,9 +47,14 @@ public sealed class DialogService
             // A dialog opens in the popup layer and does not inherit the theme chosen in settings.
             dialog.RequestedTheme = _root.ActualTheme;
             dialog.Style ??= (Style)Application.Current.Resources["DefaultContentDialogStyle"];
-            // The token may be cancelled on a pipe thread.
-            using var registration = cancellation.Token.Register(() => _dispatcher.TryEnqueue(dialog.Hide));
-            return await dialog.ShowAsync();
+            // Cancellation can come from a worker thread. Close the dialog on the UI context.
+            var cancelled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            using var registration = cancellation.Token.Register(() => cancelled.TrySetResult());
+            var showing = dialog.ShowAsync().AsTask();
+            await Task.WhenAny(showing, cancelled.Task);
+            if (!showing.IsCompleted)
+                dialog.Hide();
+            return await showing;
         }
         finally
         {

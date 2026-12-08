@@ -152,9 +152,10 @@ public sealed partial class ShellView : UserControl, IDialogService
         var item = ItemOf(args.InvokedItemContainer);
         if (item is NavAction action)
             action.Command.Execute(null);
-        // Settings again from one of its pages goes back to the list of settings.
+        // Settings again from one of its pages slides back to the list of settings. From any other page,
+        // the selection change opens it with the same entrance as Deleted.
         else if (item == ViewModel.SettingsItem
-                 && CurrentPage != typeof(SettingsPage))
+                 && CurrentPage is { } page && SettingsPages.ContainsKey(page))
             ContentFrame.Navigate(typeof(SettingsPage), null,
                 Ui.Transition(new SlideNavigationTransitionInfo { Effect = SlideNavigationTransitionEffect.FromLeft }));
     }

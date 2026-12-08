@@ -3,6 +3,7 @@ using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media.Animation;
 using System.ComponentModel;
 using Windows.ApplicationModel.DataTransfer;
 using VirtualKey = Windows.System.VirtualKey;
@@ -16,6 +17,7 @@ public sealed partial class PasswordsPage : Page
 
     private readonly DispatcherQueueTimer _timer;
     private bool _syncing;
+    private TransitionCollection? _rowTransitions;
 
     public PasswordsPage()
     {
@@ -28,6 +30,9 @@ public sealed partial class PasswordsPage : Page
         _timer.Tick += (_, _) => ViewModel.Tick();
         Loaded += (_, _) =>
         {
+            // Rows slide in and out as entries are added, deleted or found, unless animations are off in the settings.
+            _rowTransitions ??= EntriesList.ItemContainerTransitions;
+            EntriesList.ItemContainerTransitions = App.Current.Settings.AnimationsEnabled ? _rowTransitions : new TransitionCollection();
             ApplyPaneRatio();
             SyncSelection();
             ViewModel.Tick();
@@ -48,6 +53,10 @@ public sealed partial class PasswordsPage : Page
         {
             case nameof(PasswordsViewModel.Groups):
                 ShowGroups();
+                SyncSelection();
+                break;
+            case nameof(PasswordsViewModel.Displayed):
+                // Rows changed in place: a removed or moved row lost its selection.
                 SyncSelection();
                 break;
             case nameof(PasswordsViewModel.Selected):
@@ -80,7 +89,7 @@ public sealed partial class PasswordsPage : Page
 
     private void EntriesList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (!_syncing)
+        if (!_syncing && !ViewModel.IsUpdatingList)
             ViewModel.Selected = EntriesList.SelectedItem as EntryViewModel;
     }
 

@@ -7,12 +7,13 @@ using Erapkey.Core.Settings;
 using Erapkey.Windows.Ssh;
 using Erapkey.WinUI.Helpers;
 using Microsoft.Extensions.Logging;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 
 namespace Erapkey.WinUI.ViewModels;
 
 /// <summary>Entries under one list header: an initial when sorted by name, otherwise a month.</summary>
-public sealed class EntryGroup(string header, IEnumerable<EntryViewModel> items) : List<EntryViewModel>(items)
+public sealed class EntryGroup(string header, IEnumerable<EntryViewModel> items) : ObservableCollection<EntryViewModel>(items)
 {
     public string Header { get; } = header;
 }
@@ -55,12 +56,22 @@ public sealed partial class PasswordsViewModel : ObservableObject
         RefreshGroupOptions();
     }
 
-    /// <summary>The entries shown, under their headers.</summary>
+    /// <summary>
+    /// The entries shown, under their headers. Adding, editing, deleting and searching change it in place, so the list
+    /// animates the rows that come and go; loading, another category or another sort replace it.
+    /// </summary>
     [ObservableProperty]
-    public partial IReadOnlyList<EntryGroup> Groups { get; private set; } = [];
+    public partial ObservableCollection<EntryGroup> Groups { get; private set; } = [];
 
     /// <summary>The entries shown, in order: Up and Down in the search box move through them.</summary>
-    public IReadOnlyList<EntryViewModel> Displayed { get; private set; } = [];
+    [ObservableProperty]
+    public partial IReadOnlyList<EntryViewModel> Displayed { get; private set; } = [];
+
+    /// <summary>
+    /// Set while <see cref="Groups"/> changes in place: the list drops the selection of a row it removes or moves,
+    /// and the view model selects again afterwards.
+    /// </summary>
+    public bool IsUpdatingList { get; private set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsEmpty))]
@@ -103,7 +114,7 @@ public sealed partial class PasswordsViewModel : ObservableObject
         Sort = value;
         _settings.Sort = value;
         await SaveSettingsAsync();
-        await DisplayAsync(keepSelection: true);
+        await DisplayAsync(keepSelection: true, rebuild: true);
     }
 
     [RelayCommand]
@@ -115,7 +126,7 @@ public sealed partial class PasswordsViewModel : ObservableObject
         IsDescending = descending;
         _settings.Order = descending ? OrderType.Descending : OrderType.Ascending;
         await SaveSettingsAsync();
-        await DisplayAsync(keepSelection: true);
+        await DisplayAsync(keepSelection: true, rebuild: true);
     }
 
     /// <summary>The share of the width the details card takes; kept in the settings.</summary>
@@ -165,7 +176,7 @@ public sealed partial class PasswordsViewModel : ObservableObject
         OnPropertyChanged(nameof(HasCategoryFilter));
         if (IsEditing && !IsSavingEdit)
             CancelEdit();
-        _ = DisplayAsync(keepSelection: true);
+        _ = DisplayAsync(keepSelection: true, rebuild: true);
     }
 
     #endregion
@@ -184,7 +195,7 @@ public sealed partial class PasswordsViewModel : ObservableObject
                 .Select(c => new EntryViewModel(c, assignments.TryGetValue(c.Id, out var group) ? group : null, this))
                 .ToList());
             _entries.AddRange(entries);
-            await DisplayAsync();
+            await DisplayAsync(rebuild: true);
             HasLoaded = true;
         }
         catch (Exception ex)
@@ -206,7 +217,7 @@ public sealed partial class PasswordsViewModel : ObservableObject
             _entries.Clear();
             _entries.AddRange(_vault.Credentials.Select(c => new EntryViewModel(c, assignments.TryGetValue(c.Id, out var group) ? group : null, this)));
             RefreshGroupOptions();
-            await DisplayAsync(keepSelection: true);
+            await DisplayAsync(keepSelection: true, rebuild: true);
             HasLoaded = true;
         }
         catch (Exception ex)
@@ -215,8 +226,11 @@ public sealed partial class PasswordsViewModel : ObservableObject
         }
     }
 
-    /// <summary>Filters and sorts off the UI thread; a newer request drops the result of an older one.</summary>
-    private async Task DisplayAsync(bool keepSelection = false, EntryViewModel? preferredSelection = null)
+    /// <summary>
+    /// Filters and sorts off the UI thread; a newer request drops the result of an older one. With
+    /// <paramref name="rebuild"/> the list gets new groups, otherwise only the rows that changed come and go.
+    /// </summary>
+    private async Task DisplayAsync(bool keepSelection = false, EntryViewModel? preferredSelection = null, bool rebuild = false)
     {
         var request = ++_displayRequest;
         try
@@ -258,16 +272,105 @@ public sealed partial class PasswordsViewModel : ObservableObject
 
             RefreshSshKeyOptions();
             var selection = preferredSelection ?? (keepSelection ? Selected : null);
-            Displayed = list;
-            Groups = groups;
+            if (rebuild)
+                Groups = new ObservableCollection<EntryGroup>(groups);
+            else
+                UpdateGroups(groups);
             DisplayedCount = list.Count;
-            if (IsEditing)
-                return;
-            Selected = (selection is null ? null : list.Find(e => e.Id == selection.Id)) ?? list.FirstOrDefault();
+            if (!IsEditing)
+                Selected = (selection is null ? null : list.Find(e => e.Id == selection.Id)) ?? list.FirstOrDefault();
+            // Last: the list selects the row of Selected again when Displayed changes.
+            Displayed = list;
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, string.Empty);
+        }
+    }
+
+    /// <summary>Brings <see cref="Groups"/> to <paramref name="target"/> with as few removals and insertions as it takes.</summary>
+    private void UpdateGroups(IReadOnlyList<EntryGroup> target)
+    {
+        IsUpdatingList = true;
+        try
+        {
+            var headers = target.Select(group => group.Header).ToHashSet();
+            for (var index = Groups.Count - 1; index >= 0; index--)
+            {
+                if (!headers.Contains(Groups[index].Header))
+                    Groups.RemoveAt(index);
+            }
+
+            for (var index = 0; index < target.Count; index++)
+            {
+                var wanted = target[index];
+                var found = -1;
+                for (var other = index; other < Groups.Count; other++)
+                {
+                    if (Groups[other].Header == wanted.Header)
+                    {
+                        found = other;
+                        break;
+                    }
+                }
+
+                if (found < 0)
+                {
+                    // A new header comes with its rows.
+                    Groups.Insert(index, wanted);
+                    continue;
+                }
+                if (found != index)
+                {
+                    var group = Groups[found];
+                    Groups.RemoveAt(found);
+                    Groups.Insert(index, group);
+                }
+                UpdateEntries(Groups[index], wanted);
+            }
+        }
+        finally
+        {
+            IsUpdatingList = false;
+        }
+    }
+
+    /// <summary>Rows are matched by entry id: a saved edit is a new view model of the same entry and takes its row.</summary>
+    private static void UpdateEntries(EntryGroup current, EntryGroup target)
+    {
+        var ids = target.Select(entry => entry.Id).ToHashSet();
+        for (var index = current.Count - 1; index >= 0; index--)
+        {
+            if (!ids.Contains(current[index].Id))
+                current.RemoveAt(index);
+        }
+
+        for (var index = 0; index < target.Count; index++)
+        {
+            var wanted = target[index];
+            var found = -1;
+            for (var other = index; other < current.Count; other++)
+            {
+                if (current[other].Id == wanted.Id)
+                {
+                    found = other;
+                    break;
+                }
+            }
+
+            if (found < 0)
+            {
+                current.Insert(index, wanted);
+            }
+            else if (found != index)
+            {
+                current.RemoveAt(found);
+                current.Insert(index, wanted);
+            }
+            else if (!ReferenceEquals(current[index], wanted))
+            {
+                current[index] = wanted;
+            }
         }
     }
 

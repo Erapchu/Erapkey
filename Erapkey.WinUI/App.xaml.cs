@@ -35,6 +35,7 @@ public sealed partial class App : Application
     private IServiceScope? _vaultScope;
     private Task _pendingLock = Task.CompletedTask;
     private MessageWindow? _messageWindow;
+    private bool _popupCursorInstalled;
     private VaultAutoLock? _autoLock;
     private NotifyIcon? _trayIcon;
     private IntPtr _trayIconHandle;
@@ -92,6 +93,8 @@ public sealed partial class App : Application
         Window = new MainWindow(_settings);
         Window.Closed += (_, _) => Quit();
         Window.ShowUnlock(CreateUnlockViewModel());
+        // Menus and drop-downs otherwise open with a stale busy or resize cursor (microsoft-ui-xaml #8829).
+        _popupCursorInstalled = PopupCursor.Install(() => Window);
         Window.Activate();
         Window.OfferWindowsHello();
         _ = PrepareAsync();
@@ -139,6 +142,8 @@ public sealed partial class App : Application
             }
         });
         FavIconImages.Initialize(_rootServices.GetRequiredService<FavIconCollector>());
+        if (!_popupCursorInstalled)
+            _rootServices.GetRequiredService<ILogger<App>>().LogWarning("SetWinEventHook failed: menus may open with a stale cursor");
         return _rootServices;
     }
 

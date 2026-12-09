@@ -139,11 +139,12 @@ public sealed partial class PasswordsPage : Page
 
         e.Handled = true;
         _menuEntry = entry;
-        var options = new FlyoutShowOptions();
         // A key press (Shift+F10, the menu key) has no position: the menu then opens at the row.
+        var options = new FlyoutShowOptions();
         if (e.TryGetPosition(row, out var point))
             options.Position = point;
-        ((MenuFlyout)Resources["RowMenu"]).ShowAt(row, options);
+        // The field the XAML compiler made: in a Native AOT build, Resources["RowMenu"] does not cast to MenuFlyout.
+        RowMenu.ShowAt(row, options);
     }
 
     private void EditEntry_Click(object sender, RoutedEventArgs e)

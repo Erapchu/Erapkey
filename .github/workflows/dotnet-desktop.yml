@@ -23,8 +23,9 @@ jobs:
       # Both clients build Erapkey.exe with the same version and ship as the same Velopack package,
       # so a release of either one updates an installed copy.
       PROJECT_PATH: ${{ inputs.client == 'WinUI' && '.\Erapkey.WinUI\Erapkey.WinUI.csproj' || '.\Erapkey.Desktop\Erapkey.Desktop.csproj' }}
-      # WPF ships as a single file; WinUI ships as a folder, since the Windows App SDK is not bundled into one.
-      PUBLISH_SINGLE_FILE: ${{ inputs.client == 'WinUI' && 'false' || 'true' }}
+      # WPF ships as a single ReadyToRun file. WinUI ships as a folder, since the Windows App SDK is not bundled
+      # into one, and its csproj compiles a Release publish with Native AOT.
+      PUBLISH_FLAGS: ${{ inputs.client == 'WinUI' && '/p:PublishSingleFile=false' || '/p:PublishReadyToRun=true /p:PublishSingleFile=true' }}
       PUBLISH_DIR: ${{ github.workspace }}\publish\
       CONFIGURATION: Release
     steps:
@@ -63,7 +64,7 @@ jobs:
       if: steps.version.outputs.published == 'false'
       run: |
         "Client: ${{ inputs.client || 'WPF' }}" >> $env:GITHUB_STEP_SUMMARY
-        msbuild $env:PROJECT_PATH /t:Publish /p:Configuration=$env:CONFIGURATION /p:RuntimeIdentifier=win-x64 /p:SelfContained=true /p:PublishReadyToRun=true /p:PublishSingleFile=$env:PUBLISH_SINGLE_FILE "/p:PublishDir=$env:PUBLISH_DIR"
+        msbuild $env:PROJECT_PATH /t:Publish /p:Configuration=$env:CONFIGURATION /p:RuntimeIdentifier=win-x64 /p:SelfContained=true $env:PUBLISH_FLAGS.Split(' ') "/p:PublishDir=$env:PUBLISH_DIR"
     - name: Install Velopack CLI
       if: steps.version.outputs.published == 'false'
       run: dotnet tool install -g vpk --version 1.2.161

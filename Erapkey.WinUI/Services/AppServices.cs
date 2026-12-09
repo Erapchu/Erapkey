@@ -15,6 +15,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NLog.Extensions.Logging;
+using System.Runtime.CompilerServices;
 
 namespace Erapkey.WinUI.Services;
 
@@ -109,7 +110,10 @@ internal static class AppServices
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["NLog:variables:logDir"] = Constants.LogsDirectoryPath,
-            })
+                // Native AOT keeps no method metadata for stack frames, so ${callsite} names only Program.Main.
+                // The logger's category (the class that logs) is the closest that still works.
+                ["NLog:variables:logSource"] = RuntimeFeature.IsDynamicCodeSupported ? null : "${logger:shortName=true}",
+            }.Where(setting => setting.Value != null))
             .Build();
     }
 }

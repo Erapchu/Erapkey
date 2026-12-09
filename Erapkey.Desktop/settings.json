@@ -9,7 +9,8 @@
       "logName": "Erapkey",
       "logDir": "${specialfolder:folder=LocalApplicationData}/Erapkey/Logs",
       "logDirArchive": "${var:logDir}/Archive",
-      "logLayout": "[${date:format=yyyy-MM-dd HH\\:mm\\:ss,fff}] ${level:uppercase=true:padding=5} [${threadid:padding=2}] ${callsite:includeNamespace=False:cleanNamesOfAnonymousDelegates=True:cleanNamesOfAsyncContinuations=True}> ${message} ${exception:format=toString:innerFormat=toString}"
+      "logSource": "${callsite:includeNamespace=False:cleanNamesOfAnonymousDelegates=True:cleanNamesOfAsyncContinuations=True}",
+      "logLayout": "[${date:format=yyyy-MM-dd HH\\:mm\\:ss,fff}] ${level:uppercase=true:padding=5} [${threadid:padding=2}] ${logSource}> ${message} ${exception:format=toString:innerFormat=toString}"
     },
     "targets": {
       "async": true,

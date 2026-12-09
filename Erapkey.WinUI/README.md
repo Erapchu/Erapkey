@@ -93,5 +93,7 @@ The executable is `Erapkey.exe`, like the WPF one. They share the single-instanc
 
 `.github/workflows/dotnet-desktop.yml` ("Build and create release", run by hand on master) has a `client` input: `WPF` (default) or `WinUI`.
 
-- Either client is published as a self-contained win-x64 build with ReadyToRun. WPF is a single file; WinUI is a folder, as the Windows App SDK can't be bundled into one file.
+- Either client is published as a self-contained win-x64 build. WPF is a single ReadyToRun file (WPF does not support Native AOT). WinUI is compiled with Native AOT in Release (`PublishAot` in the csproj) and ships as a folder, as the Windows App SDK can't be bundled into one file.
+- Native AOT needs the C++ build tools (MSVC linker) on the build machine: `windows-latest` has them; locally, the "Desktop development with C++" workload.
+- Measured on one machine, warm start to the password box: WinUI AOT about 0.23 s, WinUI ReadyToRun 0.42 s, WPF 0.58 s. After unlock, AOT uses about 20 MB less private memory than ReadyToRun.
 - Both are released under the same version and Velopack package (`Erapkey.App`, `Erapkey.exe`). Releasing WinUI therefore updates installed copies to the WinUI client, and a later WPF release switches them back.

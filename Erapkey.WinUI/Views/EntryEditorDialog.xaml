@@ -91,7 +91,13 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <ComboBox HorizontalAlignment="Stretch" Header="{h:Loc Key=PaymentSystem}" ItemsSource="{x:Bind BrandOptions}"
-                                  SelectedItem="{x:Bind SelectedBrand, Mode=TwoWay}" DisplayMemberPath="Name" />
+                                  SelectedItem="{x:Bind SelectedBrand, Mode=TwoWay}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:BrandOption">
+                                    <TextBlock Text="{x:Bind Name}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
                         <Button Grid.Column="1" VerticalAlignment="Bottom" Command="{x:Bind DetectBrandCommand}" Content="{h:Loc Key=DetectCardBrand}"
                                 Visibility="{x:Bind h:Ui.Show(IsBrandChosen), Mode=OneWay}" />
                     </Grid>

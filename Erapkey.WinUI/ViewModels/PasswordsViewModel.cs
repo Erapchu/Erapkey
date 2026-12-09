@@ -13,7 +13,11 @@ using System.ComponentModel;
 namespace Erapkey.WinUI.ViewModels;
 
 /// <summary>Entries under one list header: an initial when sorted by name, otherwise a month.</summary>
-public sealed class EntryGroup(string header, IEnumerable<EntryViewModel> items) : ObservableCollection<EntryViewModel>(items)
+/// <remarks>
+/// Partial so that CsWinRT generates its COM interfaces for Native AOT: XAML gets a group as a plain object and asks
+/// it for its items. Without them a release build shows the headers and no rows.
+/// </remarks>
+public sealed partial class EntryGroup(string header, IEnumerable<EntryViewModel> items) : ObservableCollection<EntryViewModel>(items)
 {
     public string Header { get; } = header;
 }

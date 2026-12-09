@@ -26,6 +26,15 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
+  <!--
+    A release is compiled ahead of time to native code: it starts in about half the time of ReadyToRun and uses less
+    memory. Debug builds keep the JIT, for hot reload and quick builds. ReadyToRun does not apply to a native build.
+  -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <PublishAot>true</PublishAot>
+    <PublishReadyToRun>false</PublishReadyToRun>
+  </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Erapkey.Core\Erapkey.Core.csproj" />
     <ProjectReference Include="..\Erapkey.Windows\Erapkey.Windows.csproj" />
@@ -88,6 +97,19 @@
              RemoveProperties="PublishSingleFile;PublishReadyToRun"
              Properties="Configuration=$(Configuration);RuntimeIdentifier=win-x64;_IsPublishing=true;SelfContained=true;PublishDir=$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(PublishDir)'))" />
     <Delete Files="$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(PublishDir)'))Erapkey.NativeHost.pdb" />
+  </Target>
+
+  <!--
+    Native AOT compiles in only the satellite assemblies of packages and of this project, and leaves those of project
+    references (Erapkey.Language's ru\Erapkey.Language.resources.dll) as loose files it cannot load: the UI would be
+    English whatever the setting. Hand them to the compiler too.
+  -->
+  <Target Name="CompileReferencedSatelliteAssemblies" AfterTargets="_ComputeIlcCompileInputs" BeforeTargets="ComputeIlcCompileInputs"
+          Condition="'$(PublishAot)' == 'true'">
+    <ItemGroup>
+      <IlcSatelliteAssembly Include="@(ResolvedFileToPublish)"
+                            Condition="'%(ResolvedFileToPublish.Extension)' == '.dll' And $([System.String]::Copy('%(ResolvedFileToPublish.Filename)').EndsWith('.resources')) And '%(ResolvedFileToPublish.AssetType)' != 'resources'" />
+    </ItemGroup>
   </Target>
 
   <!-- Unpackaged publish omits the app PRI: https://github.com/microsoft/WindowsAppSDK/issues/6720 -->

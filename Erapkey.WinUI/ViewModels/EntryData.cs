@@ -566,11 +566,6 @@ public sealed partial class CardEntry(CardData model, EntryViewModel entry) : En
 
     public bool IsExpired => CardNumbers.IsExpired(Expiry, DateTime.Today);
 
-    public sealed record BrandOption(CardBrand Brand, string Name)
-    {
-        public override string ToString() => Name;
-    }
-
     /// <summary>The networks the user can choose from.</summary>
     public IReadOnlyList<BrandOption> BrandOptions { get; } = new[]
     {
@@ -658,6 +653,12 @@ public sealed partial class CardEntry(CardData model, EntryViewModel entry) : En
 }
 
 /// <summary>An SSH server, ported from the WPF HostViewModel.</summary>
+/// <summary>A payment network in the card editor's list.</summary>
+public sealed record BrandOption(CardBrand Brand, string Name)
+{
+    public override string ToString() => Name;
+}
+
 public sealed partial class HostEntry(HostData model, EntryViewModel entry) : EntryData(entry)
 {
     private string? _portText;

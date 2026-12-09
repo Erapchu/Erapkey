@@ -2,7 +2,9 @@ using Erapkey.WinUI.ViewModels;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
 using System.ComponentModel;
 using Windows.ApplicationModel.DataTransfer;
@@ -18,6 +20,8 @@ public sealed partial class PasswordsPage : Page
     private readonly DispatcherQueueTimer _timer;
     private bool _syncing;
     private TransitionCollection? _rowTransitions;
+    // The entry whose row menu is open.
+    private EntryViewModel? _menuEntry;
 
     public PasswordsPage()
     {
@@ -121,15 +125,36 @@ public sealed partial class PasswordsPage : Page
             ViewModel.NewItemCommand.Execute(type.ToString());
     }
 
+    /// <summary>
+    /// Opens the row menu for the row under the pointer, wherever on the row it is: the menu used to sit on the
+    /// row's content and missed clicks on its empty parts. A request outside the rows (a header) opens nothing.
+    /// </summary>
+    private void EntriesList_ContextRequested(UIElement sender, ContextRequestedEventArgs e)
+    {
+        var element = e.OriginalSource as DependencyObject;
+        while (element is not null and not ListViewItem)
+            element = VisualTreeHelper.GetParent(element);
+        if (element is not ListViewItem row || EntriesList.ItemFromContainer(row) is not EntryViewModel entry)
+            return;
+
+        e.Handled = true;
+        _menuEntry = entry;
+        var options = new FlyoutShowOptions();
+        // A key press (Shift+F10, the menu key) has no position: the menu then opens at the row.
+        if (e.TryGetPosition(row, out var point))
+            options.Position = point;
+        ((MenuFlyout)Resources["RowMenu"]).ShowAt(row, options);
+    }
+
     private void EditEntry_Click(object sender, RoutedEventArgs e)
     {
-        if ((sender as FrameworkElement)?.DataContext is EntryViewModel entry)
+        if (_menuEntry is { } entry)
             ViewModel.EditEntry(entry);
     }
 
     private void DeleteEntry_Click(object sender, RoutedEventArgs e)
     {
-        if ((sender as FrameworkElement)?.DataContext is not EntryViewModel entry)
+        if (_menuEntry is not { } entry)
             return;
         ViewModel.Selected = entry;
         // The question shows at the row the context menu was opened on.

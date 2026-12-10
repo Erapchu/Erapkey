@@ -195,7 +195,7 @@ public sealed partial class PasswordsPage : Page
         DetailsColumn.Width = new GridLength(ratio, GridUnitType.Star);
     }
 
-    private void Splitter_ManipulationCompleted(object sender, ManipulationCompletedRoutedEventArgs e) => SavePaneRatio();
+    private void Splitter_Resized(object? sender, EventArgs e) => SavePaneRatio();
 
     private void SavePaneRatio()
     {

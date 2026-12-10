@@ -100,12 +100,6 @@
         </NavigationView>
 
         <!-- Short status messages: "Text copied!", "moved to Deleted". -->
-        <InfoBar
-            x:Name="Status"
-            Margin="226,0,16,16"
-            HorizontalAlignment="Center"
-            VerticalAlignment="Bottom"
-            IsClosable="False"
-            Severity="Informational" />
+        <views:Toast x:Name="Toast" />
     </Grid>
 </UserControl>

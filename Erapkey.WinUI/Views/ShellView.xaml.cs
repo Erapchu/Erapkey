@@ -26,7 +26,6 @@ public sealed partial class ShellView : UserControl, IDialogService
     };
 
     private readonly DialogService _dialogs;
-    private readonly DispatcherQueueTimer _statusTimer;
 
     public ShellView(MainViewModel viewModel, DialogService dialogs, bool openSettings)
     {
@@ -34,10 +33,6 @@ public sealed partial class ShellView : UserControl, IDialogService
         ViewModel.Dialogs = this;
         _dialogs = dialogs;
         InitializeComponent();
-
-        _statusTimer = DispatcherQueue.CreateTimer();
-        _statusTimer.Interval = TimeSpan.FromSeconds(2.5);
-        _statusTimer.Tick += (_, _) => { _statusTimer.Stop(); Status.IsOpen = false; };
 
         WeakReferenceMessenger.Default.Register<ShellView, CopyRequest>(this, static (v, m) => v.Copy(m.Text));
         WeakReferenceMessenger.Default.Register<ShellView, StatusRequest>(this, static (v, m) => v.ShowStatus(m.Text));
@@ -64,7 +59,7 @@ public sealed partial class ShellView : UserControl, IDialogService
     /// <summary>Stops listening when the vault locks or the language changes.</summary>
     private void Detach()
     {
-        _statusTimer.Stop();
+        Toast.Hide(animate: false);
         WeakReferenceMessenger.Default.UnregisterAll(this);
         ViewModel.PropertyChanged -= ViewModel_PropertyChanged;
         ViewModel.Settings.PropertyChanged -= Settings_PropertyChanged;
@@ -202,16 +197,10 @@ public sealed partial class ShellView : UserControl, IDialogService
     public void Copy(string text)
     {
         WindowsClipboard.SetText(text);
-        ShowStatus(L.Get("TextCopied"));
+        Toast.Show(L.Get("TextCopied"), ToastIcon.Copied);
     }
 
-    public void ShowStatus(string message)
-    {
-        Status.Message = message;
-        Status.IsOpen = true;
-        _statusTimer.Stop();
-        _statusTimer.Start();
-    }
+    public void ShowStatus(string message) => Toast.Show(message, ToastIcon.Info);
 
     public Task<bool> ConfirmAsync(string title, string message, string primaryButton) =>
         _dialogs.ConfirmAsync(title, message, primaryButton);

@@ -134,11 +134,21 @@ public sealed partial class ShellView : UserControl, IDialogService
             _ => typeof(PasswordsPage)
         };
         // Categories and groups share one page that filters its list, as in the WPF window.
-        if (CurrentPage != page)
-            ContentFrame.Navigate(page, null, Ui.Transition(new EntranceNavigationTransitionInfo()));
-        else
+        if (CurrentPage == page)
+        {
             ViewModel.SetHeader(null);
+            return;
+        }
+        // Into the settings and back out of them drills in, as the WinUI Gallery does; other pages enter.
+        NavigationTransitionInfo transition = IsSettings(page) != IsSettings(CurrentPage)
+            ? new DrillInNavigationTransitionInfo()
+            : new EntranceNavigationTransitionInfo();
+        ContentFrame.Navigate(page, null, Ui.Transition(transition));
     }
+
+    /// <summary>The list of settings or one of its pages.</summary>
+    private static bool IsSettings(Type? page) =>
+        page == typeof(SettingsPage) || (page is not null && SettingsPages.ContainsKey(page));
 
     /// <summary>
     /// The sidebar entry behind a container. The items' DataContext stays null (their templates use x:Bind),
@@ -153,7 +163,7 @@ public sealed partial class ShellView : UserControl, IDialogService
         if (item is NavAction action)
             action.Command.Execute(null);
         // Settings again from one of its pages slides back to the list of settings. From any other page,
-        // the selection change opens it with the same entrance as Deleted.
+        // the selection change drills into it.
         else if (item == ViewModel.SettingsItem
                  && CurrentPage is { } page && SettingsPages.ContainsKey(page))
             ContentFrame.Navigate(typeof(SettingsPage), null,

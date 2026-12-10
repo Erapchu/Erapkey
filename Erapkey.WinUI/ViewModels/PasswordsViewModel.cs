@@ -665,13 +665,14 @@ public sealed partial class PasswordsViewModel : ObservableObject
             .Select(e => new SshKeyOption(e.Id, e.Name, ((SshKeyEntry)e.Data).KeyType))
             .Prepend(SshKeyOption.None)
             .ToList();
-        if (options.SequenceEqual(SshKeyOptions))
-            return;
-        SshKeyOptions = options;
+        if (!options.SequenceEqual(SshKeyOptions))
+            SshKeyOptions = options;
+        // Also when the keys are the same: a reload or a save makes new host view models, which start with no keys
+        // and showed every linked key as "not found".
         foreach (var entry in _entries)
         {
-            if (entry.Data is HostEntry host)
-                host.SshKeyOptions = options;
+            if (entry.Data is HostEntry host && !ReferenceEquals(host.SshKeyOptions, SshKeyOptions))
+                host.SshKeyOptions = SshKeyOptions;
         }
     }
 

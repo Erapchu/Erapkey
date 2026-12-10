@@ -1,0 +1,84 @@
+@inject VaultSession Session
+
+<div class="vault @(_selected is null ? "" : "has-selection")">
+    <section class="list-pane" aria-label="Записи">
+        <div class="list-tools">
+            <FluentTextInput @bind-Value="_search" Immediate="true" TextInputType="TextInputType.Search"
+                             Placeholder="Поиск" AutoComplete="off" Width="100%"
+                             StartTemplate="@SearchIcon" />
+            @if (Session.Groups.Count > 0)
+            {
+                <div class="groups" role="tablist">
+                    <button role="tab" class="chip @(_groupId is null ? "selected" : "")" @onclick="() => _groupId = null">Все</button>
+                    @foreach (var group in Session.Groups)
+                    {
+                        <button role="tab" class="chip @(_groupId == group.Id ? "selected" : "")" @onclick="() => _groupId = group.Id">@group.Name</button>
+                    }
+                </div>
+            }
+        </div>
+
+        @{
+            var entries = Filtered().ToList();
+        }
+        @if (entries.Count == 0)
+        {
+            <p class="empty">@(Session.Entries.Count == 0 ? "В хранилище нет записей." : "Ничего не найдено.")</p>
+        }
+        else
+        {
+            <ul class="entries">
+                @foreach (var section in entries.GroupBy(entry => entry.Initial))
+                {
+                    <li class="entries-header">@section.Key</li>
+                    @foreach (var entry in section)
+                    {
+                        <li>
+                            <button class="entry @(_selected?.Id == entry.Id ? "selected" : "")" @onclick="() => _selected = entry">
+                                <span class="avatar" aria-hidden="true">@entry.Initial</span>
+                                <span class="entry-text">
+                                    <span class="entry-name">@(string.IsNullOrWhiteSpace(entry.Name) ? "Без названия" : entry.Name)</span>
+                                    <span class="entry-subtitle">@entry.Subtitle</span>
+                                </span>
+                            </button>
+                        </li>
+                    }
+                }
+            </ul>
+        }
+    </section>
+
+    <section class="detail-pane" aria-label="Запись">
+        @if (_selected is not null && Session.Entries.FirstOrDefault(entry => entry.Id == _selected.Id) is { } current)
+        {
+            <EntryDetails @key="current.Id" Entry="current" OnBack="() => _selected = null" />
+        }
+        else
+        {
+            <p class="empty">Выберите запись</p>
+        }
+    </section>
+</div>
+
+@code {
+    private string? _search;
+    private Guid? _groupId;
+    private VaultEntry? _selected;
+
+    private static readonly RenderFragment SearchIcon = @<FluentIcon Value="@(new Icons.Regular.Size16.Search())" />;
+
+    private IEnumerable<VaultEntry> Filtered()
+    {
+        IEnumerable<VaultEntry> entries = Session.Entries;
+        if (_groupId is { } groupId)
+            entries = entries.Where(entry => entry.Group?.Id == groupId);
+
+        if (!string.IsNullOrWhiteSpace(_search))
+        {
+            var search = new CredentialSearch(_search.Trim());
+            entries = entries.Where(entry => search.MatchesAny(entry.SearchableTexts!));
+        }
+
+        return entries;
+    }
+}

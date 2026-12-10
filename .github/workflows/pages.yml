@@ -1,6 +1,8 @@
 name: Deploy website to GitHub Pages
 
-# Publishes the static site in web/ to https://erapchu.github.io/erapkey/.
+# Publishes the static site in web/ to https://erapchu.github.io/erapkey/ and Erapkey Web (Erapkey.Web, a Blazor
+# WebAssembly app) under https://erapchu.github.io/erapkey/app/. The release workflow calls it after each release,
+# so the web client always reads the vault format of the latest desktop version.
 # Requires Settings → Pages → Build and deployment → Source: GitHub Actions.
 
 on:
@@ -10,6 +12,7 @@ on:
       - 'web/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -20,18 +23,65 @@ concurrency:
   group: pages
   cancel-in-progress: false
 
+env:
+  APP_BASE_PATH: /erapkey/app/
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+      - name: Install .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Install WebAssembly build tools
+        run: dotnet workload install wasm-tools
+      - name: Write Yandex OAuth client id
+        env:
+          YANDEX_CLIENT_ID: ${{ secrets.YANDEX_CLIENT_ID }}
+        run: |
+          if [ -z "$YANDEX_CLIENT_ID" ]; then
+            echo "::warning::YANDEX_CLIENT_ID is not set: Erapkey Web is published without Yandex sign-in."
+          fi
+          jq -n --arg id "$YANDEX_CLIENT_ID" '{Yandex: {ClientId: $id}}' > Erapkey.Web/wwwroot/appsettings.json
+      - name: Publish Erapkey Web
+        # AOT: Argon2 unlocks in about 0.4 s instead of 3 s on a desktop, several times faster on phones.
+        run: dotnet publish Erapkey.Web/Erapkey.Web.csproj -c Release -p:RunAOTCompilation=true -o publish/web
+      - name: Assemble site
+        run: |
+          mkdir -p site
+          cp -r web/. site/
+          cp -r publish/web/wwwroot site/app
+          python3 - <<'EOF'
+          import base64, hashlib, os, pathlib, re
+          app = pathlib.Path('site/app')
+          base = os.environ['APP_BASE_PATH']
+          index = app / 'index.html'
+          html = index.read_bytes()
+          if b'<base href="/" />' not in html:
+              raise SystemExit('index.html has no <base href="/" /> to replace')
+          index.write_bytes(html.replace(b'<base href="/" />', f'<base href="{base}" />'.encode(), 1))
+          # The service worker checks every asset against its hash: update the one of index.html.
+          digest = 'sha256-' + base64.b64encode(hashlib.sha256(index.read_bytes()).digest()).decode()
+          manifest = app / 'service-worker-assets.js'
+          text, count = re.subn(r'"hash": "[^"]+",(\s*)"url": "index\.html"', f'"hash": "{digest}",\\1"url": "index.html"',
+                                manifest.read_text(encoding='utf-8'))
+          if count != 1:
+              raise SystemExit('index.html not found in service-worker-assets.js')
+          manifest.write_text(text, encoding='utf-8')
+          # GitHub Pages compresses by itself and never serves these; the index.html ones are now stale.
+          for path in app.rglob('*'):
+              if path.suffix in ('.br', '.gz'):
+                  path.unlink()
+          EOF
       - name: Configure Pages
         uses: actions/configure-pages@v6
       - name: Upload site
         uses: actions/upload-pages-artifact@v5
         with:
-          path: web
+          path: site
 
   deploy:
     needs: build

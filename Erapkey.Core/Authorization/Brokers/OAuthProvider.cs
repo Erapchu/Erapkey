@@ -64,23 +64,13 @@ namespace Erapkey.Core.Authorization.Brokers
             var state = OAuthHelper.CreateRandomUrlToken();
             var verifier = OAuthHelper.CreateRandomUrlToken();
 
-            var query = OAuthHelper.GetHttpQSCollection();
-            query["response_type"] = "code";
-            query["client_id"] = ClientId;
-            query["redirect_uri"] = redirectUri.AbsoluteUri;
-            query["scope"] = Scopes;
-            query["state"] = state;
-            query["code_challenge"] = OAuthHelper.CreatePkceChallenge(verifier);
-            query["code_challenge_method"] = "S256";
-            FillAuthorizationQuery(query);
-
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeout.CancelAfter(AuthorizationTimeout);
 
             AuthorizationCodeResponseUrl callback;
             using (var listener = StartCallbackListener(redirectUri))
             {
-                OAuthHelper.OpenBrowser(new Uri($"{AuthEndpoint}?{query}"));
+                OAuthHelper.OpenBrowser(BuildAuthorizationUri(redirectUri, state, verifier));
                 callback = await OAuthHelper.GetResponseFromListener(listener, CallbackResponseText, timeout.Token)
                     .ConfigureAwait(false);
             }
@@ -91,16 +81,43 @@ namespace Erapkey.Core.Authorization.Brokers
             if (callback.Error != null || string.IsNullOrWhiteSpace(callback.Code))
                 throw new InvalidOperationException($"The OAuth authorization was declined or failed ({callback.Error}).");
 
+            return await ExchangeCodeAsync(callback.Code, verifier, redirectUri, cancellationToken).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// The authorization request with PKCE. A browser application navigates to it itself and keeps
+        /// <paramref name="state"/> and <paramref name="verifier"/> until the provider redirects back.
+        /// </summary>
+        internal Uri BuildAuthorizationUri(Uri redirectUri, string state, string verifier)
+        {
+            if (!IsConfigured)
+                throw new InvalidOperationException($"{GetType().Name}: OAuth client credentials are missing.");
+
+            var query = OAuthHelper.GetHttpQSCollection();
+            query["response_type"] = "code";
+            query["client_id"] = ClientId;
+            query["redirect_uri"] = redirectUri.AbsoluteUri;
+            query["scope"] = Scopes;
+            query["state"] = state;
+            query["code_challenge"] = OAuthHelper.CreatePkceChallenge(verifier);
+            query["code_challenge_method"] = "S256";
+            FillAuthorizationQuery(query);
+            return new Uri($"{AuthEndpoint}?{query}");
+        }
+
+        /// <summary>Exchanges the authorization code of a request made with <paramref name="verifier"/> for tokens.</summary>
+        internal Task<OAuthInfo> ExchangeCodeAsync(string code, string verifier, Uri redirectUri, CancellationToken cancellationToken)
+        {
             var form = new Dictionary<string, string>
             {
                 ["grant_type"] = "authorization_code",
-                ["code"] = callback.Code,
+                ["code"] = code,
                 ["code_verifier"] = verifier
             };
             if (IncludeRedirectUriInTokenRequest)
                 form["redirect_uri"] = redirectUri.AbsoluteUri;
 
-            return await RequestTokenAsync(form, previous: null, cancellationToken).ConfigureAwait(false);
+            return RequestTokenAsync(form, previous: null, cancellationToken);
         }
 
         public Task<OAuthInfo> RefreshTokenAsync(OAuthInfo oAuthInfo, CancellationToken cancellationToken)

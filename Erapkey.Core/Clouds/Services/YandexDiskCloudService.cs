@@ -25,6 +25,13 @@ namespace Erapkey.Core.Clouds.Services
 
         public YandexDiskCloudService(YandexOAuthProvider oauthProvider, YandexDiskTokenHolder tokenHolder,
             IHttpClientFactory httpClientFactory)
+            : this(oauthProvider, (ITokenHolder)tokenHolder, httpClientFactory)
+        {
+        }
+
+        /// <summary>For hosts that keep the token elsewhere (the browser). Internal, so DI keeps using the public one.</summary>
+        internal YandexDiskCloudService(YandexOAuthProvider oauthProvider, ITokenHolder tokenHolder,
+            IHttpClientFactory httpClientFactory)
         {
             OAuthProvider = oauthProvider;
             TokenHolder = tokenHolder;

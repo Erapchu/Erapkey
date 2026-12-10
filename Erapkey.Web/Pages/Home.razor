@@ -1,237 +1,128 @@
-﻿@page "/"
-@using System.Diagnostics
-@using System.Runtime.InteropServices
-@using System.Security.Cryptography
-@using Erapkey.Core.Models
-@using Erapkey.Core.Services
+@page "/"
+@implements IDisposable
+@inject VaultSession Session
 
-<PageTitle>Erapkey Web — прототип</PageTitle>
+<PageTitle>Erapkey</PageTitle>
 
-<main class="spike">
-    <h1>Erapkey Web — прототип</h1>
-
-    <section>
-        <h2>Среда</h2>
-        <ul>
-            <li>ОС: @RuntimeInformation.OSDescription, @RuntimeInformation.ProcessArchitecture</li>
-            <li>.NET: @RuntimeInformation.FrameworkDescription</li>
-            <li>AesGcm.IsSupported: @AesGcm.IsSupported (false — значит работает AES-GCM из BouncyCastle)</li>
-            <li>Потоков: @Environment.ProcessorCount</li>
-        </ul>
-    </section>
-
-    <section>
-        <h2>Argon2id (64 МиБ, 3 итерации, p=4)</h2>
-        <p>Создание ключа хранилища, как при первом запуске или смене пароля. Каждый прогон — один Argon2.</p>
-        <button disabled="@_busy" @onclick="BenchmarkArgon2">Замерить 3 раза</button>
-        @if (_argon2Times.Count > 0)
+<header class="app-bar">
+    <span class="app-title">Erapkey</span>
+    <div class="app-bar-actions">
+        @if (Session.IsSignedIn && Session.State is not (VaultState.Loading or VaultState.NotConfigured))
         {
-            <p>
-                Время, мс: @string.Join(" / ", _argon2Times.Select(t => t.ToString("0")))
-                — медиана <strong>@_argon2Times.Order().ElementAt(_argon2Times.Count / 2).ToString("0") мс</strong>
-            </p>
+            <FluentButton Appearance="ButtonAppearance.Transparent" IconOnly="true" Title="Обновить с Яндекс.Диска"
+                          IconStart="@(new Icons.Regular.Size20.ArrowSync())" Loading="@Session.IsRefreshing"
+                          OnClick="Session.RefreshAsync" />
         }
-    </section>
+        @if (Session.State == VaultState.Unlocked)
+        {
+            <FluentButton Appearance="ButtonAppearance.Transparent" IconOnly="true" Title="Заблокировать"
+                          IconStart="@(new Icons.Regular.Size20.LockClosed())" OnClick="Session.Lock" />
+        }
+        <div class="menu-anchor">
+            <FluentButton Appearance="ButtonAppearance.Transparent" IconOnly="true" Title="Ещё"
+                          IconStart="@(new Icons.Regular.Size20.MoreVertical())" OnClick="() => _menuOpen = !_menuOpen" />
+            @if (_menuOpen)
+            {
+                <div class="menu-scrim" @onclick="() => _menuOpen = false"></div>
+                <div class="menu" role="menu">
+                    <a class="menu-item" role="menuitem" href="bench" @onclick="() => _menuOpen = false">Замеры скорости</a>
+                    <button class="menu-item danger" role="menuitem" @onclick="AskForget">Забыть это устройство…</button>
+                </div>
+            }
+        </div>
+    </div>
+</header>
 
-    <section>
-        <h2>Тестовое хранилище: запись и чтение</h2>
-        <label>Записей: <input type="number" min="1" max="20000" @bind="_entryCount" /></label>
-        <button disabled="@_busy" @onclick="RoundTrip">Создать, зашифровать, открыть</button>
-        @if (_testVault is not null)
-        {
-            <button @onclick="DownloadTestVault">Скачать .dat</button>
-        }
-        @if (_roundTrip is not null)
-        {
-            <p>@_roundTrip</p>
-        }
-    </section>
-
-    <section>
-        <h2>Открыть файл хранилища</h2>
-        <p>Только тестовое хранилище: настоящий мастер-пароль сюда не вводите.</p>
-        <InputFile OnChange="FileChosen" accept=".dat" />
-        <input type="password" placeholder="Мастер-пароль тестового хранилища" @bind="_password" />
-        <button disabled="@(_busy || _file is null)" @onclick="OpenFile">Открыть</button>
-        @if (_openResult is not null)
-        {
-            <p>@_openResult</p>
-        }
-        @if (_opened is not null)
-        {
-            <ul class="entries">
-                @foreach (var credential in _opened.Credentials.Take(30))
-                {
-                    <li>
-                        <strong>@credential.NameField.Value</strong>
-                        <span>@credential.Login.LoginField.Value</span>
-                        <span>@credential.Login.SiteField.Value</span>
-                        @if (credential.Login.Totp is { } totp && TotpService.TryGetCode(totp, DateTime.UtcNow, out var otp, out var seconds))
-                        {
-                            <code>@otp (@seconds с)</code>
-                        }
-                    </li>
-                }
-            </ul>
-        }
-    </section>
-
-    <section>
-        <h2>Стойкость пароля (zxcvbn)</h2>
-        <input type="text" placeholder="Пароль" @bind="_strengthInput" @bind:event="oninput" @bind:after="EvaluateStrength" />
-        @if (_strength is not null)
-        {
-            <p>@_strength</p>
-        }
-    </section>
-
-    @if (_error is not null)
+<main class="app-content">
+    @if (Session.Message is { } message)
     {
-        <pre class="error">@_error</pre>
+        <FluentMessageBar Intent="MessageBarIntent.Warning" Title="@message" />
+    }
+
+    @switch (Session.State)
+    {
+        case VaultState.Loading:
+            <div class="center"><FluentSpinner Size="SpinnerSize.Large" /></div>
+            break;
+
+        case VaultState.NotConfigured:
+            <div class="card-page">
+                <h1>Вход в Яндекс не настроен</h1>
+                <p>В этой сборке нет идентификатора OAuth-приложения Яндекса (<code>Yandex:ClientId</code> в <code>appsettings.json</code>).</p>
+            </div>
+            break;
+
+        case VaultState.SignedOut:
+            <div class="card-page">
+                <h1>Erapkey</h1>
+                <p>Хранилище Erapkey с Яндекс.Диска: просмотр, копирование и коды двухфакторной аутентификации.</p>
+                <p class="hint">Хранилище скачивается в этот браузер в зашифрованном виде и открывается мастер-паролем. Мастер-пароль никуда не отправляется.</p>
+                <FluentButton Appearance="ButtonAppearance.Primary" OnClick="Session.SignIn">Войти через Яндекс</FluentButton>
+            </div>
+            break;
+
+        case VaultState.NoVault:
+            <div class="card-page">
+                <h1>Хранилище не загружено</h1>
+                @if (Session.IsRefreshing)
+                {
+                    <p>Загрузка с Яндекс.Диска…</p>
+                }
+                else
+                {
+                    <FluentButton Appearance="ButtonAppearance.Primary" OnClick="Session.RefreshAsync">Повторить</FluentButton>
+                }
+            </div>
+            break;
+
+        case VaultState.Locked:
+            <UnlockForm />
+            break;
+
+        case VaultState.Unlocked:
+            <VaultView />
+            break;
     }
 </main>
 
+@if (_confirmForget)
+{
+    <div class="dialog-scrim">
+        <div class="dialog" role="alertdialog" aria-labelledby="forget-title">
+            <h2 id="forget-title">Забыть это устройство?</h2>
+            <p>Из браузера будут удалены копия хранилища, вход в Яндекс и офлайн-копия приложения. Хранилище на Яндекс.Диске и на других устройствах не изменится.</p>
+            <div class="dialog-actions">
+                <FluentButton Appearance="ButtonAppearance.Primary" Loading="@_forgetting" OnClick="ForgetAsync">Забыть</FluentButton>
+                <FluentButton OnClick="() => _confirmForget = false" Disabled="@_forgetting">Отмена</FluentButton>
+            </div>
+        </div>
+    </div>
+}
+
 @code {
-    private const string TestPassword = "erapkey-web-spike";
-    private readonly CryptoService _crypto = new();
-    private readonly List<double> _argon2Times = [];
-    private bool _busy;
-    private int _entryCount = 500;
-    private byte[]? _testVault;
-    private string? _roundTrip;
-    private IBrowserFile? _file;
-    private string _password = "";
-    private string? _openResult;
-    private PasswordVault? _opened;
-    private string _strengthInput = "";
-    private string? _strength;
-    private string? _error;
+    private bool _menuOpen;
+    private bool _confirmForget;
+    private bool _forgetting;
 
-    [Inject] private IJSRuntime JS { get; set; } = default!;
-
-    private async Task RunAsync(Func<Task> action)
+    protected override async Task OnInitializedAsync()
     {
-        _busy = true;
-        _error = null;
-        StateHasChanged();
-        // The work below is synchronous and the browser thread is the only one: let the page render first.
-        await Task.Delay(30);
-        try
-        {
-            await action();
-        }
-        catch (Exception ex)
-        {
-            _error = ex.ToString();
-        }
-        finally
-        {
-            _busy = false;
-        }
+        Session.Changed += OnChanged;
+        await Session.InitializeAsync();
     }
 
-    private Task BenchmarkArgon2() => RunAsync(async () =>
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+
+    private void AskForget()
     {
-        _argon2Times.Clear();
-        for (var i = 0; i < 3; i++)
-        {
-            var stopwatch = Stopwatch.StartNew();
-            using var key = _crypto.CreateKey(TestPassword);
-            _argon2Times.Add(stopwatch.Elapsed.TotalMilliseconds);
-            StateHasChanged();
-            await Task.Delay(30);
-        }
-    });
-
-    private Task RoundTrip() => RunAsync(() =>
-    {
-        var vault = new PasswordVault { Credentials = Enumerable.Range(1, _entryCount).Select(CreateEntry).ToList() };
-
-        var stopwatch = Stopwatch.StartNew();
-        using var stream = new MemoryStream();
-        _crypto.EncryptToStream(vault, stream, TestPassword);
-        var encryptMs = stopwatch.Elapsed.TotalMilliseconds;
-        _testVault = stream.ToArray();
-
-        stopwatch.Restart();
-        var read = _crypto.DecryptFromStream<PasswordVault>(new MemoryStream(_testVault, writable: false), TestPassword);
-        var decryptMs = stopwatch.Elapsed.TotalMilliseconds;
-
-        _roundTrip = $"Файл {_testVault.Length / 1024.0:0.0} КиБ. Шифрование (Argon2 + AES + JSON): {encryptMs:0} мс, " +
-                     $"открытие: {decryptMs:0} мс. Прочитано записей: {read.Credentials.Count} из {_entryCount}. " +
-                     $"Пароль тестового файла: {TestPassword}";
-        return Task.CompletedTask;
-    });
-
-    private static Credential CreateEntry(int i)
-    {
-        var credential = Credential.CreateNew();
-        credential.NameField.Value = $"Сайт {i}";
-        credential.Login.LoginField.Value = $"user{i}@example.com";
-        credential.Login.PasswordField.Value = Convert.ToBase64String(RandomNumberGenerator.GetBytes(12));
-        credential.Login.SiteField.Value = $"https://site{i}.example.com";
-        if (i % 10 == 0)
-            credential.Login.Totp = new TotpConfiguration { SecretBase32 = "JBSWY3DPEHPK3PXP" };
-        return credential;
+        _menuOpen = false;
+        _confirmForget = true;
     }
 
-    private async Task DownloadTestVault()
+    private async Task ForgetAsync()
     {
-        try
-        {
-            using var content = new DotNetStreamReference(new MemoryStream(_testVault!));
-            await JS.InvokeVoidAsync("erapkeySpike.download", "erapkey-test.dat", content);
-        }
-        catch (JSException ex)
-        {
-            _error = ex.ToString();
-        }
+        _forgetting = true;
+        await Session.ForgetDeviceAsync();
     }
 
-    private void FileChosen(InputFileChangeEventArgs e)
-    {
-        _file = e.File;
-        _opened = null;
-        _openResult = null;
-    }
-
-    private Task OpenFile() => RunAsync(async () =>
-    {
-        _opened = null;
-        using var memory = new MemoryStream();
-        await using (var upload = _file!.OpenReadStream(maxAllowedSize: 50 * 1024 * 1024))
-            await upload.CopyToAsync(memory);
-        StateHasChanged();
-        await Task.Delay(30);
-
-        var stopwatch = Stopwatch.StartNew();
-        try
-        {
-            memory.Position = 0;
-            _opened = _crypto.DecryptFromStream<PasswordVault>(memory, _password);
-            _openResult = $"Открыто за {stopwatch.Elapsed.TotalMilliseconds:0} мс: версия {_opened.Version}, " +
-                          $"записей {_opened.Credentials.Count}, групп {_opened.Groups.Count}. Показаны первые 30.";
-        }
-        catch (CryptographicException)
-        {
-            _openResult = $"Неверный пароль ({stopwatch.Elapsed.TotalMilliseconds:0} мс).";
-        }
-        finally
-        {
-            _password = "";
-        }
-    });
-
-    private void EvaluateStrength()
-    {
-        if (string.IsNullOrEmpty(_strengthInput))
-        {
-            _strength = null;
-            return;
-        }
-
-        var stopwatch = Stopwatch.StartNew();
-        var strength = PasswordStrengthEstimator.Evaluate(_strengthInput);
-        _strength = $"{strength} ({stopwatch.Elapsed.TotalMilliseconds:0} мс)";
-    }
+    public void Dispose() => Session.Changed -= OnChanged;
 }

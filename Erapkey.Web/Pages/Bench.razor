@@ -1,0 +1,311 @@
+﻿@page "/bench"
+@using System.Diagnostics
+@using System.Runtime.InteropServices
+@using System.Security.Cryptography
+@using Erapkey.Core.Models
+@using Erapkey.Core.Services
+
+<PageTitle>Erapkey Web — замеры</PageTitle>
+
+<div class="spike">
+    <h1>Замеры</h1>
+    <p><a href="">← К хранилищу</a></p>
+
+    <section>
+        <h2>Среда</h2>
+        <ul>
+            <li>ОС: @RuntimeInformation.OSDescription, @RuntimeInformation.ProcessArchitecture</li>
+            <li>.NET: @RuntimeInformation.FrameworkDescription</li>
+            <li>AesGcm.IsSupported: @AesGcm.IsSupported (false — значит работает AES-GCM из BouncyCastle)</li>
+            <li>Потоков: @Environment.ProcessorCount</li>
+        </ul>
+    </section>
+
+    <section>
+        <h2>Argon2id (64 МиБ, 3 итерации, p=4)</h2>
+        <p>Создание ключа хранилища, как при первом запуске или смене пароля. Каждый прогон — один Argon2.</p>
+        <button disabled="@_busy" @onclick="BenchmarkArgon2">Замерить 3 раза</button>
+        @if (_argon2Times.Count > 0)
+        {
+            <p>
+                Время, мс: @string.Join(" / ", _argon2Times.Select(t => t.ToString("0")))
+                — медиана <strong>@_argon2Times.Order().ElementAt(_argon2Times.Count / 2).ToString("0") мс</strong>
+            </p>
+        }
+    </section>
+
+    <section>
+        <h2>Тестовое хранилище: запись и чтение</h2>
+        <label>Записей: <input type="number" min="1" max="20000" @bind="_entryCount" /></label>
+        <button disabled="@_busy" @onclick="RoundTrip">Создать, зашифровать, открыть</button>
+        @if (_testVault is not null)
+        {
+            <button @onclick="DownloadTestVault">Скачать .dat</button>
+            <button @onclick="() => UseAsCopy(_testVault)">Сделать сохранённой копией</button>
+        }
+        @if (_roundTrip is not null)
+        {
+            <p>@_roundTrip</p>
+        }
+    </section>
+
+    <section>
+        <h2>Открыть файл хранилища</h2>
+        <p>Только тестовое хранилище: настоящий мастер-пароль сюда не вводите.</p>
+        <InputFile OnChange="FileChosen" accept=".dat" />
+        <input type="password" placeholder="Мастер-пароль тестового хранилища" @bind="_password" />
+        <button disabled="@(_busy || _file is null)" @onclick="OpenFile">Открыть</button>
+        @if (_openedFile is not null)
+        {
+            <button @onclick="() => UseAsCopy(_openedFile)">Сделать сохранённой копией</button>
+        }
+        @if (_openResult is not null)
+        {
+            <p>@_openResult</p>
+        }
+        @if (_opened is not null)
+        {
+            <ul class="entries">
+                @foreach (var credential in _opened.Credentials.Take(30))
+                {
+                    <li>
+                        <strong>@credential.NameField?.Value</strong>
+                        <span>@credential.Login?.LoginField?.Value</span>
+                        <span>@credential.Login?.SiteField?.Value</span>
+                        @if (credential.Login?.Totp is { } totp && TotpService.TryGetCode(totp, DateTime.UtcNow, out var otp, out var seconds))
+                        {
+                            <code>@otp (@seconds с)</code>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+
+    <section>
+        <h2>Стойкость пароля (zxcvbn)</h2>
+        <input type="text" placeholder="Пароль" @bind="_strengthInput" @bind:event="oninput" @bind:after="EvaluateStrength" />
+        @if (_strength is not null)
+        {
+            <p>@_strength</p>
+        }
+    </section>
+
+    @if (_error is not null)
+    {
+        <pre class="error">@_error</pre>
+    }
+</div>
+
+@code {
+    private const string TestPassword = "erapkey-web-spike";
+    private readonly CryptoService _crypto = new();
+    private readonly List<double> _argon2Times = [];
+    private bool _busy;
+    private int _entryCount = 500;
+    private byte[]? _testVault;
+    private string? _roundTrip;
+    private IBrowserFile? _file;
+    private string _password = "";
+    private string? _openResult;
+    private PasswordVault? _opened;
+    private string _strengthInput = "";
+    private string? _strength;
+    private string? _error;
+
+    [Inject] private IJSRuntime JS { get; set; } = default!;
+    [Inject] private VaultSession Session { get; set; } = default!;
+    [Inject] private NavigationManager Navigation { get; set; } = default!;
+    private byte[]? _openedFile;
+
+    /// <summary>Puts a vault file into IndexedDB as if it came from Yandex Disk, to try the vault screens without Yandex.</summary>
+    private async Task UseAsCopy(byte[]? file)
+    {
+        if (file is null)
+            return;
+        await Session.UseLocalCopyAsync(file);
+        Navigation.NavigateTo("");
+    }
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        _busy = true;
+        _error = null;
+        StateHasChanged();
+        // The work below is synchronous and the browser thread is the only one: let the page render first.
+        await Task.Delay(30);
+        try
+        {
+            await action();
+        }
+        catch (Exception ex)
+        {
+            _error = ex.ToString();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private Task BenchmarkArgon2() => RunAsync(async () =>
+    {
+        _argon2Times.Clear();
+        for (var i = 0; i < 3; i++)
+        {
+            var stopwatch = Stopwatch.StartNew();
+            using var key = _crypto.CreateKey(TestPassword);
+            _argon2Times.Add(stopwatch.Elapsed.TotalMilliseconds);
+            StateHasChanged();
+            await Task.Delay(30);
+        }
+    });
+
+    private Task RoundTrip() => RunAsync(() =>
+    {
+        var vault = CreateTestVault(_entryCount);
+
+        var stopwatch = Stopwatch.StartNew();
+        using var stream = new MemoryStream();
+        _crypto.EncryptToStream(vault, stream, TestPassword);
+        var encryptMs = stopwatch.Elapsed.TotalMilliseconds;
+        _testVault = stream.ToArray();
+
+        stopwatch.Restart();
+        var read = _crypto.DecryptFromStream<PasswordVault>(new MemoryStream(_testVault, writable: false), TestPassword);
+        var decryptMs = stopwatch.Elapsed.TotalMilliseconds;
+
+        _roundTrip = $"Файл {_testVault.Length / 1024.0:0.0} КиБ. Шифрование (Argon2 + AES + JSON): {encryptMs:0} мс, " +
+                     $"открытие: {decryptMs:0} мс. Прочитано записей: {read.Credentials.Count} из {_entryCount}. " +
+                     $"Пароль тестового файла: {TestPassword}";
+        return Task.CompletedTask;
+    });
+
+    /// <summary>Every entry type, groups and a few entries in the trash, so the vault screens can be tried.</summary>
+    private static PasswordVault CreateTestVault(int count)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var groups = new[] { "Работа", "Личное", "Финансы" }
+            .Select(name => new PasswordGroup(Guid.NewGuid(), name, "\uE8B7"))
+            .ToDictionary(group => group.Id, group => new GroupChange(group, now));
+        var groupIds = groups.Keys.ToArray();
+        var credentials = Enumerable.Range(1, count).Select(CreateEntry).ToList();
+        return new PasswordVault
+        {
+            Credentials = credentials,
+            Groups = groups,
+            Assignments = credentials.Where((_, i) => i % 3 != 0)
+                .ToDictionary(c => c.Id, c => new GroupAssignment(groupIds[(c.Id.GetHashCode() & int.MaxValue) % groupIds.Length], now)),
+            Trash = credentials.Where((_, i) => i % 50 == 49)
+                .ToDictionary(c => c.Id, c => new TrashState(now, now)),
+        };
+    }
+
+    private static Credential CreateEntry(int i)
+    {
+        var type = (i % 17) switch
+        {
+            1 => CredentialType.Card,
+            2 => CredentialType.SshKey,
+            3 => CredentialType.Host,
+            _ => CredentialType.Login
+        };
+        var credential = Credential.CreateNew(type);
+        credential.LastModifiedTime = credential.CreationTime = DateTime.UtcNow.AddDays(-i);
+        credential.OtherField.Value = i % 5 == 0 ? $"Заметка к записи {i}.\nВторая строка." : null;
+        switch (type)
+        {
+            case CredentialType.Card:
+                credential.NameField.Value = $"Карта {i}";
+                credential.Card!.Number = "2200 0000 0000 0004";
+                credential.Card.Holder = "IVAN PETROV";
+                credential.Card.Expiry = "12/29";
+                credential.Card.Cvv = "123";
+                break;
+            case CredentialType.SshKey:
+                // Not SshKeys.GenerateEd25519: the WebAssembly interpreter crashes in BouncyCastle's Ed25519 generator.
+                credential.NameField.Value = $"SSH-ключ {i}";
+                credential.SshKey!.PrivateKey = "-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAA (тестовые данные)\n-----END OPENSSH PRIVATE KEY-----";
+                credential.SshKey.PublicKey = $"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAITestKey key{i}@erapkey";
+                break;
+            case CredentialType.Host:
+                credential.NameField.Value = $"Сервер {i}";
+                credential.Host!.Hostname = $"srv{i}.example.com";
+                credential.Host.Username = "deploy";
+                credential.Host.Port = i % 2 == 0 ? 2222 : null;
+                break;
+            default:
+                credential.NameField.Value = i % 4 == 0 ? $"Сайт {i}" : $"Site {i}";
+                credential.Login!.LoginField.Value = $"user{i}@example.com";
+                credential.Login.PasswordField.Value = Convert.ToBase64String(RandomNumberGenerator.GetBytes(12));
+                credential.Login.SiteField.Value = $"site{i}.example.com";
+                if (i % 10 == 0)
+                    credential.Login.Totp = new TotpConfiguration { SecretBase32 = "JBSWY3DPEHPK3PXP" };
+                if (i % 7 == 0)
+                    credential.AdditionalFields.Add(new PassField { Name = "Секретный вопрос", Value = "Девичья фамилия матери" });
+                break;
+        }
+        return credential;
+    }
+
+    private async Task DownloadTestVault()
+    {
+        try
+        {
+            using var content = new DotNetStreamReference(new MemoryStream(_testVault!));
+            await JS.InvokeVoidAsync("erapkeySpike.download", "erapkey-test.dat", content);
+        }
+        catch (JSException ex)
+        {
+            _error = ex.ToString();
+        }
+    }
+
+    private void FileChosen(InputFileChangeEventArgs e)
+    {
+        _file = e.File;
+        _opened = null;
+        _openResult = null;
+    }
+
+    private Task OpenFile() => RunAsync(async () =>
+    {
+        _opened = null;
+        using var memory = new MemoryStream();
+        await using (var upload = _file!.OpenReadStream(maxAllowedSize: 50 * 1024 * 1024))
+            await upload.CopyToAsync(memory);
+        StateHasChanged();
+        await Task.Delay(30);
+
+        var stopwatch = Stopwatch.StartNew();
+        try
+        {
+            memory.Position = 0;
+            _opened = _crypto.DecryptFromStream<PasswordVault>(memory, _password);
+            _openedFile = memory.ToArray();
+            _openResult = $"Открыто за {stopwatch.Elapsed.TotalMilliseconds:0} мс: версия {_opened.Version}, " +
+                          $"записей {_opened.Credentials.Count}, групп {_opened.Groups.Count}. Показаны первые 30.";
+        }
+        catch (CryptographicException)
+        {
+            _openResult = $"Неверный пароль ({stopwatch.Elapsed.TotalMilliseconds:0} мс).";
+        }
+        finally
+        {
+            _password = "";
+        }
+    });
+
+    private void EvaluateStrength()
+    {
+        if (string.IsNullOrEmpty(_strengthInput))
+        {
+            _strength = null;
+            return;
+        }
+
+        var stopwatch = Stopwatch.StartNew();
+        var strength = PasswordStrengthEstimator.Evaluate(_strengthInput);
+        _strength = $"{strength} ({stopwatch.Elapsed.TotalMilliseconds:0} мс)";
+    }
+}

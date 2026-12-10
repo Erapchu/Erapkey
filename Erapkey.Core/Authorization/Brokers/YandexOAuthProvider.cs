@@ -17,6 +17,12 @@ namespace Erapkey.Core.Authorization.Brokers
         public string ClientId { get; set; }
         public string ClientSecret { get; set; }
         public string RedirectUri { get; set; } = "http://localhost:17682/";
+
+        /// <summary>Device id for Yandex sessions; null derives it from the machine and user (desktop).</summary>
+        public string DeviceId { get; set; }
+
+        /// <summary>Device name shown in the Yandex ID sessions list; null picks one by the OS.</summary>
+        public string DeviceName { get; set; }
     }
 
     public class YandexOAuthProvider : OAuthProvider
@@ -42,8 +48,8 @@ namespace Erapkey.Core.Authorization.Brokers
         protected override void FillAuthorizationQuery(NameValueCollection query)
         {
             query["force_confirm"] = "yes";
-            query["device_id"] = GetDeviceId();
-            query["device_name"] = GetDeviceName();
+            query["device_id"] = string.IsNullOrEmpty(_config.DeviceId) ? GetDeviceId() : _config.DeviceId;
+            query["device_name"] = string.IsNullOrEmpty(_config.DeviceName) ? GetDeviceName() : _config.DeviceName;
         }
 
         // Yandex requires an exact match with the redirect URI registered for the application.

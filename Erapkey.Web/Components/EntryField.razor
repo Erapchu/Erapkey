@@ -1,0 +1,73 @@
+@inject BrowserStorage Storage
+@inject Notifier Notifier
+
+@if (!string.IsNullOrEmpty(Value))
+{
+    <div class="field">
+        <div class="field-label">@Label</div>
+        <div class="field-row">
+            <div class="field-value @(Multiline ? "multiline" : "") @(Monospace ? "mono" : "")">
+                @if (Secret && !_revealed)
+                {
+                    <span class="masked">••••••••</span>
+                }
+                else if (Link && WebsiteUri() is { } uri)
+                {
+                    <a href="@uri" target="_blank" rel="noopener noreferrer">@Value</a>
+                }
+                else
+                {
+                    @Value
+                }
+            </div>
+            <div class="field-actions">
+                @if (Secret)
+                {
+                    <FluentButton Appearance="ButtonAppearance.Subtle" IconOnly="true"
+                                  Title="@(_revealed ? "Скрыть" : "Показать")"
+                                  IconStart="@(_revealed ? new Icons.Regular.Size20.EyeOff() : new Icons.Regular.Size20.Eye())"
+                                  OnClick="() => _revealed = !_revealed" />
+                }
+                <FluentButton Appearance="ButtonAppearance.Subtle" IconOnly="true" Title="Копировать"
+                              IconStart="@(new Icons.Regular.Size20.Copy())" OnClick="CopyAsync" />
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public bool Secret { get; set; }
+    [Parameter] public bool Multiline { get; set; }
+    [Parameter] public bool Monospace { get; set; }
+    [Parameter] public bool Link { get; set; }
+    /// <summary>The text copied instead of <see cref="Value"/>.</summary>
+    [Parameter] public string? CopyText { get; set; }
+
+    private bool _revealed;
+
+    private async Task CopyAsync()
+    {
+        try
+        {
+            await Storage.CopyAsync(CopyText ?? Value!);
+            await Notifier.ShowAsync($"{Label}: скопировано");
+        }
+        catch (JSException)
+        {
+            await Notifier.ShowAsync("Браузер не дал скопировать");
+        }
+    }
+
+    /// <summary>The website as an http(s) link; a bare host gets https.</summary>
+    private Uri? WebsiteUri()
+    {
+        var text = Value!.Trim();
+        if (!text.Contains("://", StringComparison.Ordinal))
+            text = "https://" + text;
+        return Uri.TryCreate(text, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp)
+            ? uri
+            : null;
+    }
+}

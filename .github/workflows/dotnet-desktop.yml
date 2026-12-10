@@ -106,3 +106,14 @@ jobs:
         gh api "repos/$env:GITHUB_REPOSITORY/releases/generate-notes" -f tag_name=$env:RELEASE_TAG -f target_commitish=$env:GITHUB_SHA --jq .body > release-notes.md
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         gh release edit $env:RELEASE_TAG --draft=false --notes-file release-notes.md
+
+  # Erapkey Web reads the vault format of the version just released: publish it with every release.
+  pages:
+    needs: build
+    if: needs.build.result == 'success'
+    uses: ./.github/workflows/pages.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    secrets: inherit

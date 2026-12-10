@@ -1,0 +1,44 @@
+@inject VaultSession Session
+
+<form class="card-page" @onsubmit="UnlockAsync" @onsubmit:preventDefault="true">
+    <h1>Хранилище заблокировано</h1>
+    @if (Session.SavedAt is { } savedAt)
+    {
+        <p class="hint">Копия от @savedAt.ToLocalTime().ToString("d MMMM yyyy, HH:mm")</p>
+    }
+    <FluentTextInput @bind-Value="_password" TextInputType="TextInputType.Password" Label="Мастер-пароль"
+                     AutoComplete="current-password" Autofocus="true" Disabled="@_busy" Width="100%"
+                     Message="@(_wrong ? "Неверный мастер-пароль" : null)" />
+    <FluentButton Type="ButtonType.Submit" Appearance="ButtonAppearance.Primary" Loading="@_busy">Разблокировать</FluentButton>
+    @if (Session.CanSignIn && !Session.IsSignedIn)
+    {
+        <p class="hint">
+            Вход в Яндекс не выполнен: показана сохранённая копия.
+            <FluentButton Appearance="ButtonAppearance.Subtle" OnClick="Session.SignIn">Войти через Яндекс</FluentButton>
+        </p>
+    }
+</form>
+
+@code {
+    private string? _password;
+    private bool _busy;
+    private bool _wrong;
+
+    private async Task UnlockAsync()
+    {
+        if (_busy || string.IsNullOrEmpty(_password))
+            return;
+
+        _busy = true;
+        _wrong = false;
+        try
+        {
+            _wrong = !await Session.UnlockAsync(_password) && Session.Message is null;
+        }
+        finally
+        {
+            _password = null;
+            _busy = false;
+        }
+    }
+}

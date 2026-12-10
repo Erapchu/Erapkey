@@ -341,3 +341,5 @@ ASALocalRun/
 
 # BeatPulse healthcheck temp database
 healthchecksdb
+# Erapkey Web: the local Yandex OAuth client id (wwwroot/appsettings.json stays empty; the Pages workflow fills it)
+Erapkey.Web/wwwroot/appsettings.Development.json

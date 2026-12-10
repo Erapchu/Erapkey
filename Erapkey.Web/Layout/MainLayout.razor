@@ -1,3 +1,20 @@
 ﻿@inherits LayoutComponentBase
+@implements IDisposable
+@inject Notifier Notifier
 
-@Body
+<div class="app">
+    @Body
+    @if (Notifier.Text is { } text)
+    {
+        <div class="notice" role="status">@text</div>
+    }
+</div>
+<FluentProviders />
+
+@code {
+    protected override void OnInitialized() => Notifier.Changed += OnChanged;
+
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Notifier.Changed -= OnChanged;
+}

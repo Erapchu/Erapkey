@@ -1,0 +1,47 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "erapkey-web-published",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "5180",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "C:/Users/anasonov/AppData/Local/Temp/claude/s/677338515525/scratchpad/web-publish/wwwroot"
+      ],
+      "port": 5180
+    },
+    {
+      "name": "erapkey-web-aot",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "5181",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "C:/Users/anasonov/AppData/Local/Temp/claude/s/677338515525/scratchpad/web-publish-aot/wwwroot"
+      ],
+      "port": 5181
+    },
+    {
+      "name": "erapkey-pages-sim",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "5182",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "C:/Users/anasonov/AppData/Local/Temp/claude/s/677338515525/scratchpad/site-test/srv"
+      ],
+      "port": 5182
+    }
+  ]
+}

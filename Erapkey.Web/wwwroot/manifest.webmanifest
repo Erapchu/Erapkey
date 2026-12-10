@@ -1,11 +1,11 @@
 {
-  "name": "Erapkey.Web",
-  "short_name": "Erapkey.Web",
+  "name": "Erapkey",
+  "short_name": "Erapkey",
   "id": "./",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#ffffff",
-  "theme_color": "#03173d",
+  "theme_color": "#0f6cbd",
   "prefer_related_applications": false,
   "icons": [
     {

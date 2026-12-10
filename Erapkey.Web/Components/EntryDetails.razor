@@ -1,0 +1,82 @@
+@inject VaultSession Session
+
+<article class="details">
+    <header class="details-header">
+        <FluentButton Class="back-button" Appearance="ButtonAppearance.Transparent" IconOnly="true" Title="К списку"
+                      IconStart="@(new Icons.Regular.Size20.ArrowLeft())" OnClick="OnBack" />
+        <span class="avatar large" aria-hidden="true">@Entry.Initial</span>
+        <div>
+            <h2>@(string.IsNullOrWhiteSpace(Entry.Name) ? "Без названия" : Entry.Name)</h2>
+            <div class="details-kind">@Kind@(Entry.Group is { } group ? $" · {group.Name}" : "")</div>
+        </div>
+    </header>
+
+    @{
+        var credential = Entry.Credential;
+    }
+    @switch (credential.Type)
+    {
+        case CredentialType.Card when credential.Card is { } card:
+            <EntryField Label="Номер карты" Value="@CardNumbers.Format(card.Number)" CopyText="@CardNumbers.Digits(card.Number)" Secret="true" Monospace="true" />
+            <EntryField Label="Владелец" Value="@card.Holder" />
+            <EntryField Label="Срок действия" Value="@card.Expiry" />
+            <EntryField Label="CVV" Value="@card.Cvv" Secret="true" Monospace="true" />
+            <EntryField Label="PIN" Value="@card.Pin" Secret="true" Monospace="true" />
+            break;
+
+        case CredentialType.SshKey when credential.SshKey is { } key:
+            <EntryField Label="Открытый ключ" Value="@key.PublicKey" Multiline="true" Monospace="true" />
+            <EntryField Label="Закрытый ключ" Value="@key.PrivateKey" Secret="true" Multiline="true" Monospace="true" />
+            <EntryField Label="Пароль ключа" Value="@key.Passphrase" Secret="true" />
+            break;
+
+        case CredentialType.Host when credential.Host is { } host:
+            <EntryField Label="Адрес" Value="@VaultEntry.Destination(host)" />
+            @if (!string.IsNullOrWhiteSpace(host.Hostname))
+            {
+                <EntryField Label="Команда SSH" Value="@VaultEntry.SshCommand(host)" Monospace="true" />
+            }
+            @if (host.SshKeyId is { } keyId)
+            {
+                <EntryField Label="SSH-ключ" Value="@(Session.Entries.FirstOrDefault(entry => entry.Id == keyId)?.Name ?? "Ключ удалён")" />
+            }
+            break;
+
+        case CredentialType.Login when credential.Login is { } login:
+            <EntryField Label="Логин" Value="@login.LoginField?.Value" />
+            <EntryField Label="Пароль" Value="@login.PasswordField?.Value" Secret="true" Monospace="true" />
+            @if (login.Totp is { } totp)
+            {
+                <TotpField Configuration="totp" />
+            }
+            <EntryField Label="Сайт" Value="@login.SiteField?.Value" Link="true" />
+            break;
+    }
+
+    @foreach (var field in credential.AdditionalFields)
+    {
+        <EntryField Label="@(string.IsNullOrWhiteSpace(field.Name) ? "Поле" : field.Name)" Value="@field.Value" Secret="true" />
+    }
+
+    <EntryField Label="Заметки" Value="@credential.OtherField?.Value" Multiline="true" />
+
+    <footer class="details-dates">
+        @if (credential.LastModifiedTime != default)
+        {
+            <span>Изменено @credential.LastModifiedTime.ToLocalTime().ToString("d MMMM yyyy, HH:mm")</span>
+        }
+    </footer>
+</article>
+
+@code {
+    [Parameter, EditorRequired] public VaultEntry Entry { get; set; } = default!;
+    [Parameter] public EventCallback OnBack { get; set; }
+
+    private string Kind => Entry.Credential.Type switch
+    {
+        CredentialType.Card => "Банковская карта",
+        CredentialType.SshKey => "SSH-ключ",
+        CredentialType.Host => "SSH-хост",
+        _ => "Логин"
+    };
+}

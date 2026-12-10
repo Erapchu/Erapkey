@@ -4,9 +4,12 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Erapkey Web</title>
+    <title>Erapkey</title>
+    <meta name="theme-color" content="#0f6cbd" />
+    <meta name="color-scheme" content="light dark" />
     <base href="/" />
     <link rel="preload" id="webassembly" />
+    <link rel="stylesheet" href="_content/Microsoft.FluentUI.AspNetCore.Components/Microsoft.FluentUI.AspNetCore.Components.bundle.scp.css" />
     <link rel="stylesheet" href="css/app.css" />
     <!-- If you add any scoped CSS files, uncomment the following to load them
     <link href="Erapkey.Web.styles.css" rel="stylesheet" /> -->
@@ -26,8 +29,8 @@
     </div>
 
     <div id="blazor-error-ui">
-        An unhandled error has occurred.
-        <a href="." class="reload">Reload</a>
+        Произошла ошибка.
+        <a href="." class="reload">Перезагрузить</a>
         <span class="dismiss">🗙</span>
     </div>
     <script>
@@ -43,6 +46,7 @@
             }
         };
     </script>
+    <script src="js/erapkey.js"></script>
     <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
     <script>navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' });</script>
 </body>

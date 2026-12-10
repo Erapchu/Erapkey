@@ -7,11 +7,18 @@
     <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
     <StaticWebAssetSpaFallbackEnabled>true</StaticWebAssetSpaFallbackEnabled>
     <ServiceWorkerAssetsManifest>service-worker-assets.js</ServiceWorkerAssetsManifest>
+    <!-- The WebAssembly interpreter of runtime 11.0.1 (what the wasm-tools workload brings) crashes with
+         "NIY encountered" in BouncyCastle's Argon2Parameters static constructor, so unlocking kills the page.
+         11.0.0 works. The AOT build compiles those methods and works on 11.0.1, so only interpreted builds are pinned.
+         Remove when a later runtime fixes it. -->
+    <RuntimeFrameworkVersion Condition="'$(RunAOTCompilation)' != 'true'">11.0.0</RuntimeFrameworkVersion>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="11.0.0" />
     <PackageReference Include="Microsoft.AspNetCore.Components.Gateway" Version="11.0.0" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.FluentUI.AspNetCore.Components" Version="5.1.0" />
+    <PackageReference Include="Microsoft.FluentUI.AspNetCore.Components.Icons" Version="5.1.0" />
   </ItemGroup>
 
   <ItemGroup>

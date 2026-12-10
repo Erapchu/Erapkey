@@ -1,0 +1,87 @@
+@implements IDisposable
+@inject BrowserStorage Storage
+@inject Notifier Notifier
+
+@if (_code is not null)
+{
+    <div class="field">
+        <div class="field-label">Одноразовый код</div>
+        <div class="field-row">
+            <div class="field-value totp">
+                <span class="totp-code">@Grouped(_code)</span>
+                <span class="totp-seconds @(_seconds <= 5 ? "ending" : "")" title="Секунд до смены кода">@_seconds</span>
+            </div>
+            <div class="field-actions">
+                <FluentButton Appearance="ButtonAppearance.Subtle" IconOnly="true" Title="Копировать"
+                              IconStart="@(new Icons.Regular.Size20.Copy())" OnClick="CopyAsync" />
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public TotpConfiguration Configuration { get; set; } = default!;
+
+    private readonly CancellationTokenSource _stop = new();
+    private string? _code;
+    private int _seconds;
+
+    protected override void OnParametersSet() => Update();
+
+    protected override void OnInitialized() => _ = TickAsync();
+
+    // Not OnInitializedAsync: Blazor would wait for it before applying parameters.
+    private async Task TickAsync()
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(_stop.Token))
+            {
+                Update();
+                StateHasChanged();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private void Update()
+    {
+        if (TotpService.TryGetCode(Configuration, DateTime.UtcNow, out var code, out var seconds))
+        {
+            _code = code;
+            _seconds = seconds;
+        }
+        else
+        {
+            _code = null;
+        }
+    }
+
+    private static string Grouped(string code) => $"{code[..(code.Length / 2)]} {code[(code.Length / 2)..]}";
+
+    private async Task CopyAsync()
+    {
+        Update();
+        if (_code is null)
+            return;
+
+        try
+        {
+            await Storage.CopyAsync(_code);
+            await Notifier.ShowAsync("Код скопирован");
+        }
+        catch (JSException)
+        {
+            await Notifier.ShowAsync("Браузер не дал скопировать");
+        }
+    }
+
+    public void Dispose()
+    {
+        _stop.Cancel();
+        _stop.Dispose();
+    }
+}

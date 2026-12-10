@@ -5,7 +5,7 @@ using Erapkey.Desktop.Extensions;
 using Erapkey.Desktop.Helpers;
 using Erapkey.Core.Localization;
 using Erapkey.Desktop.Services;
-using Erapkey.Desktop.Settings;
+using Erapkey.Core.Settings;
 using Erapkey.Desktop.ViewModels;
 using Erapkey.Desktop.ViewModels.Dialogs;
 using Erapkey.Desktop.Views.Helpers;
@@ -17,13 +17,16 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Interop;
 using System.Windows.Threading;
+using Erapkey.Windows.Session;
 using Erapkey.Core.Helpers;
 using Erapkey.Core.Services;
 using Erapkey.Core.Services.Browser;
 using Erapkey.Windows.Browser;
 using Erapkey.Windows.Clipboard;
 using Erapkey.Windows.WindowsHello;
+using Erapkey.Windows.Updates;
 
 namespace Erapkey.Desktop
 {
@@ -62,8 +65,18 @@ namespace Erapkey.Desktop
 
             var hiw = new HiddenInterprocessWindow(ShowVault);
             var traySource = hiw.InitWithoutShowing();
-            var autoLock = new VaultAutoLock(traySource, settings, LockVault);
-            hiw.Closing += (_, _) => autoLock.Dispose();
+            var autoLock = new VaultAutoLock(traySource.Handle, settings, LockVault);
+            HwndSourceHook autoLockHook = (IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled) =>
+            {
+                autoLock.OnWindowMessage(msg, wParam);
+                return IntPtr.Zero;
+            };
+            traySource.AddHook(autoLockHook);
+            hiw.Closing += (_, _) =>
+            {
+                traySource.RemoveHook(autoLockHook);
+                autoLock.Dispose();
+            };
 
             async void OnLoginContentRendered(object sender, EventArgs args)
             {
@@ -99,6 +112,7 @@ namespace Erapkey.Desktop
 
             var updates = _rootServices.GetRequiredService<UpdateService>();
             updates.UpdateReady += (_, _) => PromptUpdate();
+            updates.ExitRequested += (_, _) => Shutdown();
             updates.Start();
 
             if (settings.SshAgentEnabled)

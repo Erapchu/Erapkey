@@ -1078,4 +1078,19 @@
   <data name="PasswordStrengthNotRated" xml:space="preserve">
     <value>Пароль слишком длинный для оценки</value>
   </data>
+  <data name="AddEntryTitle" xml:space="preserve">
+    <value>Новая запись</value>
+  </data>
+  <data name="EditEntryTitle" xml:space="preserve">
+    <value>Изменение записи</value>
+  </data>
+  <data name="CloseDialog" xml:space="preserve">
+    <value>Закрыть</value>
+  </data>
+  <data name="DeleteEntryQuestion" xml:space="preserve">
+    <value>Удалить «{0}»?</value>
+  </data>
+  <data name="YesDelete" xml:space="preserve">
+    <value>Да, удалить</value>
+  </data>
 </root>

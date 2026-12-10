@@ -115,6 +115,15 @@ namespace Erapkey.Language.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to New entry.
+        /// </summary>
+        public static string AddEntryTitle {
+            get {
+                return ResourceManager.GetString("AddEntryTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Add group.
         /// </summary>
         public static string AddPasswordGroup {
@@ -594,6 +603,15 @@ namespace Erapkey.Language.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Close.
+        /// </summary>
+        public static string CloseDialog {
+            get {
+                return ResourceManager.GetString("CloseDialog", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Google Drive and Yandex Disk.
         /// </summary>
         public static string CloudProviders {
@@ -918,6 +936,15 @@ namespace Erapkey.Language.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Delete “{0}”?.
+        /// </summary>
+        public static string DeleteEntryQuestion {
+            get {
+                return ResourceManager.GetString("DeleteEntryQuestion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Delete permanently.
         /// </summary>
         public static string DeleteForever {
@@ -1013,6 +1040,15 @@ namespace Erapkey.Language.Properties {
         public static string Edit {
             get {
                 return ResourceManager.GetString("Edit", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Edit entry.
+        /// </summary>
+        public static string EditEntryTitle {
+            get {
+                return ResourceManager.GetString("EditEntryTitle", resourceCulture);
             }
         }
         
@@ -2932,6 +2968,15 @@ namespace Erapkey.Language.Properties {
         public static string Yes {
             get {
                 return ResourceManager.GetString("Yes", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Yes, delete.
+        /// </summary>
+        public static string YesDelete {
+            get {
+                return ResourceManager.GetString("YesDelete", resourceCulture);
             }
         }
     }

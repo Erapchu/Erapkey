@@ -5,8 +5,9 @@ using Erapkey.Core.Authorization.Brokers;
 using Erapkey.Core.Clouds.Enums;
 using Erapkey.Core.Clouds.Services;
 using Erapkey.Core.Localization;
+using Erapkey.Desktop.Helpers;
 using Erapkey.Desktop.Services;
-using Erapkey.Desktop.Settings;
+using Erapkey.Core.Settings;
 using Erapkey.Desktop.ViewModels.Dialogs;
 using Erapkey.Desktop.Views.Controls;
 using Erapkey.Desktop.Views.Helpers;
@@ -33,7 +34,7 @@ namespace Erapkey.Desktop.ViewModels
 
         private readonly CloudServiceProvider _cloudServiceProvider;
         private readonly ILogger<CloudSyncViewModel> _logger;
-        private readonly ImageService _imageService;
+        private readonly ImageDownloader _imageDownloader;
         private readonly SyncService _syncService;
         private readonly AppSettingsService _appSettingsService;
 
@@ -56,7 +57,7 @@ namespace Erapkey.Desktop.ViewModels
 
         public CloudSyncViewModel(
             CloudServiceProvider cloudServiceProvider,
-            ImageService imageService,
+            ImageDownloader imageDownloader,
             SyncService syncService,
             ILogger<CloudSyncViewModel> logger,
             GoogleOAuthProvider googleOAuthProvider,
@@ -64,7 +65,7 @@ namespace Erapkey.Desktop.ViewModels
             AppSettingsService appSettingsService)
         {
             _cloudServiceProvider = cloudServiceProvider;
-            _imageService = imageService;
+            _imageDownloader = imageDownloader;
             _syncService = syncService;
             _logger = logger;
             _appSettingsService = appSettingsService;
@@ -213,9 +214,9 @@ namespace Erapkey.Desktop.ViewModels
                 account.UserName = userInfo.UserName;
                 if (!string.IsNullOrEmpty(userInfo.ProfileUrl))
                 {
-                    var image = await _imageService.GetProfileImageAsync(userInfo.ProfileUrl, token);
+                    var bytes = await _imageDownloader.GetProfileImageAsync(userInfo.ProfileUrl, token);
                     token.ThrowIfCancellationRequested();
-                    account.ProfileImage = image;
+                    account.ProfileImage = ImageSourceHelper.ToImageSource(bytes);
                 }
                 account.ProfileLoaded = true;
             }

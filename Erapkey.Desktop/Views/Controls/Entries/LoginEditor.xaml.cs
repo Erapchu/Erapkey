@@ -1,4 +1,5 @@
 using Erapkey.Core.Localization;
+using Erapkey.Desktop.Helpers;
 using Erapkey.Desktop.Services;
 using Erapkey.Desktop.ViewModels.Entries;
 using System;
@@ -76,7 +77,7 @@ namespace Erapkey.Desktop.Views.Controls.Entries
                 }
 
                 image.Freeze();
-                var link = await Task.Run(() => TotpQrReader.ReadSetupLink(image));
+                var link = await Task.Run(() => ImageSourceHelper.ReadTotpSetupLink(image));
                 if (!TotpSetupBox.IsVisible || !TotpSetupBox.IsEnabled ||
                     !ReferenceEquals(Draft, draft) || draft.TotpSetupInput != previousInput)
                     return;

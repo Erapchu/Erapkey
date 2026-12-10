@@ -1,0 +1,378 @@
+<UserControl
+    x:Class="Erapkey.WinUI.Views.EntryDetails"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:h="using:Erapkey.WinUI.Helpers"
+    xmlns:tk="using:CommunityToolkit.WinUI.Controls"
+    xmlns:views="using:Erapkey.WinUI.Views"
+    xmlns:vm="using:Erapkey.WinUI.ViewModels">
+    <!-- The details card of the WPF CredentialsDetailsControl: the fields every entry has, and the view
+         or editor of its type, chosen by the template selectors below. -->
+    <UserControl.Resources>
+        <!-- ===== Views ===== -->
+        <DataTemplate x:Key="LoginView" x:DataType="vm:LoginEntry">
+            <StackPanel Spacing="12">
+                <Grid ColumnSpacing="4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox Header="{h:Loc Key=Login}" IsReadOnly="True" Text="{x:Bind Login, Mode=OneWay}" />
+                    <Button Grid.Column="1" Style="{StaticResource IconButtonStyle}" AutomationProperties.Name="{h:Loc Key=CopyLogin}"
+                            Command="{x:Bind CopyCommand}" CommandParameter="{x:Bind Login, Mode=OneWay}" ToolTipService.ToolTip="{h:Loc Key=CopyLogin}">
+                        <FontIcon FontSize="16" Glyph="&#xE8C8;" />
+                    </Button>
+                </Grid>
+                <StackPanel Spacing="8">
+                    <TextBlock Text="{h:Loc Key=Password}" />
+                    <Grid ColumnSpacing="4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox AutomationProperties.Name="{h:Loc Key=Password}" Style="{StaticResource MonoTextBoxStyle}" IsReadOnly="True"
+                                 Text="{x:Bind h:Ui.Mask(Password, IsPasswordRevealed), Mode=OneWay}" />
+                        <ToggleButton Grid.Column="1" Style="{StaticResource IconToggleButtonStyle}" AutomationProperties.Name="{h:Loc Key=ShowHidePassword}"
+                                      IsChecked="{x:Bind IsPasswordRevealed, Mode=TwoWay}" ToolTipService.ToolTip="{h:Loc Key=ShowHidePassword}">
+                            <FontIcon FontSize="16" Glyph="{x:Bind h:Ui.RevealGlyph(IsPasswordRevealed), Mode=OneWay}" />
+                        </ToggleButton>
+                        <Button Grid.Column="2" Style="{StaticResource IconButtonStyle}" AutomationProperties.Name="{h:Loc Key=CopyPassword}"
+                                Command="{x:Bind CopyCommand}" CommandParameter="{x:Bind Password, Mode=OneWay}" ToolTipService.ToolTip="{h:Loc Key=CopyPassword}">
+                            <FontIcon FontSize="16" Glyph="&#xE8C8;" />
+                        </Button>
+                    </Grid>
+                </StackPanel>
+                <StackPanel Spacing="8" Visibility="{x:Bind h:Ui.Show(HasTotp), Mode=OneWay}">
+                    <TextBlock Text="{h:Loc Key=TotpCode}" />
+                    <Grid ColumnSpacing="4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="12">
+                            <TextBlock FontFamily="{StaticResource PasswordFontFamily}" FontSize="22" Text="{x:Bind TotpCode, Mode=OneWay}" />
+                            <ProgressRing Width="20" Height="20" IsIndeterminate="False" Maximum="{x:Bind TotpPeriod, Mode=OneWay}"
+                                          Foreground="{x:Bind h:Ui.CriticalIf(TotpIsEnding), Mode=OneWay}" Value="{x:Bind TotpSeconds, Mode=OneWay}" />
+                            <TextBlock VerticalAlignment="Center" Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind TotpSeconds, Mode=OneWay}" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Style="{StaticResource IconButtonStyle}" AutomationProperties.Name="{h:Loc Key=CopyTotp}"
+                                Command="{x:Bind CopyTotpCommand}" ToolTipService.ToolTip="{h:Loc Key=CopyTotp}">
+                            <FontIcon FontSize="16" Glyph="&#xE8C8;" />
+                        </Button>
+                    </Grid>
+                </StackPanel>
+                <StackPanel Spacing="4" Visibility="{x:Bind h:Ui.Show(HasWebsite), Mode=OneWay}">
+                    <TextBlock Text="{h:Loc Key=Website}" />
+                    <HyperlinkButton Padding="0" NavigateUri="{x:Bind WebsiteUri, Mode=OneWay}">
+                        <TextBlock TextWrapping="Wrap">
+                            <Run Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind WebsitePrefix, Mode=OneWay}" /><Run Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" Text="{x:Bind WebsiteHost, Mode=OneWay}" /><Run Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind WebsiteSuffix, Mode=OneWay}" />
+                        </TextBlock>
+                    </HyperlinkButton>
+                </StackPanel>
+                <Expander HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Visibility="{x:Bind h:Ui.Show(HasHistory)}">
+                    <Expander.Header>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon FontSize="16" Glyph="&#xE81C;" />
+                            <TextBlock VerticalAlignment="Center" Text="{x:Bind HistoryTitle}" />
+                        </StackPanel>
+                    </Expander.Header>
+                    <ItemsRepeater ItemsSource="{x:Bind History}">
+                        <ItemsRepeater.Layout>
+                            <StackLayout Spacing="8" />
+                        </ItemsRepeater.Layout>
+                        <ItemsRepeater.ItemTemplate>
+                            <DataTemplate x:DataType="vm:PasswordHistoryItem">
+                                <Grid ColumnSpacing="4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind ChangedAtText}" />
+                                        <TextBlock FontFamily="{StaticResource PasswordFontFamily}" FontSize="{StaticResource PasswordFontSize}"
+                                                   Text="{x:Bind h:Ui.MaskFixed(Password, IsRevealed, 8), Mode=OneWay}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <ToggleButton Grid.Column="1" Style="{StaticResource IconToggleButtonStyle}" VerticalAlignment="Center"
+                                                  AutomationProperties.Name="{h:Loc Key=ShowHidePassword}" IsChecked="{x:Bind IsRevealed, Mode=TwoWay}">
+                                        <FontIcon FontSize="16" Glyph="{x:Bind h:Ui.RevealGlyph(IsRevealed), Mode=OneWay}" />
+                                    </ToggleButton>
+                                    <Button Grid.Column="2" Style="{StaticResource IconButtonStyle}" VerticalAlignment="Center"
+                                            AutomationProperties.Name="{h:Loc Key=CopyPassword}" Command="{x:Bind CopyCommand}">
+                                        <FontIcon FontSize="16" Glyph="&#xE8C8;" />
+                                    </Button>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsRepeater.ItemTemplate>
+                    </ItemsRepeater>
+                </Expander>
+            </StackPanel>
+        </DataTemplate>
+
+        <DataTemplate x:Key="CardView" x:DataType="vm:CardEntry">
+            <StackPanel Spacing="12">
+                <StackPanel Spacing="8" Visibility="{x:Bind h:Ui.Show(HasNumber), Mode=OneWay}">
+                    <TextBlock Text="{h:Loc Key=CardNumber}" />
+                    <Grid ColumnSpacing="4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox AutomationProperties.Name="{h:Loc Key=CardNumber}" Style="{StaticResource MonoTextBoxStyle}" IsReadOnly="True"
+                                 Text="{x:Bind views:EntryDetails.CardNumber(FormattedNumber, MaskedNumber, IsNumberRevealed), Mode=OneWay}" />
+                        <ToggleButton Grid.Column="1" Style="{StaticResource IconToggleButtonStyle}" IsChecked="{x:Bind IsNumberRevealed, Mode=TwoWay}">
+                            <FontIcon FontSize="16" Glyph="{x:Bind h:Ui.RevealGlyph(IsNumberRevealed), Mode=OneWay}" />
+                        </ToggleButton>
+                        <Button Grid.Column="2" Style="{StaticResource IconButtonStyle}" Command="{x:Bind CopyCommand}" CommandParameter="{x:Bind NumberDigits, Mode=OneWay}">
+                            <FontIcon FontSize="16" Glyph="&#xE8C8;" />
+                        </Button>
+                    </Grid>
+                </StackPanel>
+                <Grid ColumnSpacing="4" Visibility="{x:Bind h:Ui.Show(HasHolder), Mode=OneWay}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox Header="{h:Loc Key=CardHolder}" IsReadOnly="True" Text="{x:Bind Holder, Mode=OneWay}" />
+                    <Button Grid.Column="1" Style="{StaticResource IconButtonStyle}" Command="{x:Bind CopyCommand}" CommandParameter="{x:Bind Holder, Mode=OneWay}">
+                        <FontIcon FontSize="16" Glyph="&#xE8C8;" />
+                    </Button>
+                </Grid>
+                <StackPanel Spacing="6" Visibility="{x:Bind h:Ui.Show(HasExpiry), Mode=OneWay}">
+                    <Grid ColumnSpacing="4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Style="{StaticResource MonoHeaderedTextBoxStyle}" Header="{h:Loc Key=CardExpiry}" IsReadOnly="True" Text="{x:Bind Expiry, Mode=OneWay}" />
+                        <Button Grid.Column="1" Style="{StaticResource IconButtonStyle}" Command="{x:Bind CopyCommand}" CommandParameter="{x:Bind Expiry, Mode=OneWay}">
+                            <FontIcon FontSize="16" Glyph="&#xE8C8;" />
+                        </Button>
+                    </Grid>
+                    <TextBlock Foreground="{ThemeResource SystemFillColorCautionBrush}" Text="{h:Loc Key=CardExpired}" TextWrapping="Wrap"
+                               Visibility="{x:Bind h:Ui.Show(IsExpired), Mode=OneWay}" />
+                </StackPanel>
+                <StackPanel Spacing="8" Visibility="{x:Bind h:Ui.Show(HasCvv), Mode=OneWay}">
+                    <TextBlock Text="{h:Loc Key=CardCvv}" />
+                    <Grid ColumnSpacing="4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox AutomationProperties.Name="{h:Loc Key=CardCvv}" Style="{StaticResource MonoTextBoxStyle}" IsReadOnly="True"
+                                 Text="{x:Bind h:Ui.MaskFixed(Cvv, IsCvvRevealed, 3), Mode=OneWay}" />
+                        <ToggleButton Grid.Column="1" Style="{StaticResource IconToggleButtonStyle}" IsChecked="{x:Bind IsCvvRevealed, Mode=TwoWay}">
+                            <FontIcon FontSize="16" Glyph="{x:Bind h:Ui.RevealGlyph(IsCvvRevealed), Mode=OneWay}" />
+                        </ToggleButton>
+                        <Button Grid.Column="2" Style="{StaticResource IconButtonStyle}" Command="{x:Bind CopyCommand}" CommandParameter="{x:Bind Cvv, Mode=OneWay}">
+                            <FontIcon FontSize="16" Glyph="&#xE8C8;" />
+                        </Button>
+                    </Grid>
+                </StackPanel>
+                <StackPanel Spacing="8" Visibility="{x:Bind h:Ui.Show(HasPin), Mode=OneWay}">
+                    <TextBlock Text="{h:Loc Key=CardPin}" />
+                    <Grid ColumnSpacing="4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox AutomationProperties.Name="{h:Loc Key=CardPin}" Style="{StaticResource MonoTextBoxStyle}" IsReadOnly="True"
+                                 Text="{x:Bind h:Ui.MaskFixed(Pin, IsPinRevealed, 4), Mode=OneWay}" />
+                        <ToggleButton Grid.Column="1" Style="{StaticResource IconToggleButtonStyle}" IsChecked="{x:Bind IsPinRevealed, Mode=TwoWay}">
+                            <FontIcon FontSize="16" Glyph="{x:Bind h:Ui.RevealGlyph(IsPinRevealed), Mode=OneWay}" />
+                        </ToggleButton>
+                        <Button Grid.Column="2" Style="{StaticResource IconButtonStyle}" Command="{x:Bind CopyCommand}" CommandParameter="{x:Bind Pin, Mode=OneWay}">
+                            <FontIcon FontSize="16" Glyph="&#xE8C8;" />
+                        </Button>
+                    </Grid>
+                </StackPanel>
+            </StackPanel>
+        </DataTemplate>
+
+        <DataTemplate x:Key="HostView" x:DataType="vm:HostEntry">
+            <StackPanel Spacing="12">
+                <Grid ColumnSpacing="4" Visibility="{x:Bind h:Ui.Show(HasHostname), Mode=OneWay}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox Header="{h:Loc Key=Hostname}" IsReadOnly="True" Text="{x:Bind Hostname, Mode=OneWay}" />
+                    <Button Grid.Column="1" Style="{StaticResource IconButtonStyle}" Command="{x:Bind CopyCommand}" CommandParameter="{x:Bind Hostname, Mode=OneWay}">
+                        <FontIcon FontSize="16" Glyph="&#xE8C8;" />
+                    </Button>
+                </Grid>
+                <TextBox Header="{h:Loc Key=Port}" IsReadOnly="True" Text="{x:Bind PortDisplay, Mode=OneWay}" />
+                <Grid ColumnSpacing="4" Visibility="{x:Bind h:Ui.Show(HasUsername), Mode=OneWay}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox Header="{h:Loc Key=Username}" IsReadOnly="True" Text="{x:Bind Username, Mode=OneWay}" />
+                    <Button Grid.Column="1" Style="{StaticResource IconButtonStyle}" Command="{x:Bind CopyCommand}" CommandParameter="{x:Bind Username, Mode=OneWay}">
+                        <FontIcon FontSize="16" Glyph="&#xE8C8;" />
+                    </Button>
+                </Grid>
+                <StackPanel Spacing="8" Visibility="{x:Bind h:Ui.Show(HasSshKey), Mode=OneWay}">
+                    <TextBlock Text="{h:Loc Key=SshKey}" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon FontSize="16" Glyph="&#xE756;" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{x:Bind SshKey.Name, Mode=OneWay}" TextTrimming="CharacterEllipsis"
+                                       Foreground="{x:Bind views:EntryDetails.MissingKeyBrush(SshKey.IsMissing), Mode=OneWay}" />
+                            <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind SshKey.KeyType, Mode=OneWay}" />
+                        </StackPanel>
+                    </StackPanel>
+                </StackPanel>
+                <tk:WrapPanel Margin="0,4,0,0" HorizontalSpacing="8" VerticalSpacing="8">
+                    <Button Command="{x:Bind ConnectSshCommand}" IsEnabled="{x:Bind HasHostname, Mode=OneWay}" Style="{StaticResource AccentButtonStyle}"
+                            ToolTipService.ToolTip="{h:Loc Key=ConnectSshHint}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon FontSize="16" Glyph="&#xE756;" />
+                            <TextBlock Text="{h:Loc Key=ConnectSsh}" />
+                        </StackPanel>
+                    </Button>
+                    <Button Command="{x:Bind CopySshCommandCommand}" IsEnabled="{x:Bind HasHostname, Mode=OneWay}"
+                            ToolTipService.ToolTip="{h:Loc Key=CopySshCommandHint}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon FontSize="16" Glyph="&#xE8C8;" />
+                            <TextBlock Text="{h:Loc Key=CopySshCommand}" />
+                        </StackPanel>
+                    </Button>
+                </tk:WrapPanel>
+            </StackPanel>
+        </DataTemplate>
+
+        <DataTemplate x:Key="SshKeyView" x:DataType="vm:SshKeyEntry">
+            <StackPanel Spacing="12">
+                <Grid ColumnSpacing="4" Visibility="{x:Bind h:Ui.Show(HasPublicKey), Mode=OneWay}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox MaxHeight="150" Style="{StaticResource MonoHeaderedTextBoxStyle}" Header="{h:Loc Key=PublicKey}" IsReadOnly="True"
+                             ScrollViewer.VerticalScrollBarVisibility="Auto" Text="{x:Bind PublicKey, Mode=OneWay}" TextWrapping="Wrap" />
+                    <Button Grid.Column="1" Style="{StaticResource IconButtonStyle}" VerticalAlignment="Top" Margin="0,28,0,0"
+                            Command="{x:Bind CopyCommand}" CommandParameter="{x:Bind PublicKey, Mode=OneWay}">
+                        <FontIcon FontSize="16" Glyph="&#xE8C8;" />
+                    </Button>
+                </Grid>
+                <TextBox Style="{StaticResource MonoHeaderedTextBoxStyle}" Header="{h:Loc Key=Fingerprint}" IsReadOnly="True" Text="{x:Bind FingerprintText}"
+                         TextWrapping="Wrap" Visibility="{x:Bind h:Ui.Show(HasKeyInfo)}" />
+                <StackPanel Spacing="8" Visibility="{x:Bind h:Ui.Show(HasPrivateKey), Mode=OneWay}">
+                    <TextBlock Text="{h:Loc Key=PrivateKey}" />
+                    <Grid ColumnSpacing="4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox MaxHeight="180" Style="{StaticResource MonoTextBoxStyle}" IsReadOnly="True" ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                 Text="{x:Bind h:Ui.MaskFixed(PrivateKey, IsPrivateKeyRevealed, 8), Mode=OneWay}" TextWrapping="Wrap" />
+                        <ToggleButton Grid.Column="1" Style="{StaticResource IconToggleButtonStyle}" VerticalAlignment="Top"
+                                      IsChecked="{x:Bind IsPrivateKeyRevealed, Mode=TwoWay}">
+                            <FontIcon FontSize="16" Glyph="{x:Bind h:Ui.RevealGlyph(IsPrivateKeyRevealed), Mode=OneWay}" />
+                        </ToggleButton>
+                        <Button Grid.Column="2" Style="{StaticResource IconButtonStyle}" VerticalAlignment="Top"
+                                Command="{x:Bind CopyCommand}" CommandParameter="{x:Bind PrivateKey, Mode=OneWay}">
+                            <FontIcon FontSize="16" Glyph="&#xE8C8;" />
+                        </Button>
+                        <Button Grid.Column="3" Style="{StaticResource IconButtonStyle}" VerticalAlignment="Top" Command="{x:Bind SavePrivateKeyCommand}">
+                            <FontIcon FontSize="16" Glyph="&#xE74E;" />
+                        </Button>
+                    </Grid>
+                    <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{h:Loc Key=SshKeyEncrypted}" Visibility="{x:Bind h:Ui.Show(IsEncrypted)}" />
+                </StackPanel>
+                <StackPanel Spacing="8" Visibility="{x:Bind h:Ui.Show(HasPassphrase), Mode=OneWay}">
+                    <TextBlock Text="{h:Loc Key=Passphrase}" />
+                    <Grid ColumnSpacing="4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Style="{StaticResource MonoTextBoxStyle}" IsReadOnly="True"
+                                 Text="{x:Bind h:Ui.MaskFixed(Passphrase, IsPassphraseRevealed, 8), Mode=OneWay}" />
+                        <ToggleButton Grid.Column="1" Style="{StaticResource IconToggleButtonStyle}" IsChecked="{x:Bind IsPassphraseRevealed, Mode=TwoWay}">
+                            <FontIcon FontSize="16" Glyph="{x:Bind h:Ui.RevealGlyph(IsPassphraseRevealed), Mode=OneWay}" />
+                        </ToggleButton>
+                        <Button Grid.Column="2" Style="{StaticResource IconButtonStyle}" Command="{x:Bind CopyCommand}" CommandParameter="{x:Bind Passphrase, Mode=OneWay}">
+                            <FontIcon FontSize="16" Glyph="&#xE8C8;" />
+                        </Button>
+                    </Grid>
+                </StackPanel>
+            </StackPanel>
+        </DataTemplate>
+
+        <views:EntryTemplateSelector x:Key="ViewSelector" Card="{StaticResource CardView}" Host="{StaticResource HostView}"
+                                     Login="{StaticResource LoginView}" SshKey="{StaticResource SshKeyView}" />
+    </UserControl.Resources>
+
+    <Border Padding="0" Style="{StaticResource CardBorderStyle}" VerticalAlignment="Stretch"
+            Visibility="{x:Bind h:Ui.Show(ViewModel.HasDetails), Mode=OneWay}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- Icon, name and the entry's actions: editing opens a dialog, deleting asks in a flyout. -->
+            <Grid Margin="16,16,16,12" ColumnSpacing="10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <!-- MinWidth, not Width: a card's network badge is wider than the other icons. -->
+                <views:EntryIcon MinWidth="36" Data="{x:Bind ViewModel.Selected.Data, Mode=OneWay}" IconSize="24" />
+                <TextBlock Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource SubtitleTextBlockStyle}"
+                           Text="{x:Bind ViewModel.Selected.Name, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
+                    <Button Style="{StaticResource IconButtonStyle}" VerticalAlignment="Center" AutomationProperties.Name="{h:Loc Key=Edit}"
+                            Command="{x:Bind ViewModel.EditCommand}" ToolTipService.ToolTip="{h:Loc Key=Edit}">
+                        <FontIcon FontSize="16" Glyph="&#xE70F;" />
+                    </Button>
+                    <Button Style="{StaticResource IconButtonStyle}" VerticalAlignment="Center" AutomationProperties.Name="{h:Loc Key=Delete}"
+                            Click="Delete_Click" IsEnabled="{x:Bind ViewModel.CanDelete, Mode=OneWay}" ToolTipService.ToolTip="{h:Loc Key=Delete}">
+                        <FontIcon FontSize="16" Glyph="&#xE74D;" />
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <!-- The fields of the entry. -->
+            <ScrollViewer Grid.Row="1" Padding="16,0,16,16">
+                <StackPanel Spacing="12">
+                    <ContentControl HorizontalContentAlignment="Stretch" Content="{x:Bind ViewModel.Selected.Data, Mode=OneWay}"
+                                    ContentTemplateSelector="{StaticResource ViewSelector}" IsTabStop="False" />
+                    <TextBox Header="{h:Loc Key=Other}" IsReadOnly="True" Text="{x:Bind ViewModel.Selected.Other, Mode=OneWay}" TextWrapping="Wrap"
+                             Visibility="{x:Bind h:Ui.ShowText(ViewModel.Selected.Other), Mode=OneWay}" />
+                    <ItemsRepeater ItemsSource="{x:Bind ViewModel.Selected.AdditionalFields, Mode=OneWay}">
+                        <ItemsRepeater.Layout>
+                            <StackLayout Spacing="12" />
+                        </ItemsRepeater.Layout>
+                        <ItemsRepeater.ItemTemplate>
+                            <DataTemplate x:DataType="vm:FieldItem">
+                                <TextBox Header="{x:Bind Name}" IsReadOnly="True" Text="{x:Bind Value, Mode=OneWay}" />
+                            </DataTemplate>
+                        </ItemsRepeater.ItemTemplate>
+                    </ItemsRepeater>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock VerticalAlignment="Center" Text="{h:Loc Key=PasswordGroupLabel}" />
+                        <FontIcon FontSize="14" Glyph="{x:Bind ViewModel.CurrentGroup.Icon, Mode=OneWay}" />
+                        <TextBlock VerticalAlignment="Center" Text="{x:Bind ViewModel.CurrentGroup.Name, Mode=OneWay}" />
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                        <TextBlock Style="{StaticResource SecondaryTextStyle}" FontSize="14"
+                                   Text="{x:Bind views:EntryDetails.Modified(ViewModel.Selected.LastModifiedTime), Mode=OneWay}" />
+                        <TextBlock Style="{StaticResource SecondaryTextStyle}" FontSize="14"
+                                   Text="{x:Bind views:EntryDetails.Created(ViewModel.Selected.CreationTime), Mode=OneWay}" />
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Border>
+</UserControl>

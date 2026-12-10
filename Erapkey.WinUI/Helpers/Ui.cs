@@ -1,4 +1,8 @@
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Hosting;
+using Microsoft.UI.Xaml.Media.Animation;
+using System.Numerics;
 
 namespace Erapkey.WinUI.Helpers;
 
@@ -23,43 +27,61 @@ public static class Ui
     public static Microsoft.UI.Xaml.Media.Brush CriticalIf(bool critical) =>
         (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources[critical ? "SystemFillColorCriticalBrush" : "AccentFillColorDefaultBrush"];
 
-    /// <summary>The page transition, or none when animations are turned off in the settings.</summary>
-    public static Microsoft.UI.Xaml.Media.Animation.NavigationTransitionInfo Transition(Microsoft.UI.Xaml.Media.Animation.NavigationTransitionInfo info) =>
-        App.Current.Settings.AnimationsEnabled ? info : new Microsoft.UI.Xaml.Media.Animation.SuppressNavigationTransitionInfo();
-
     /// <summary>
-    /// Fades a page in while it rises 48 px into place, over 150 ms and slowing down: the quick entrance Unigram
-    /// gives its top-level pages. Nothing when animations are turned off in the settings.
+    /// Opens a page in a frame with the quick entrance Unigram uses: the page fades in while it moves 48 px into place,
+    /// over 150 ms and slowing down. Sidebar pages rise from below; a step into a page comes from the right, a step
+    /// back from the left. Without animations in the settings the page just appears.
     /// </summary>
-    public static void RiseIn(UIElement page)
+    public static void Navigate(Frame frame, Type page, PageEntrance entrance)
     {
-        if (!App.Current.Settings.AnimationsEnabled)
+        if (!frame.Navigate(page, null, new SuppressNavigationTransitionInfo()) || frame.Content is not UIElement shown
+            || !App.Current.Settings.AnimationsEnabled)
             return;
-        Microsoft.UI.Xaml.Hosting.ElementCompositionPreview.SetIsTranslationEnabled(page, true);
-        var visual = Microsoft.UI.Xaml.Hosting.ElementCompositionPreview.GetElementVisual(page);
+
+        ElementCompositionPreview.SetIsTranslationEnabled(shown, true);
+        var visual = ElementCompositionPreview.GetElementVisual(shown);
         var compositor = visual.Compositor;
         var duration = TimeSpan.FromMilliseconds(150);
         // 1 - (1 - t)^3, as a cubic Bézier.
-        var easing = compositor.CreateCubicBezierEasingFunction(new System.Numerics.Vector2(0.33f, 1), new System.Numerics.Vector2(0.68f, 1));
+        var easing = compositor.CreateCubicBezierEasingFunction(new Vector2(0.33f, 1), new Vector2(0.68f, 1));
 
         var fade = compositor.CreateScalarKeyFrameAnimation();
         fade.InsertKeyFrame(0, 0);
         fade.InsertKeyFrame(1, 1, easing);
         fade.Duration = duration;
 
-        var rise = compositor.CreateVector3KeyFrameAnimation();
-        rise.InsertKeyFrame(0, new System.Numerics.Vector3(0, 48, 0));
-        rise.InsertKeyFrame(1, System.Numerics.Vector3.Zero, easing);
-        rise.Duration = duration;
+        const float Distance = 48;
+        var move = compositor.CreateVector3KeyFrameAnimation();
+        move.InsertKeyFrame(0, entrance switch
+        {
+            PageEntrance.FromRight => new Vector3(Distance, 0, 0),
+            PageEntrance.FromLeft => new Vector3(-Distance, 0, 0),
+            _ => new Vector3(0, Distance, 0),
+        });
+        move.InsertKeyFrame(1, Vector3.Zero, easing);
+        move.Duration = duration;
 
         // Hidden until the first frame of the animation, so the page never shows at its place first.
         visual.Opacity = 0;
         visual.StartAnimation("Opacity", fade);
-        visual.StartAnimation("Translation", rise);
+        visual.StartAnimation("Translation", move);
     }
 
     public static string RevealGlyph(bool revealed) => revealed ? "\uED1A" : "\uE890";
 
     public static string Date(DateTime utc) =>
         utc == default ? "—" : utc.ToLocalTime().ToString("dd-MM-yyyy, HH:mm:ss");
+}
+
+/// <summary>Where a page comes in from: see <see cref="Ui.Navigate"/>.</summary>
+public enum PageEntrance
+{
+    /// <summary>From below: a page of the sidebar.</summary>
+    Rise,
+
+    /// <summary>From the right: a step into a page.</summary>
+    FromRight,
+
+    /// <summary>From the left: a step back.</summary>
+    FromLeft,
 }

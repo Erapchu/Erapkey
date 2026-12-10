@@ -2,7 +2,6 @@ using CommunityToolkit.Mvvm.Input;
 using Erapkey.WinUI.Helpers;
 using Erapkey.WinUI.ViewModels;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Media.Animation;
 
 namespace Erapkey.WinUI.Views;
 
@@ -23,6 +22,6 @@ public sealed partial class SettingsPage : Page
             "CloudSync" => typeof(CloudSyncPage),
             _ => typeof(AboutPage)
         };
-        Frame.Navigate(type, null, Ui.Transition(new SlideNavigationTransitionInfo { Effect = SlideNavigationTransitionEffect.FromRight }));
+        Ui.Navigate(Frame, type, PageEntrance.FromRight);
     }
 }

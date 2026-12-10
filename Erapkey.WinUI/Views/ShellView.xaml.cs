@@ -140,8 +140,8 @@ public sealed partial class ShellView : UserControl, IDialogService
             return;
         }
         // A sidebar page rises in quickly, as in Unigram, in place of the frame's slower transitions.
-        if (ContentFrame.Navigate(page, null, new SuppressNavigationTransitionInfo()) && ContentFrame.Content is UIElement shown)
-            Ui.RiseIn(shown);
+        Ui.Navigate(ContentFrame, page, PageEntrance.Rise);
+
     }
 
     /// <summary>
@@ -160,8 +160,7 @@ public sealed partial class ShellView : UserControl, IDialogService
         // the selection change brings it in like any sidebar page.
         else if (item == ViewModel.SettingsItem
                  && CurrentPage is { } page && SettingsPages.ContainsKey(page))
-            ContentFrame.Navigate(typeof(SettingsPage), null,
-                Ui.Transition(new SlideNavigationTransitionInfo { Effect = SlideNavigationTransitionEffect.FromLeft }));
+            Ui.Navigate(ContentFrame, typeof(SettingsPage), PageEntrance.FromLeft);
     }
 
     /// <summary>The mouse back button on a settings page goes back to the list of settings, as in the WPF window.</summary>
@@ -171,8 +170,7 @@ public sealed partial class ShellView : UserControl, IDialogService
             return;
         if (CurrentPage is { } page && SettingsPages.ContainsKey(page))
         {
-            ContentFrame.Navigate(typeof(SettingsPage), null,
-                Ui.Transition(new SlideNavigationTransitionInfo { Effect = SlideNavigationTransitionEffect.FromLeft }));
+            Ui.Navigate(ContentFrame, typeof(SettingsPage), PageEntrance.FromLeft);
             e.Handled = true;
         }
     }
@@ -180,8 +178,7 @@ public sealed partial class ShellView : UserControl, IDialogService
     private void Header_ItemClicked(BreadcrumbBar sender, BreadcrumbBarItemClickedEventArgs args)
     {
         if (args.Index == 0 && CurrentPage is { } page && SettingsPages.ContainsKey(page))
-            ContentFrame.Navigate(typeof(SettingsPage), null,
-                Ui.Transition(new SlideNavigationTransitionInfo { Effect = SlideNavigationTransitionEffect.FromLeft }));
+            Ui.Navigate(ContentFrame, typeof(SettingsPage), PageEntrance.FromLeft);
     }
 
     private void ContentFrame_Navigated(object sender, NavigationEventArgs e) =>

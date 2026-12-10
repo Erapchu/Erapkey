@@ -139,18 +139,10 @@ public sealed partial class ShellView : UserControl, IDialogService
             ViewModel.SetHeader(null);
             return;
         }
-        // Between the entries, Deleted and the settings it drills in, as the WinUI Gallery does.
-        NavigationTransitionInfo transition = AreaOf(page) != AreaOf(CurrentPage)
-            ? new DrillInNavigationTransitionInfo()
-            : new EntranceNavigationTransitionInfo();
-        ContentFrame.Navigate(page, null, Ui.Transition(transition));
+        // A sidebar page rises in quickly, as in Unigram, in place of the frame's slower transitions.
+        if (ContentFrame.Navigate(page, null, new SuppressNavigationTransitionInfo()) && ContentFrame.Content is UIElement shown)
+            Ui.RiseIn(shown);
     }
-
-    /// <summary>The part of the window a page belongs to: the settings with their pages, Deleted, or the entries.</summary>
-    private static NavKind AreaOf(Type? page) =>
-        page == typeof(SettingsPage) || (page is not null && SettingsPages.ContainsKey(page)) ? NavKind.Settings
-        : page == typeof(TrashPage) ? NavKind.Trash
-        : NavKind.All;
 
     /// <summary>
     /// The sidebar entry behind a container. The items' DataContext stays null (their templates use x:Bind),
@@ -165,7 +157,7 @@ public sealed partial class ShellView : UserControl, IDialogService
         if (item is NavAction action)
             action.Command.Execute(null);
         // Settings again from one of its pages slides back to the list of settings. From any other page,
-        // the selection change drills into it, as into Deleted.
+        // the selection change brings it in like any sidebar page.
         else if (item == ViewModel.SettingsItem
                  && CurrentPage is { } page && SettingsPages.ContainsKey(page))
             ContentFrame.Navigate(typeof(SettingsPage), null,

@@ -27,6 +27,37 @@ public static class Ui
     public static Microsoft.UI.Xaml.Media.Animation.NavigationTransitionInfo Transition(Microsoft.UI.Xaml.Media.Animation.NavigationTransitionInfo info) =>
         App.Current.Settings.AnimationsEnabled ? info : new Microsoft.UI.Xaml.Media.Animation.SuppressNavigationTransitionInfo();
 
+    /// <summary>
+    /// Fades a page in while it rises 48 px into place, over 150 ms and slowing down: the quick entrance Unigram
+    /// gives its top-level pages. Nothing when animations are turned off in the settings.
+    /// </summary>
+    public static void RiseIn(UIElement page)
+    {
+        if (!App.Current.Settings.AnimationsEnabled)
+            return;
+        Microsoft.UI.Xaml.Hosting.ElementCompositionPreview.SetIsTranslationEnabled(page, true);
+        var visual = Microsoft.UI.Xaml.Hosting.ElementCompositionPreview.GetElementVisual(page);
+        var compositor = visual.Compositor;
+        var duration = TimeSpan.FromMilliseconds(150);
+        // 1 - (1 - t)^3, as a cubic Bézier.
+        var easing = compositor.CreateCubicBezierEasingFunction(new System.Numerics.Vector2(0.33f, 1), new System.Numerics.Vector2(0.68f, 1));
+
+        var fade = compositor.CreateScalarKeyFrameAnimation();
+        fade.InsertKeyFrame(0, 0);
+        fade.InsertKeyFrame(1, 1, easing);
+        fade.Duration = duration;
+
+        var rise = compositor.CreateVector3KeyFrameAnimation();
+        rise.InsertKeyFrame(0, new System.Numerics.Vector3(0, 48, 0));
+        rise.InsertKeyFrame(1, System.Numerics.Vector3.Zero, easing);
+        rise.Duration = duration;
+
+        // Hidden until the first frame of the animation, so the page never shows at its place first.
+        visual.Opacity = 0;
+        visual.StartAnimation("Opacity", fade);
+        visual.StartAnimation("Translation", rise);
+    }
+
     public static string RevealGlyph(bool revealed) => revealed ? "\uED1A" : "\uE890";
 
     public static string Date(DateTime utc) =>

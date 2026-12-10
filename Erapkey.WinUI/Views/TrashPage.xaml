@@ -24,7 +24,7 @@
                 <TextBlock Margin="0,10,0,8" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.Description}" TextWrapping="Wrap" />
                 <TextBlock Margin="0,16" HorizontalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                            Text="{h:Loc Key=TrashEmpty}" Visibility="{x:Bind h:Ui.Hide(ViewModel.HasItems), Mode=OneWay}" />
-                <ItemsRepeater ItemsSource="{x:Bind ViewModel.Items}">
+                <ItemsRepeater x:Name="ItemsList">
                     <ItemsRepeater.ItemTemplate>
                         <DataTemplate x:DataType="vm:TrashItem">
                             <Border Padding="0,12" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0">

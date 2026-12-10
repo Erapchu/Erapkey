@@ -94,8 +94,7 @@ namespace Erapkey.Core.Services
                 RandomNumberGenerator.Fill(vaultKey);
                 VaultKey.ComputeId(vaultKey).CopyTo(header.AsSpan(KeyIdOffset));
                 DeriveKey(password, header.AsSpan(SaltOffset, SaltSize), MemoryKiB, Iterations, Parallelism, passwordKey);
-                using var aes = new AesGcm(passwordKey, TagSize);
-                aes.Encrypt(header.AsSpan(SlotNonceOffset, NonceSize), vaultKey,
+                AeadCipher.Encrypt(passwordKey, header.AsSpan(SlotNonceOffset, NonceSize), vaultKey,
                     header.AsSpan(WrappedKeyOffset, KeySize), header.AsSpan(SlotTagOffset, TagSize), header.AsSpan(0, SlotNonceOffset));
                 return new VaultKey(vaultKey, header);
             }
@@ -116,8 +115,7 @@ namespace Erapkey.Core.Services
                 key.Header.CopyTo(file, 0);
                 var nonce = file.AsSpan(HeaderSize, NonceSize);
                 RandomNumberGenerator.Fill(nonce);
-                using (var aes = new AesGcm(key.Key, TagSize))
-                    aes.Encrypt(nonce, plaintext, file.AsSpan(ContentOffset), file.AsSpan(ContentTagOffset, TagSize), key.Header);
+                AeadCipher.Encrypt(key.Key, nonce, plaintext, file.AsSpan(ContentOffset), file.AsSpan(ContentTagOffset, TagSize), key.Header);
 
                 stream.Position = 0;
                 stream.Write(file);
@@ -157,11 +155,8 @@ namespace Erapkey.Core.Services
             {
                 var (memory, iterations, parallelism) = ReadKdfParameters(header);
                 DeriveKey(password, header.Slice(SaltOffset, SaltSize), memory, iterations, parallelism, passwordKey);
-                using (var aes = new AesGcm(passwordKey, TagSize))
-                {
-                    aes.Decrypt(header.Slice(SlotNonceOffset, NonceSize), header.Slice(WrappedKeyOffset, KeySize),
-                        header.Slice(SlotTagOffset, TagSize), vaultKey, header[..SlotNonceOffset]);
-                }
+                AeadCipher.Decrypt(passwordKey, header.Slice(SlotNonceOffset, NonceSize), header.Slice(WrappedKeyOffset, KeySize),
+                    header.Slice(SlotTagOffset, TagSize), vaultKey, header[..SlotNonceOffset]);
 
                 var candidate = new VaultKey(vaultKey, header);
                 if (!candidate.IsSameKey(header.Slice(KeyIdOffset, VaultKey.IdSize)))
@@ -239,8 +234,7 @@ namespace Erapkey.Core.Services
             var plaintext = new byte[file.Length - ContentOffset];
             try
             {
-                using var aes = new AesGcm(key.Key, TagSize);
-                aes.Decrypt(file.AsSpan(HeaderSize, NonceSize), file.AsSpan(ContentOffset),
+                AeadCipher.Decrypt(key.Key, file.AsSpan(HeaderSize, NonceSize), file.AsSpan(ContentOffset),
                     file.AsSpan(ContentTagOffset, TagSize), plaintext, file.AsSpan(0, HeaderSize));
                 return true;
             }
@@ -264,8 +258,7 @@ namespace Erapkey.Core.Services
             try
             {
                 DeriveKey(password, header.Slice(SaltOffset, SaltSize), memory, iterations, parallelism, passwordKey);
-                using var aes = new AesGcm(passwordKey, TagSize);
-                aes.Decrypt(header.Slice(SlotNonceOffset, NonceSize), header.Slice(WrappedKeyOffset, KeySize),
+                AeadCipher.Decrypt(passwordKey, header.Slice(SlotNonceOffset, NonceSize), header.Slice(WrappedKeyOffset, KeySize),
                     header.Slice(SlotTagOffset, TagSize), vaultKey, header[..SlotNonceOffset]);
                 return CryptographicOperations.FixedTimeEquals(vaultKey, key.Key);
             }
@@ -296,10 +289,9 @@ namespace Erapkey.Core.Services
             try
             {
                 DeriveKey(password, salt, MemoryKiB, Iterations, Parallelism, key);
-                using var aes = new AesGcm(key, TagSize);
                 var ciphertext = new byte[plaintext.Length];
                 Span<byte> tag = stackalloc byte[TagSize];
-                aes.Encrypt(nonce, plaintext, ciphertext, tag, header);
+                AeadCipher.Encrypt(key, nonce, plaintext, ciphertext, tag, header);
 
                 stream.Position = 0;
                 stream.Write(header);
@@ -338,11 +330,8 @@ namespace Erapkey.Core.Services
             var plaintext = new byte[file.Length - ContentOffset];
             try
             {
-                using (var aes = new AesGcm(key, TagSize))
-                {
-                    aes.Decrypt(file.AsSpan(HeaderSize, NonceSize), file.AsSpan(ContentOffset),
-                        file.AsSpan(ContentTagOffset, TagSize), plaintext, file.AsSpan(0, HeaderSize));
-                }
+                AeadCipher.Decrypt(key, file.AsSpan(HeaderSize, NonceSize), file.AsSpan(ContentOffset),
+                    file.AsSpan(ContentTagOffset, TagSize), plaintext, file.AsSpan(0, HeaderSize));
                 return JsonSerializer.Deserialize(plaintext.AsSpan(), CoreJsonContext.TypeInfo<T>());
             }
             finally
@@ -392,8 +381,7 @@ namespace Erapkey.Core.Services
             {
                 // Format 1 fixes the KDF parameters.
                 DeriveKey(password, salt, MemoryKiB, Iterations, Parallelism, key);
-                using var aes = new AesGcm(key, TagSize);
-                aes.Decrypt(nonce, ciphertext, tag, plaintext, header);
+                AeadCipher.Decrypt(key, nonce, ciphertext, tag, plaintext, header);
                 return JsonSerializer.Deserialize(plaintext.AsSpan(), CoreJsonContext.TypeInfo<T>());
             }
             finally

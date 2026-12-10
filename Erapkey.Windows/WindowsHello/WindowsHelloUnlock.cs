@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using Erapkey.Core.Helpers;
 using Erapkey.Core.Localization;
 using Erapkey.Core.Services;
+using Erapkey.Core.Settings;
 using System;
 using System.Buffers.Binary;
 using System.ComponentModel;

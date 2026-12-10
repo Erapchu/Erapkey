@@ -1,0 +1,27 @@
+<Page
+    x:Class="Erapkey.WinUI.Views.AppearancePage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:h="using:Erapkey.WinUI.Helpers"
+    xmlns:tk="using:CommunityToolkit.WinUI.Controls">
+    <ScrollViewer>
+        <StackPanel Spacing="4">
+            <tk:SettingsCard Header="{h:Loc Key=Theme}">
+                <tk:SettingsCard.HeaderIcon>
+                    <FontIcon Glyph="&#xE790;" />
+                </tk:SettingsCard.HeaderIcon>
+                <ComboBox MinWidth="164" AutomationProperties.Name="{h:Loc Key=Theme}" SelectedIndex="{x:Bind ViewModel.ThemeIndex, Mode=TwoWay}">
+                    <ComboBoxItem Content="{h:Loc Key=System}" />
+                    <ComboBoxItem Content="{h:Loc Key=Light}" />
+                    <ComboBoxItem Content="{h:Loc Key=Dark}" />
+                </ComboBox>
+            </tk:SettingsCard>
+            <tk:SettingsCard Header="{h:Loc Key=Animations}">
+                <tk:SettingsCard.HeaderIcon>
+                    <FontIcon Glyph="&#xE945;" />
+                </tk:SettingsCard.HeaderIcon>
+                <ToggleSwitch AutomationProperties.Name="{h:Loc Key=Animations}" IsOn="{x:Bind ViewModel.AnimationsEnabled, Mode=TwoWay}" />
+            </tk:SettingsCard>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

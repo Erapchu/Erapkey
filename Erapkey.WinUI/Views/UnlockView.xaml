@@ -1,0 +1,87 @@
+<UserControl
+    x:Class="Erapkey.WinUI.Views.UnlockView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:h="using:Erapkey.WinUI.Helpers"
+    xmlns:views="using:Erapkey.WinUI.Views">
+    <!-- The unlock screen inside the main window: the LoginWindow of the WPF client. -->
+    <Grid>
+        <InfoBar
+            x:Name="StartupError"
+            Margin="16"
+            VerticalAlignment="Top"
+            IsClosable="False"
+            Severity="Error" />
+
+        <Border
+            Width="400"
+            Padding="24"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            Style="{StaticResource CardBorderStyle}">
+            <StackPanel Spacing="8">
+                <StackPanel Margin="0,0,0,8" Orientation="Horizontal" Spacing="12">
+                    <Image Width="32" Height="32" Source="ms-appx:///Assets/pass-man.ico" />
+                    <TextBlock VerticalAlignment="Center" Style="{StaticResource SubtitleTextBlockStyle}" Text="{h:Loc Key=Authorize}" />
+                </StackPanel>
+
+                <Grid>
+                    <TextBlock x:Name="PasswordLabel" Text="{x:Bind ViewModel.HintText}" />
+                    <TextBlock
+                        HorizontalAlignment="Right"
+                        Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                        Text="{h:Loc Key=CAPSLOCKEnabled}"
+                        Visibility="{x:Bind h:Ui.Show(ViewModel.IsCapsLockEnabled), Mode=OneWay}" />
+                </Grid>
+                <PasswordBox
+                    x:Name="PasswordInput"
+                    AutomationProperties.LabeledBy="{x:Bind PasswordLabel}"
+                    FontFamily="{StaticResource PasswordFontFamily}"
+                    FontSize="{StaticResource PasswordFontSize}"
+                    GotFocus="PasswordInput_GotFocus"
+                    KeyDown="PasswordInput_KeyDown"
+                    KeyUp="PasswordInput_KeyUp"
+                    PasswordChanged="PasswordInput_PasswordChanged"
+                    PasswordRevealMode="Peek" />
+                <views:PasswordStrengthMeter x:Name="StrengthMeter" Visibility="{x:Bind h:Ui.Show(ViewModel.IsCreatingVault)}" />
+                <TextBlock
+                    Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                    Text="{x:Bind ViewModel.HelperText, Mode=OneWay}"
+                    TextWrapping="Wrap"
+                    Visibility="{x:Bind h:Ui.ShowText(ViewModel.HelperText), Mode=OneWay}" />
+                <ProgressBar IsIndeterminate="True" Visibility="{x:Bind h:Ui.Show(ViewModel.Loading), Mode=OneWay}" />
+
+                <Grid Margin="0,8,0,0" ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Button
+                        x:Name="WindowsHelloButton"
+                        AutomationProperties.Name="{h:Loc Key=UnlockWithWindowsHello}"
+                        Command="{x:Bind ViewModel.UnlockWithWindowsHelloCommand}"
+                        ToolTipService.ToolTip="{h:Loc Key=UnlockWithWindowsHello}"
+                        Visibility="{x:Bind h:Ui.Show(ViewModel.WindowsHelloOffered), Mode=OneWay}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon FontSize="16" Glyph="&#xE928;" />
+                            <TextBlock Text="Windows Hello" />
+                        </StackPanel>
+                    </Button>
+                    <Button
+                        x:Name="EnterButton"
+                        Grid.Column="2"
+                        Command="{x:Bind ViewModel.UnlockCommand}"
+                        Content="{h:Loc Key=Enter}"
+                        Style="{StaticResource AccentButtonStyle}" />
+                    <Button
+                        x:Name="ExitButton"
+                        Grid.Column="3"
+                        Click="ExitButton_Click"
+                        Content="{h:Loc Key=Exit}" />
+                </Grid>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

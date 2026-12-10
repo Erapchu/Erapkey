@@ -5,7 +5,7 @@ using Erapkey.Language.Properties;
 using Erapkey.Desktop.Helpers;
 using Erapkey.Core.Localization;
 using Erapkey.Desktop.Services;
-using Erapkey.Desktop.Settings;
+using Erapkey.Core.Settings;
 using Erapkey.Desktop.ViewModels.Dialogs;
 using Erapkey.Desktop.Views.Controls;
 using Erapkey.Desktop.Views.Helpers;

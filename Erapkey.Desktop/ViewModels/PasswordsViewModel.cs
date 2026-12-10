@@ -5,7 +5,7 @@ using Erapkey.Desktop.Helpers;
 using Erapkey.Core.Localization;
 using Erapkey.Core.Models;
 using Erapkey.Desktop.Services;
-using Erapkey.Desktop.Settings;
+using Erapkey.Core.Settings;
 using Erapkey.Desktop.ViewModels.Dialogs;
 using Erapkey.Desktop.ViewModels.Entries;
 using Erapkey.Desktop.Views.Helpers;
@@ -24,6 +24,7 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using Erapkey.Core.Services;
 using Erapkey.Windows.Clipboard;
+using Erapkey.Windows.Ssh;
 
 namespace Erapkey.Desktop.ViewModels
 {
@@ -370,7 +371,8 @@ namespace Erapkey.Desktop.ViewModels
                     if (!string.IsNullOrEmpty(filterText))
                     {
                         var search = new CredentialSearch(filterText);
-                        credentials.RemoveAll(item => !search.Matches(item));
+                        credentials.RemoveAll(item => !search.MatchesAny(
+                            [item.NameFieldVM.Value, item.OtherFieldVM.Value, .. item.Data.SearchableTexts]));
                     }
 
                     return SortAndOrder(credentials, sort, order);
@@ -446,23 +448,9 @@ namespace Erapkey.Desktop.ViewModels
             }
         }
 
-        private static List<CredentialViewModel> SortAndOrder(List<CredentialViewModel> credentials, SortType sort, OrderType order)
-        {
-            var sorted = sort switch
-            {
-                SortType.Created => credentials.OrderBy(item => item.CreationTime),
-                SortType.Modified => credentials.OrderBy(item => item.LastModifiedTime),
-                _ => credentials.OrderBy(GetInitial, StringComparer.CurrentCulture)
-                    .ThenBy(GetInitial, StringComparer.Ordinal)
-                    .ThenBy(item => item.NameFieldVM.Value, StringComparer.CurrentCulture)
-            };
-
-            var result = sorted.ToList();
-            if (order == OrderType.Descending)
-                result.Reverse();
-
-            return result;
-        }
+        private static List<CredentialViewModel> SortAndOrder(List<CredentialViewModel> credentials, SortType sort, OrderType order) =>
+            EntryOrdering.Sort(credentials, sort, order,
+                item => item.NameFieldVM.Value, item => item.CreationTime, item => item.LastModifiedTime);
 
         private static ListCollectionView CreateGroupedView(ObservableCollection<CredentialViewModel> credentials, SortType sort)
         {
@@ -471,24 +459,12 @@ namespace Erapkey.Desktop.ViewModels
             return view;
         }
 
-        private static string GetInitial(CredentialViewModel credential)
-        {
-            var name = credential.NameFieldVM.Value?.TrimStart();
-            return !string.IsNullOrEmpty(name) && char.IsLetter(name, 0)
-                ? StringInfo.GetNextTextElement(name).ToUpperInvariant().Normalize()
-                : "#";
-        }
-
         private sealed class CredentialGroupDescription(SortType sort) : GroupDescription
         {
             public override object GroupNameFromItem(object item, int level, CultureInfo culture)
             {
                 var credential = (CredentialViewModel)item;
-                if (sort == SortType.Name)
-                    return GetInitial(credential);
-
-                var date = sort == SortType.Created ? credential.CreationTime : credential.LastModifiedTime;
-                return date == default ? null : new DateTime(date.Year, date.Month, 1);
+                return EntryOrdering.GetGroupKey(sort, credential.NameFieldVM.Value, credential.CreationTime, credential.LastModifiedTime);
             }
         }
 
@@ -765,7 +741,7 @@ namespace Erapkey.Desktop.ViewModels
                 }
             }
 
-            return SshCommands.BuildArguments(host, identityFile, identityFile == null ? null : _sshAgent.IdentityAgentPath);
+            return SshCommands.BuildArguments(host.Port, host.Destination, identityFile, identityFile == null ? null : _sshAgent.IdentityAgentPath);
         }
         #endregion
 

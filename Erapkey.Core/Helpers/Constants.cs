@@ -30,13 +30,23 @@ namespace Erapkey.Core.Helpers
         public const string CacheDirectoryName = "Cache";
         public const string BackupsDirectoryName = "Backups";
 
-        public static string LocalAppDataDirectoryPath { get; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), DataDirectoryName);
+        public static string LocalAppDataDirectoryPath { get; } = GetDataDirectoryPath();
         public static string LogsDirectoryPath { get; } = Path.Combine(LocalAppDataDirectoryPath, "Logs");
         //public static string RoamingAppDataDirectoryPath { get; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), AppName);
         public static string PasswordsFilePath { get; } = Path.Combine(LocalAppDataDirectoryPath, PasswordsFileName);
         public static string CommonSettingsFilePath { get; } = Path.Combine(LocalAppDataDirectoryPath, CommonSettingsFileName);
         public static string CacheDirectoryPath { get; } = Path.Combine(LocalAppDataDirectoryPath, CacheDirectoryName);
         public static string BackupsDirectoryPath { get; } = Path.Combine(LocalAppDataDirectoryPath, BackupsDirectoryName);
+
+        private static string GetDataDirectoryPath()
+        {
+#if DEBUG
+            // Tests and screenshots run on a throwaway vault, away from the developer's own Dev vault.
+            if (Environment.GetEnvironmentVariable("ERAPKEY_DATA_DIR") is { Length: > 0 } testDirectory)
+                return Path.GetFullPath(testDirectory);
+#endif
+            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), DataDirectoryName);
+        }
 
         public static void EnsurePaths()
         {

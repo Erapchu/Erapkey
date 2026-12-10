@@ -1058,4 +1058,19 @@ Sync to update the cloud copy and other devices.</value>
   <data name="PasswordStrengthNotRated" xml:space="preserve">
     <value>Password too long to estimate</value>
   </data>
+  <data name="AddEntryTitle" xml:space="preserve">
+    <value>New entry</value>
+  </data>
+  <data name="EditEntryTitle" xml:space="preserve">
+    <value>Edit entry</value>
+  </data>
+  <data name="CloseDialog" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="DeleteEntryQuestion" xml:space="preserve">
+    <value>Delete “{0}”?</value>
+  </data>
+  <data name="YesDelete" xml:space="preserve">
+    <value>Yes, delete</value>
+  </data>
 </root>

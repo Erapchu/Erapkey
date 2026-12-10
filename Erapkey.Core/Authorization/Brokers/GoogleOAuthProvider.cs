@@ -37,6 +37,8 @@ namespace Erapkey.Core.Authorization.Brokers
         protected override void FillAuthorizationQuery(NameValueCollection query)
         {
             query["access_type"] = "offline";
+            // Ask Google for a fresh refresh token even if the user already granted access.
+            query["prompt"] = "consent";
             query["include_granted_scopes"] = "true";
         }
 

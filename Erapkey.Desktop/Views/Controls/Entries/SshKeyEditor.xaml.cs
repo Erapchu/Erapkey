@@ -34,27 +34,7 @@ namespace Erapkey.Desktop.Views.Controls.Entries
 
             try
             {
-                var path = dialog.FileName;
-                var isPublicFile = path.EndsWith(".pub", StringComparison.OrdinalIgnoreCase);
-                var keyPath = isPublicFile ? path[..^4] : path;
-                var text = SshKeyFiles.Read(path);
-                string privateKey = null, publicKey = null;
-                if (SshKeys.TryParsePublicKey(text, out _, out _, out _))
-                {
-                    // A public key was picked: take the private key from the file next to it, if there is one.
-                    publicKey = text.Trim();
-                    if (isPublicFile && File.Exists(keyPath))
-                        privateKey = SshKeyFiles.Read(keyPath);
-                }
-                else if (text.Contains("PRIVATE KEY-----", StringComparison.Ordinal))
-                {
-                    privateKey = text;
-                    var publicPath = path + ".pub";
-                    if (File.Exists(publicPath) && SshKeyFiles.Read(publicPath) is var publicText &&
-                        SshKeys.TryParsePublicKey(publicText, out _, out _, out _))
-                        publicKey = publicText.Trim();
-                }
-                else
+                if (!Erapkey.Core.Services.SshKeyFiles.TryReadKeyPair(dialog.FileName, out var privateKey, out var publicKey, out var name))
                 {
                     ShowStatus("InvalidSshKeyFile");
                     return;
@@ -62,11 +42,11 @@ namespace Erapkey.Desktop.Views.Controls.Entries
 
                 // The public key goes last: setting the private key may replace it with one without a comment.
                 if (privateKey != null)
-                    draft.PrivateKey = SshKeys.NormalizePrivateKey(privateKey);
+                    draft.PrivateKey = privateKey;
                 if (publicKey != null)
                     draft.PublicKey = publicKey;
                 if (EntryHost.FindCard(this)?.DisplayedDraft is { NameFieldVM.HasText: false } entry)
-                    entry.NameFieldVM.Value = Path.GetFileName(keyPath);
+                    entry.NameFieldVM.Value = name;
                 ShowStatus(null);
             }
             catch (InvalidDataException)

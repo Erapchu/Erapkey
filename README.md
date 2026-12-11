@@ -5,7 +5,7 @@ Erapkey is a Windows password manager with a local encrypted vault, a browser ex
 ## Features
 
 - Create, edit, delete, search and sort credentials. Each entry can contain a name, login, password, website, notes and additional fields.
-- Organize credentials into custom groups. Select a group in the sidebar to filter the list, or drag one or more selected entries onto a group to move them.
+- Organize credentials into custom groups. Select a group in the sidebar to filter the list; to move an entry, use **Move to group** in its context menu.
 - Copy credentials to the clipboard, show or hide passwords, and open saved websites in a browser.
 - Generate and copy time-based one-time passwords (TOTP) from a saved entry.
 - Keep SSH keys and SSH hosts. The built-in SSH agent lets `ssh`, `git` and other OpenSSH clients sign in with the keys of the vault, asking for confirmation before each use; a host copies a ready `ssh` command. See [docs/ssh-agent.md](docs/ssh-agent.md).
@@ -68,7 +68,7 @@ The vault is encrypted with AES-256-GCM using a random vault key. The file keeps
 
 ## Build from source
 
-The project targets .NET 11 and Windows x64. To build it, use the .NET 11 SDK and MSBuild from Visual Studio 2026 (18.12 or later) with the .NET desktop development workload. The project uses a Windows UI Automation COM reference.
+The project targets .NET 11 and Windows x64. To build it, use the .NET 11 SDK and MSBuild from Visual Studio 2026 (18.12 or later) with the .NET desktop development workload. The application is a WinUI 3 client (`Erapkey.WinUI`) on the Windows App SDK.
 
 From a Visual Studio Developer PowerShell at the repository root:
 
@@ -77,13 +77,13 @@ msbuild .\Erapkey.sln /t:Restore /p:Configuration=Release
 msbuild .\Erapkey.sln /t:Build /p:Configuration=Release
 ```
 
-Publishing also requires the Desktop development with C++ workload to compile the browser's Native Messaging host. To publish a self-contained Windows x64 build, run the command used by the release workflow:
+Publishing also requires the Desktop development with C++ workload: a release is compiled with Native AOT, as is the browser's Native Messaging host. To publish a self-contained Windows x64 build, run the command used by the release workflow:
 
 ```powershell
-msbuild .\Erapkey.Desktop\Erapkey.Desktop.csproj /t:Publish /p:Configuration=Release /p:RuntimeIdentifier=win-x64 /p:SelfContained=true /p:PublishReadyToRun=true /p:PublishSingleFile=true
+msbuild .\Erapkey.WinUI\Erapkey.WinUI.csproj /t:Publish /p:Configuration=Release /p:RuntimeIdentifier=win-x64 /p:SelfContained=true /p:PublishSingleFile=false
 ```
 
-The output is in `Erapkey.Desktop\bin\Release\win-x64\publish`.
+The output is in `Erapkey.WinUI\bin\Release\net11.0-windows10.0.19041.0\win-x64\publish`.
 
 ## Screenshots
 

@@ -15,7 +15,7 @@ jobs:
     
     env:
       SOLUTION_NAME: Erapkey.sln
-      PROJECT_PATH: .\Erapkey.Desktop\Erapkey.Desktop.csproj
+      PROJECT_PATH: .\Erapkey.WinUI\Erapkey.WinUI.csproj
       
     steps:
     - name: Checkout

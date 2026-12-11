@@ -144,8 +144,8 @@ public sealed partial class MainWindow : Window
     private double Scale => GetDpiForWindow(_handle) / 96.0;
 
     /// <summary>
-    /// The size and position saved by either client, in device-independent units as WPF stores them,
-    /// if they are still on a screen; otherwise the WPF window's default size, centred.
+    /// The saved size and position, in device-independent units (as the former WPF client stored them, so its
+    /// settings still apply), if they are still on a screen; otherwise the default size, centred.
     /// </summary>
     private void PlaceWindow()
     {

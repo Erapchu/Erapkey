@@ -6,7 +6,7 @@ namespace Erapkey.WinUI.Helpers;
 
 /// <summary>
 /// Keeps a card field to what the user may enter, whether typed or pasted: <c>h:CardInputBehavior.Kind="Number"</c>
-/// on a TextBox or PasswordBox. The rules are in <see cref="CardInput"/>, shared with the WPF client.
+/// on a TextBox or PasswordBox. The rules are in <see cref="CardInput"/> (Erapkey.Core).
 /// </summary>
 public static class CardInputBehavior
 {

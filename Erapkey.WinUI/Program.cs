@@ -19,7 +19,7 @@ public static class Program
             .OnBeforeUninstallFastCallback(_ => NativeMessagingRegistration.Unregister())
             .Run();
 
-        // The named mutex marks the running instance (WPF or WinUI) and must live until the application ends.
+        // The named mutex marks the running instance and must live until the application ends.
         using var instanceMutex = new Mutex(true, Constants.SingleInstanceMutexName, out var isFirstInstance);
         if (!isFirstInstance)
         {

@@ -2,12 +2,6 @@ name: Build and create release
 
 on:
   workflow_dispatch:
-    inputs:
-      client:
-        description: Desktop client to release
-        type: choice
-        options: [WPF, WinUI]
-        default: WPF
 
 permissions:
   contents: write
@@ -20,12 +14,10 @@ jobs:
     if: github.ref == 'refs/heads/master'
     runs-on: windows-latest
     env:
-      # Both clients build Erapkey.exe with the same version and ship as the same Velopack package,
-      # so a release of either one updates an installed copy.
-      PROJECT_PATH: ${{ inputs.client == 'WinUI' && '.\Erapkey.WinUI\Erapkey.WinUI.csproj' || '.\Erapkey.Desktop\Erapkey.Desktop.csproj' }}
-      # WPF ships as a single ReadyToRun file. WinUI ships as a folder, since the Windows App SDK is not bundled
-      # into one, and its csproj compiles a Release publish with Native AOT.
-      PUBLISH_FLAGS: ${{ inputs.client == 'WinUI' && '/p:PublishSingleFile=false' || '/p:PublishReadyToRun=true /p:PublishSingleFile=true' }}
+      PROJECT_PATH: .\Erapkey.WinUI\Erapkey.WinUI.csproj
+      # A folder, not a single file: the Windows App SDK is not bundled into one. The csproj compiles
+      # a Release publish with Native AOT.
+      PUBLISH_FLAGS: /p:PublishSingleFile=false
       PUBLISH_DIR: ${{ github.workspace }}\publish\
       CONFIGURATION: Release
     steps:
@@ -59,11 +51,10 @@ jobs:
         }
         $settings = @{ GoogleDriveConfig = @{ ClientId = $env:GOOGLE_CLIENT_ID; ClientSecret = $env:GOOGLE_CLIENT_SECRET } }
         if ($env:YANDEX_CLIENT_ID) { $settings.YandexDiskConfig = @{ ClientId = $env:YANDEX_CLIENT_ID } }
-        @{ Settings = $settings } | ConvertTo-Json -Depth 5 | Set-Content -Path .\Erapkey.Desktop\settings.secrets.json -Encoding utf8
+        @{ Settings = $settings } | ConvertTo-Json -Depth 5 | Set-Content -Path .\Erapkey.WinUI\settings.secrets.json -Encoding utf8
     - name: Publish application
       if: steps.version.outputs.published == 'false'
       run: |
-        "Client: ${{ inputs.client || 'WPF' }}" >> $env:GITHUB_STEP_SUMMARY
         msbuild $env:PROJECT_PATH /t:Publish /p:Configuration=$env:CONFIGURATION /p:RuntimeIdentifier=win-x64 /p:SelfContained=true $env:PUBLISH_FLAGS.Split(' ') "/p:PublishDir=$env:PUBLISH_DIR"
     - name: Install Velopack CLI
       if: steps.version.outputs.published == 'false'
@@ -91,7 +82,7 @@ jobs:
         --mainExe Erapkey.exe
         --packTitle Erapkey
         --packAuthors "Andrey Nasonov"
-        --icon .\Erapkey.Desktop\Resources\pass-man.ico
+        --icon .\Erapkey.WinUI\Assets\pass-man.ico
         --outputDir .\Releases
     - name: Upload GitHub Release
       if: steps.version.outputs.published == 'false'

@@ -8,7 +8,7 @@
     DefaultButton="Primary"
     PrimaryButtonText="{h:Loc Key=Save}"
     Style="{StaticResource DefaultContentDialogStyle}">
-    <!-- The WPF PasswordGroupDialog: a name and one of the group icons. -->
+    <!-- A group: a name and one of the group icons. -->
     <StackPanel Width="340" Spacing="12">
         <TextBox x:Name="NameBox" Header="{h:Loc Key=Name}" MaxLength="100" TextChanged="NameBox_TextChanged" />
         <StackPanel Spacing="8">

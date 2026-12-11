@@ -10,7 +10,7 @@ using System.Security.Cryptography;
 namespace Erapkey.WinUI.ViewModels;
 
 /// <summary>
-/// The unlock screen, ported from the WPF LoginWindowViewModel: creates the vault on the first start, otherwise opens it
+/// The unlock screen: creates the vault on the first start, otherwise opens it
 /// with the master password or with Windows Hello.
 /// </summary>
 public sealed partial class UnlockViewModel : ObservableObject

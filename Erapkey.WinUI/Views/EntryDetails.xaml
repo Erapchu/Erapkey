@@ -6,7 +6,7 @@
     xmlns:tk="using:CommunityToolkit.WinUI.Controls"
     xmlns:views="using:Erapkey.WinUI.Views"
     xmlns:vm="using:Erapkey.WinUI.ViewModels">
-    <!-- The details card of the WPF CredentialsDetailsControl: the fields every entry has, and the view
+    <!-- The details card: the fields every entry has, and the view
          or editor of its type, chosen by the template selectors below. -->
     <UserControl.Resources>
         <!-- ===== Views ===== -->
@@ -122,10 +122,10 @@
                         </Grid.ColumnDefinitions>
                         <TextBox AutomationProperties.Name="{h:Loc Key=CardNumber}" Style="{StaticResource MonoTextBoxStyle}" IsReadOnly="True"
                                  Text="{x:Bind views:EntryDetails.CardNumber(FormattedNumber, MaskedNumber, IsNumberRevealed), Mode=OneWay}" />
-                        <ToggleButton Grid.Column="1" Style="{StaticResource IconToggleButtonStyle}" IsChecked="{x:Bind IsNumberRevealed, Mode=TwoWay}">
+                        <ToggleButton Grid.Column="1" Style="{StaticResource IconToggleButtonStyle}" AutomationProperties.Name="{h:Loc Key=ShowHideCardNumber}" ToolTipService.ToolTip="{h:Loc Key=ShowHideCardNumber}" IsChecked="{x:Bind IsNumberRevealed, Mode=TwoWay}">
                             <FontIcon FontSize="16" Glyph="{x:Bind h:Ui.RevealGlyph(IsNumberRevealed), Mode=OneWay}" />
                         </ToggleButton>
-                        <Button Grid.Column="2" Style="{StaticResource IconButtonStyle}" Command="{x:Bind CopyCommand}" CommandParameter="{x:Bind NumberDigits, Mode=OneWay}">
+                        <Button Grid.Column="2" Style="{StaticResource IconButtonStyle}" AutomationProperties.Name="{h:Loc Key=CopyCardNumber}" ToolTipService.ToolTip="{h:Loc Key=CopyCardNumber}" Command="{x:Bind CopyCommand}" CommandParameter="{x:Bind NumberDigits, Mode=OneWay}">
                             <FontIcon FontSize="16" Glyph="&#xE8C8;" />
                         </Button>
                     </Grid>
@@ -136,7 +136,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <TextBox Header="{h:Loc Key=CardHolder}" IsReadOnly="True" Text="{x:Bind Holder, Mode=OneWay}" />
-                    <Button Grid.Column="1" Style="{StaticResource IconButtonStyle}" Command="{x:Bind CopyCommand}" CommandParameter="{x:Bind Holder, Mode=OneWay}">
+                    <Button Grid.Column="1" Style="{StaticResource IconButtonStyle}" AutomationProperties.Name="{h:Loc Key=CopyCardHolder}" ToolTipService.ToolTip="{h:Loc Key=CopyCardHolder}" Command="{x:Bind CopyCommand}" CommandParameter="{x:Bind Holder, Mode=OneWay}">
                         <FontIcon FontSize="16" Glyph="&#xE8C8;" />
                     </Button>
                 </Grid>
@@ -147,7 +147,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <TextBox Style="{StaticResource MonoHeaderedTextBoxStyle}" Header="{h:Loc Key=CardExpiry}" IsReadOnly="True" Text="{x:Bind Expiry, Mode=OneWay}" />
-                        <Button Grid.Column="1" Style="{StaticResource IconButtonStyle}" Command="{x:Bind CopyCommand}" CommandParameter="{x:Bind Expiry, Mode=OneWay}">
+                        <Button Grid.Column="1" Style="{StaticResource IconButtonStyle}" AutomationProperties.Name="{h:Loc Key=CopyCardExpiry}" ToolTipService.ToolTip="{h:Loc Key=CopyCardExpiry}" Command="{x:Bind CopyCommand}" CommandParameter="{x:Bind Expiry, Mode=OneWay}">
                             <FontIcon FontSize="16" Glyph="&#xE8C8;" />
                         </Button>
                     </Grid>
@@ -164,10 +164,10 @@
                         </Grid.ColumnDefinitions>
                         <TextBox AutomationProperties.Name="{h:Loc Key=CardCvv}" Style="{StaticResource MonoTextBoxStyle}" IsReadOnly="True"
                                  Text="{x:Bind h:Ui.MaskFixed(Cvv, IsCvvRevealed, 3), Mode=OneWay}" />
-                        <ToggleButton Grid.Column="1" Style="{StaticResource IconToggleButtonStyle}" IsChecked="{x:Bind IsCvvRevealed, Mode=TwoWay}">
+                        <ToggleButton Grid.Column="1" Style="{StaticResource IconToggleButtonStyle}" AutomationProperties.Name="{h:Loc Key=ShowHideCvv}" ToolTipService.ToolTip="{h:Loc Key=ShowHideCvv}" IsChecked="{x:Bind IsCvvRevealed, Mode=TwoWay}">
                             <FontIcon FontSize="16" Glyph="{x:Bind h:Ui.RevealGlyph(IsCvvRevealed), Mode=OneWay}" />
                         </ToggleButton>
-                        <Button Grid.Column="2" Style="{StaticResource IconButtonStyle}" Command="{x:Bind CopyCommand}" CommandParameter="{x:Bind Cvv, Mode=OneWay}">
+                        <Button Grid.Column="2" Style="{StaticResource IconButtonStyle}" AutomationProperties.Name="{h:Loc Key=CopyCvv}" ToolTipService.ToolTip="{h:Loc Key=CopyCvv}" Command="{x:Bind CopyCommand}" CommandParameter="{x:Bind Cvv, Mode=OneWay}">
                             <FontIcon FontSize="16" Glyph="&#xE8C8;" />
                         </Button>
                     </Grid>
@@ -182,10 +182,10 @@
                         </Grid.ColumnDefinitions>
                         <TextBox AutomationProperties.Name="{h:Loc Key=CardPin}" Style="{StaticResource MonoTextBoxStyle}" IsReadOnly="True"
                                  Text="{x:Bind h:Ui.MaskFixed(Pin, IsPinRevealed, 4), Mode=OneWay}" />
-                        <ToggleButton Grid.Column="1" Style="{StaticResource IconToggleButtonStyle}" IsChecked="{x:Bind IsPinRevealed, Mode=TwoWay}">
+                        <ToggleButton Grid.Column="1" Style="{StaticResource IconToggleButtonStyle}" AutomationProperties.Name="{h:Loc Key=ShowHidePin}" ToolTipService.ToolTip="{h:Loc Key=ShowHidePin}" IsChecked="{x:Bind IsPinRevealed, Mode=TwoWay}">
                             <FontIcon FontSize="16" Glyph="{x:Bind h:Ui.RevealGlyph(IsPinRevealed), Mode=OneWay}" />
                         </ToggleButton>
-                        <Button Grid.Column="2" Style="{StaticResource IconButtonStyle}" Command="{x:Bind CopyCommand}" CommandParameter="{x:Bind Pin, Mode=OneWay}">
+                        <Button Grid.Column="2" Style="{StaticResource IconButtonStyle}" AutomationProperties.Name="{h:Loc Key=CopyPin}" ToolTipService.ToolTip="{h:Loc Key=CopyPin}" Command="{x:Bind CopyCommand}" CommandParameter="{x:Bind Pin, Mode=OneWay}">
                             <FontIcon FontSize="16" Glyph="&#xE8C8;" />
                         </Button>
                     </Grid>
@@ -201,7 +201,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <TextBox Header="{h:Loc Key=Hostname}" IsReadOnly="True" Text="{x:Bind Hostname, Mode=OneWay}" />
-                    <Button Grid.Column="1" Style="{StaticResource IconButtonStyle}" Command="{x:Bind CopyCommand}" CommandParameter="{x:Bind Hostname, Mode=OneWay}">
+                    <Button Grid.Column="1" Style="{StaticResource IconButtonStyle}" AutomationProperties.Name="{h:Loc Key=CopyHostname}" ToolTipService.ToolTip="{h:Loc Key=CopyHostname}" Command="{x:Bind CopyCommand}" CommandParameter="{x:Bind Hostname, Mode=OneWay}">
                         <FontIcon FontSize="16" Glyph="&#xE8C8;" />
                     </Button>
                 </Grid>
@@ -212,7 +212,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <TextBox Header="{h:Loc Key=Username}" IsReadOnly="True" Text="{x:Bind Username, Mode=OneWay}" />
-                    <Button Grid.Column="1" Style="{StaticResource IconButtonStyle}" Command="{x:Bind CopyCommand}" CommandParameter="{x:Bind Username, Mode=OneWay}">
+                    <Button Grid.Column="1" Style="{StaticResource IconButtonStyle}" AutomationProperties.Name="{h:Loc Key=CopyUsername}" ToolTipService.ToolTip="{h:Loc Key=CopyUsername}" Command="{x:Bind CopyCommand}" CommandParameter="{x:Bind Username, Mode=OneWay}">
                         <FontIcon FontSize="16" Glyph="&#xE8C8;" />
                     </Button>
                 </Grid>
@@ -255,7 +255,7 @@
                     </Grid.ColumnDefinitions>
                     <TextBox MaxHeight="150" Style="{StaticResource MonoHeaderedTextBoxStyle}" Header="{h:Loc Key=PublicKey}" IsReadOnly="True"
                              ScrollViewer.VerticalScrollBarVisibility="Auto" Text="{x:Bind PublicKey, Mode=OneWay}" TextWrapping="Wrap" />
-                    <Button Grid.Column="1" Style="{StaticResource IconButtonStyle}" VerticalAlignment="Top" Margin="0,28,0,0"
+                    <Button Grid.Column="1" Style="{StaticResource IconButtonStyle}" AutomationProperties.Name="{h:Loc Key=CopyPublicKey}" ToolTipService.ToolTip="{h:Loc Key=CopyPublicKey}" VerticalAlignment="Top" Margin="0,28,0,0"
                             Command="{x:Bind CopyCommand}" CommandParameter="{x:Bind PublicKey, Mode=OneWay}">
                         <FontIcon FontSize="16" Glyph="&#xE8C8;" />
                     </Button>
@@ -271,17 +271,17 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <TextBox MaxHeight="180" Style="{StaticResource MonoTextBoxStyle}" IsReadOnly="True" ScrollViewer.VerticalScrollBarVisibility="Auto"
+                        <TextBox AutomationProperties.Name="{h:Loc Key=PrivateKey}" MaxHeight="180" Style="{StaticResource MonoTextBoxStyle}" IsReadOnly="True" ScrollViewer.VerticalScrollBarVisibility="Auto"
                                  Text="{x:Bind h:Ui.MaskFixed(PrivateKey, IsPrivateKeyRevealed, 8), Mode=OneWay}" TextWrapping="Wrap" />
-                        <ToggleButton Grid.Column="1" Style="{StaticResource IconToggleButtonStyle}" VerticalAlignment="Top"
+                        <ToggleButton Grid.Column="1" Style="{StaticResource IconToggleButtonStyle}" AutomationProperties.Name="{h:Loc Key=ShowHidePrivateKey}" ToolTipService.ToolTip="{h:Loc Key=ShowHidePrivateKey}" VerticalAlignment="Top"
                                       IsChecked="{x:Bind IsPrivateKeyRevealed, Mode=TwoWay}">
                             <FontIcon FontSize="16" Glyph="{x:Bind h:Ui.RevealGlyph(IsPrivateKeyRevealed), Mode=OneWay}" />
                         </ToggleButton>
-                        <Button Grid.Column="2" Style="{StaticResource IconButtonStyle}" VerticalAlignment="Top"
+                        <Button Grid.Column="2" Style="{StaticResource IconButtonStyle}" AutomationProperties.Name="{h:Loc Key=CopyPrivateKey}" ToolTipService.ToolTip="{h:Loc Key=CopyPrivateKey}" VerticalAlignment="Top"
                                 Command="{x:Bind CopyCommand}" CommandParameter="{x:Bind PrivateKey, Mode=OneWay}">
                             <FontIcon FontSize="16" Glyph="&#xE8C8;" />
                         </Button>
-                        <Button Grid.Column="3" Style="{StaticResource IconButtonStyle}" VerticalAlignment="Top" Command="{x:Bind SavePrivateKeyCommand}">
+                        <Button Grid.Column="3" Style="{StaticResource IconButtonStyle}" AutomationProperties.Name="{h:Loc Key=SavePrivateKey}" ToolTipService.ToolTip="{h:Loc Key=SavePrivateKey}" VerticalAlignment="Top" Command="{x:Bind SavePrivateKeyCommand}">
                             <FontIcon FontSize="16" Glyph="&#xE74E;" />
                         </Button>
                     </Grid>
@@ -295,12 +295,12 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <TextBox Style="{StaticResource MonoTextBoxStyle}" IsReadOnly="True"
+                        <TextBox AutomationProperties.Name="{h:Loc Key=Passphrase}" Style="{StaticResource MonoTextBoxStyle}" IsReadOnly="True"
                                  Text="{x:Bind h:Ui.MaskFixed(Passphrase, IsPassphraseRevealed, 8), Mode=OneWay}" />
-                        <ToggleButton Grid.Column="1" Style="{StaticResource IconToggleButtonStyle}" IsChecked="{x:Bind IsPassphraseRevealed, Mode=TwoWay}">
+                        <ToggleButton Grid.Column="1" Style="{StaticResource IconToggleButtonStyle}" AutomationProperties.Name="{h:Loc Key=ShowHidePassphrase}" ToolTipService.ToolTip="{h:Loc Key=ShowHidePassphrase}" IsChecked="{x:Bind IsPassphraseRevealed, Mode=TwoWay}">
                             <FontIcon FontSize="16" Glyph="{x:Bind h:Ui.RevealGlyph(IsPassphraseRevealed), Mode=OneWay}" />
                         </ToggleButton>
-                        <Button Grid.Column="2" Style="{StaticResource IconButtonStyle}" Command="{x:Bind CopyCommand}" CommandParameter="{x:Bind Passphrase, Mode=OneWay}">
+                        <Button Grid.Column="2" Style="{StaticResource IconButtonStyle}" AutomationProperties.Name="{h:Loc Key=CopyPassphrase}" ToolTipService.ToolTip="{h:Loc Key=CopyPassphrase}" Command="{x:Bind CopyCommand}" CommandParameter="{x:Bind Passphrase, Mode=OneWay}">
                             <FontIcon FontSize="16" Glyph="&#xE8C8;" />
                         </Button>
                     </Grid>

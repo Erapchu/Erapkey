@@ -22,7 +22,7 @@
                 <Setter Property="VerticalAlignment" Value="Bottom" />
             </Style>
 
-            <!-- A surface for a group of content, as the WPF client's Card style but with stock brushes. -->
+            <!-- A surface for a group of content, with stock brushes. -->
             <Style x:Key="CardBorderStyle" TargetType="Border">
                 <Setter Property="Padding" Value="16" />
                 <Setter Property="CornerRadius" Value="{StaticResource OverlayCornerRadius}" />

@@ -5,7 +5,7 @@
     xmlns:h="using:Erapkey.WinUI.Helpers"
     xmlns:views="using:Erapkey.WinUI.Views"
     xmlns:vm="using:Erapkey.WinUI.ViewModels">
-    <!-- The WPF TrashControl: one card with the deleted items and the actions for all of them. -->
+    <!-- Deleted items: one card with the deleted items and the actions for all of them. -->
     <ScrollViewer>
         <Border Padding="16,16,16,8" VerticalAlignment="Top" Style="{StaticResource CardBorderStyle}">
             <StackPanel>

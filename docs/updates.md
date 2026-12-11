@@ -4,10 +4,10 @@ Erapkey updates itself from [GitHub Releases](https://github.com/Erapchu/Erapkey
 
 The code:
 
-- `Erapkey.Desktop/Program.cs` — entry point; runs Velopack hooks before WPF starts.
-- `Erapkey.Desktop/Services/UpdateService.cs` — checks, downloads and applies updates.
-- `Erapkey.Desktop/App.xaml.cs` — starts the update service after unlock and offers a restart.
-- `Erapkey.Desktop/Views/Controls/AboutControl.xaml` — **Settings → About → Updates** card.
+- `Erapkey.WinUI/Program.cs` — entry point; runs Velopack hooks before XAML starts.
+- `Erapkey.Windows/Updates/UpdateService.cs` — checks, downloads and applies updates.
+- `Erapkey.WinUI/App.xaml.cs` — starts the update service after unlock and offers a restart.
+- `Erapkey.WinUI/Views/Settings/AboutPage.xaml` — **Settings → About → Updates** card.
 - `.github/workflows/dotnet-desktop.yml` — builds, packs and publishes a release.
 
 ## Release contents
@@ -22,7 +22,7 @@ Each release contains:
 | `Erapkey.App-X.Y.Z-delta.nupkg` | Difference from the previous release. Absent in the first Velopack release. |
 | `releases.win.json` | Update feed: versions, file names, sizes and SHA256 hashes. |
 
-The application itself is published as a self-contained, single-file, ReadyToRun Windows x64 build.
+The application itself is published as a self-contained Windows x64 build compiled with Native AOT. It is a folder, not a single file: the Windows App SDK cannot be bundled into one.
 
 ## Installation
 
@@ -61,7 +61,7 @@ The Velopack package id is `Erapkey.App` on purpose. Velopack installs into `%Lo
 
 ## How the application updates
 
-1. **Startup.** `Program.Main` calls `VelopackApp.Build().Run()` before WPF starts. It handles install, update and uninstall hooks (the process exits for those) and applies an update downloaded in a previous session.
+1. **Startup.** `Program.Main` calls `VelopackApp.Build().Run()` before XAML starts. It handles install, update and uninstall hooks (the process exits for those) and applies an update downloaded in a previous session.
 2. **Background check.** After the vault is unlocked for the first time, `UpdateService.Start` waits 30 seconds, checks for updates, then checks every 12 hours. Only published, non-prerelease releases are considered. Checks run only when **Check for updates automatically** is on (`CheckForUpdates` in `commonSettings.json`, on by default).
 3. **Download.** When a newer version exists, it is downloaded in the background: the delta packages from the installed version if possible, otherwise the full package. Velopack verifies each package against the SHA256 in the feed.
 4. **Prompt.** When the download finishes and the main window is open, the user is asked once per session whether to restart now. Until the update is installed, a dot is shown next to **Settings** in the navigation, the **About** card says "Update available: X", and **Restart and update** is available on the About page. The running application is never replaced: Erapkey usually stays in the notification area, so the update waits until the user restarts it.
@@ -83,7 +83,7 @@ The **Build and create release** workflow is started manually on `master`. After
 
 The release is visible to the application only after step 5.
 
-When updating Velopack, change the `Velopack` package version in `Erapkey.Desktop.csproj` and the `vpk` version in the workflow together.
+When updating Velopack, change the `Velopack` package version in `Erapkey.WinUI.csproj` and the `vpk` version in the workflow together.
 
 ## Delta size
 

@@ -3,7 +3,7 @@
   <PropertyGroup>
     <!--
       Windows services of the desktop application without a UI framework (Windows Hello, the clipboard, the session,
-      browser registration, single instance), so the WPF client and the Avalonia one share them.
+      browser registration, single instance), kept apart from the WinUI client so another Windows UI could share them.
       Code that needs a window takes its handle (HWND); hooking window messages stays with the UI.
     -->
     <TargetFramework>net11.0-windows</TargetFramework>

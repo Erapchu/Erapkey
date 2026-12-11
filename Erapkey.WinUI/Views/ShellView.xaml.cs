@@ -7,6 +7,7 @@ using Erapkey.Windows.Clipboard;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media.Animation;
 using Microsoft.UI.Xaml.Navigation;
@@ -75,35 +76,14 @@ public sealed partial class ShellView : UserControl, IDialogService
         _ = ViewModel.Passwords.SelectEntryAsync(entryId);
     }
 
-    /// <summary>The group an entry dropped on this sidebar item goes to: "All" takes it out of its group.</summary>
-    private bool TryGetDropGroup(object sender, out Guid? groupId)
+    /// <summary>Asks at the group's sidebar item, as an entry asks at its row, then deletes the group.</summary>
+    private void DeleteGroup_Click(object sender, RoutedEventArgs e)
     {
-        groupId = null;
-        switch (ItemOf(sender as DependencyObject))
-        {
-            case NavItem { Kind: NavKind.All }:
-                return true;
-            case NavItem { Kind: NavKind.Group, Group: { } group }:
-                groupId = group.Id;
-                return true;
-            default:
-                return false;
-        }
-    }
-
-    private void Nav_DragOver(object sender, DragEventArgs e)
-    {
-        var ids = PasswordsPage.DraggedEntryIds(e.DataView);
-        e.AcceptedOperation = ids is not null && TryGetDropGroup(sender, out var groupId)
-            && ViewModel.Passwords.CanMoveToGroup(ids, groupId)
-            ? global::Windows.ApplicationModel.DataTransfer.DataPackageOperation.Move
-            : global::Windows.ApplicationModel.DataTransfer.DataPackageOperation.None;
-    }
-
-    private async void Nav_Drop(object sender, DragEventArgs e)
-    {
-        if (PasswordsPage.DraggedEntryIds(e.DataView) is { } ids && TryGetDropGroup(sender, out var groupId))
-            await ViewModel.Passwords.MoveToGroupAsync(ids, groupId);
+        if ((sender as FrameworkElement)?.Tag is not NavItem { Group: { } group } item
+            || Navigation.ContainerFromMenuItem(item) is not FrameworkElement anchor)
+            return;
+        DeleteConfirmation.Show(anchor, L.Format("DeleteEntryQuestion", group.Name), L.Get("DeletePasswordGroupHint"),
+            () => ViewModel.DeleteGroupAsync(item), FlyoutPlacementMode.Right);
     }
 
     private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -128,7 +108,7 @@ public sealed partial class ShellView : UserControl, IDialogService
             NavKind.Settings => typeof(SettingsPage),
             _ => typeof(PasswordsPage)
         };
-        // Categories and groups share one page that filters its list, as in the WPF window.
+        // Categories and groups share one page that filters its list.
         if (CurrentPage == page)
         {
             ViewModel.SetHeader(null);
@@ -158,7 +138,7 @@ public sealed partial class ShellView : UserControl, IDialogService
             Ui.Navigate(ContentFrame, typeof(SettingsPage), PageEntrance.FromLeft);
     }
 
-    /// <summary>The mouse back button on a settings page goes back to the list of settings, as in the WPF window.</summary>
+    /// <summary>The mouse back button on a settings page goes back to the list of settings.</summary>
     private void Shell_PointerPressed(object sender, PointerRoutedEventArgs e)
     {
         if (!e.GetCurrentPoint(this).Properties.IsXButton1Pressed)

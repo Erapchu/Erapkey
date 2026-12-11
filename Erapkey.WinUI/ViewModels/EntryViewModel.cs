@@ -25,7 +25,7 @@ public sealed partial class FieldItem(PassField model) : ObservableObject
 }
 
 /// <summary>
-/// A vault entry, ported from the WPF CredentialViewModel: the fields every entry has, over the
+/// A vault entry: the fields every entry has, over the
 /// <see cref="Credential"/> it edits, plus <see cref="Data"/> for its type. A draft is a clone of the entry.
 /// </summary>
 public sealed partial class EntryViewModel : ObservableObject

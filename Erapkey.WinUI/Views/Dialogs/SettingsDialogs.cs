@@ -7,8 +7,8 @@ using Microsoft.UI.Xaml.Controls;
 namespace Erapkey.WinUI.Views.Dialogs;
 
 /// <summary>
-/// The dialogs of the settings pages, built in code as ContentDialogs: the WPF ChangePasswordDialog,
-/// SyncPasswordDialog and ProcessingDialog.
+/// The dialogs of the settings pages, built in code as ContentDialogs: changing the master password, the password of
+/// a vault file, and an operation in progress.
 /// </summary>
 public static class SettingsDialogs
 {

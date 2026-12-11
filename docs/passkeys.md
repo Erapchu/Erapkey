@@ -2,7 +2,7 @@
 
 Status: **not started**. This document describes how Erapkey stores passkeys (WebAuthn discoverable credentials) and how sites reach them: through the Erapkey browser extension and, on Windows 11, as a passkey provider of the operating system.
 
-Planned code: `Erapkey.Core/Models/PasskeyData.cs`, `Erapkey.Core/Services/Passkeys/` (authenticator, rpId rules, CBOR and COSE), `Erapkey.Core/Services/Browser/` (new requests), `Erapkey.Desktop/Services/Passkeys/` (confirmation, Windows provider), `extension/src/webauthn/`. Tests: `Erapkey.Core.Tests/PasskeyAuthenticatorTests.cs`, `PasskeyMergeTests.cs`, `RpIdTests.cs`, and the interop tests of the extension.
+Planned code: `Erapkey.Core/Models/PasskeyData.cs`, `Erapkey.Core/Services/Passkeys/` (authenticator, rpId rules, CBOR and COSE), `Erapkey.Core/Services/Browser/` (new requests), `Erapkey.WinUI/Services/Passkeys/` (confirmation, Windows provider), `extension/src/webauthn/`. Tests: `Erapkey.Core.Tests/PasskeyAuthenticatorTests.cs`, `PasskeyMergeTests.cs`, `RpIdTests.cs`, and the interop tests of the extension.
 
 ## Goals
 
@@ -206,9 +206,9 @@ Interception needs content scripts on every page:
 
 This is a much wider permission than today's `activeTab` and is shown to the user on install and update; the store review looks at it too. The scripts contain no vault data and only forward WebAuthn calls.
 
-### Confirmation window
+### Confirmation dialog
 
-`PasskeyConfirmWindow` in `Erapkey.Desktop`, shown over other windows like `SshAgentConfirmWindow`:
+A `ContentDialog` in `Erapkey.WinUI` (`Views/Dialogs/PromptDialogs.cs`), like the SSH agent confirmation: the main window comes forward from the tray to show it.
 
 - **Create**: *Save a passkey for github.com?* The user name from the site, the browser, and where to save it: the logins whose site matches the rpId (best first) or *New login*. Buttons: **Save**, **Use another device**, **Cancel**.
 - **Get**: *Sign in to github.com* with the list of matching passkeys (user name, entry name). Buttons: **Sign in**, **Use another device**, **Cancel**.
@@ -229,7 +229,7 @@ The first step is a prototype on Windows 11 that registers a sparse package and 
 
 ### Sparse package
 
-`Erapkey.Desktop/Package/AppxManifest.xml`, packed by CI into `Erapkey.Identity.msix` (manifest and logos only, no binaries) and signed:
+`Erapkey.WinUI/Package/AppxManifest.xml`, packed by CI into `Erapkey.Identity.msix` (manifest and logos only, no binaries) and signed:
 
 - `Identity` with the publisher of the signing certificate; `uap10:AllowExternalContent`; one `Application` with `Executable="Erapkey.exe"`, `uap10:TrustLevel="mediumIL"`, `uap10:RuntimeBehavior="win32App"`.
 - `com:Extension Category="windows.comServer"` with `com:ExeServer Executable="Erapkey.exe" Arguments="-Embedding"` and `com:Class Id="<Erapkey plugin CLSID>"`.
@@ -242,7 +242,7 @@ Registration, in the Velopack install and update hooks (`Program.Main`), install
 1. `PackageManager.AddPackageByUriAsync(msix, new AddPackageOptions { ExternalLocationUri = <Velopack current\ folder> })`. `current\` keeps its path across updates.
 2. Unregister in the uninstall hook: `WebAuthNPluginRemoveAuthenticator`, then `PackageManager.RemovePackageAsync`.
 
-`Erapkey.Desktop` moves to a Windows SDK target (`net11.0-windows10.0.26100.0`) for `PackageManager`, or calls it through a small WinRT interop.
+`Erapkey.WinUI` already targets a Windows SDK (`net11.0-windows10.0.19041.0`), which has `PackageManager` and `AddPackageOptions.ExternalLocationUri`; the plugin API itself is called through the ported headers.
 
 ### Provider registration
 
@@ -264,11 +264,11 @@ Turning the setting off calls `WebAuthNPluginRemoveAuthenticator` and clears the
 
 - At startup (with the provider on) Erapkey calls `CoRegisterClassObject(clsid, factory, CLSCTX_LOCAL_SERVER, REGCLS_MULTIPLEUSE)`. When Erapkey is not running, Windows starts `Erapkey.exe -Embedding`: `Program.Main` treats it as a start to the tray without the main window, then registers the class object. The single-instance mutex and the interprocess window work as now.
 - The class implements `IPluginAuthenticator` (from `pluginauthenticator.idl`): make credential, get assertion, cancel operation and lock status. The exact method list and structures are ported from the SDK headers; the interop uses `[GeneratedComInterface]` and `ComWrappers`, as Native AOT and trimming allow.
-- Calls come on an MTA thread and are dispatched to the WPF dispatcher for windows, which are owned by the window handle in the request.
+- Calls come on an MTA thread and are dispatched to the UI thread's `DispatcherQueue` for the confirmation dialog.
 - **Every request's signature is checked** with the operation signing key before anything else; a request that fails is rejected and logged. Any process of the user can activate a COM class, so this check is what keeps them from asking Erapkey to sign.
 - The request is CTAP2 CBOR. `WebAuthNDecodeMakeCredentialRequest` / `WebAuthNDecodeGetAssertionRequest` decode it; `PasskeyAuthenticator` does the work; `WebAuthNEncodeMakeCredentialResponse` / `WebAuthNEncodeGetAssertionResponse` encode the answer. Windows checks the origin against the rpId and gives only `clientDataHash`.
 - Lock status: *locked* while the vault is locked. A request on a locked vault shows the unlock window (the same as a browser request).
-- UV through `WebAuthNPluginPerformUserVerification` with the user name as the hint; consent and passkey choice in `PasskeyConfirmWindow`, in a shorter form when Windows already showed its own list.
+- UV through `WebAuthNPluginPerformUserVerification` with the user name as the hint; consent and passkey choice in the confirmation dialog, in a shorter form when Windows already showed its own list.
 
 ### Credential cache
 
@@ -309,7 +309,7 @@ With the Windows provider enabled, the browser already shows Erapkey through Win
 
 1. **Core**: `PasskeyData`, vault version 7, merge of passkeys, `PasskeyAuthenticator`, rpId rules, tests with Fido2NetLib.
 2. **Desktop UI**: passkeys in login details and editor (view, remove, move), search, settings section.
-3. **Browser channel**: requests and `features`, `PasskeyConfirmWindow`, UV through Windows Hello, the extension's MAIN world and relay scripts, fallback. Then conditional mediation with the inline menu.
+3. **Browser channel**: requests and `features`, the confirmation dialog, UV through Windows Hello, the extension's MAIN world and relay scripts, fallback. Then conditional mediation with the inline menu.
 4. **Code signing** in CI (certificate or signing service).
 5. **Windows channel prototype** on Windows 11: sparse package and `WebAuthNPluginAddAuthenticator`. Go or no-go for the rest.
 6. **Windows channel**: COM server, request signature check, credential cache, settings, both-channel switch.

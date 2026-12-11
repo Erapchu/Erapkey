@@ -22,7 +22,7 @@ using System.Diagnostics;
 namespace Erapkey.WinUI;
 
 /// <summary>
-/// The application: one window that shows the unlock screen or the vault. As in the WPF client, the services are built
+/// The application: one window that shows the unlock screen or the vault. The services are built
 /// in the background while the unlock screen shows, each unlock gets its own scope of them, the vault locks after idle time
 /// or with Windows, and after the first unlock the application stays in the notification area.
 /// </summary>
@@ -198,7 +198,7 @@ public sealed partial class App : Application
         Dispatcher.TryEnqueue(DispatcherQueuePriority.Low, PromptUpdate);
     }
 
-    /// <summary>The tray icon, updates and the SSH agent start with the first unlock, as in the WPF client.</summary>
+    /// <summary>The tray icon, updates and the SSH agent start with the first unlock.</summary>
     private void StartAfterFirstUnlock(IServiceProvider services)
     {
         _trayIconHandle = NotifyIcon.LoadSmallIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "pass-man.ico"));

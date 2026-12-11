@@ -5,12 +5,11 @@
     xmlns:h="using:Erapkey.WinUI.Helpers"
     xmlns:views="using:Erapkey.WinUI.Views"
     xmlns:vm="using:Erapkey.WinUI.ViewModels">
-    <!-- The unlocked vault: the sidebar of the WPF window and its pages. -->
+    <!-- The unlocked vault: the sidebar and its pages. -->
     <Grid x:Name="Root">
         <Grid.Resources>
             <DataTemplate x:Key="NavItemTemplate" x:DataType="vm:NavItem">
-                <NavigationViewItem Content="{x:Bind Name, Mode=OneWay}" ToolTipService.ToolTip="{x:Bind Name, Mode=OneWay}"
-                                    AllowDrop="True" DragOver="Nav_DragOver" Drop="Nav_Drop">
+                <NavigationViewItem Content="{x:Bind Name, Mode=OneWay}" ToolTipService.ToolTip="{x:Bind Name, Mode=OneWay}">
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="{x:Bind Glyph, Mode=OneWay}" />
                     </NavigationViewItem.Icon>
@@ -21,8 +20,7 @@
             </DataTemplate>
             <!-- A password group: its actions are in the context menu. -->
             <DataTemplate x:Key="NavGroupTemplate" x:DataType="vm:NavItem">
-                <NavigationViewItem Content="{x:Bind Name, Mode=OneWay}" ToolTipService.ToolTip="{x:Bind Name, Mode=OneWay}"
-                                    AllowDrop="True" DragOver="Nav_DragOver" Drop="Nav_Drop">
+                <NavigationViewItem Content="{x:Bind Name, Mode=OneWay}" ToolTipService.ToolTip="{x:Bind Name, Mode=OneWay}">
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="{x:Bind Glyph, Mode=OneWay}" />
                     </NavigationViewItem.Icon>
@@ -33,7 +31,26 @@
                                     <FontIcon Glyph="&#xE70F;" />
                                 </MenuFlyoutItem.Icon>
                             </MenuFlyoutItem>
-                            <MenuFlyoutItem Text="{h:Loc Key=Delete}" Command="{x:Bind DeleteCommand}" CommandParameter="{x:Bind Self}">
+                            <MenuFlyoutItem Text="{h:Loc Key=Delete}" Click="DeleteGroup_Click" Tag="{x:Bind Self}">
+                                <!-- Red text and icon, also on hover and press: the item's template reads these brushes. -->
+                                <MenuFlyoutItem.Resources>
+                                    <ResourceDictionary>
+                                        <ResourceDictionary.ThemeDictionaries>
+                                            <ResourceDictionary x:Key="Default">
+                                                <StaticResource x:Key="MenuFlyoutItemForeground" ResourceKey="SystemFillColorCriticalBrush" />
+                                                <StaticResource x:Key="MenuFlyoutItemForegroundPointerOver" ResourceKey="SystemFillColorCriticalBrush" />
+                                                <StaticResource x:Key="MenuFlyoutItemForegroundPressed" ResourceKey="SystemFillColorCriticalBrush" />
+                                            </ResourceDictionary>
+                                            <ResourceDictionary x:Key="Light">
+                                                <StaticResource x:Key="MenuFlyoutItemForeground" ResourceKey="SystemFillColorCriticalBrush" />
+                                                <StaticResource x:Key="MenuFlyoutItemForegroundPointerOver" ResourceKey="SystemFillColorCriticalBrush" />
+                                                <StaticResource x:Key="MenuFlyoutItemForegroundPressed" ResourceKey="SystemFillColorCriticalBrush" />
+                                            </ResourceDictionary>
+                                            <!-- Empty, so high contrast finds the stock brushes. -->
+                                            <ResourceDictionary x:Key="HighContrast" />
+                                        </ResourceDictionary.ThemeDictionaries>
+                                    </ResourceDictionary>
+                                </MenuFlyoutItem.Resources>
                                 <MenuFlyoutItem.Icon>
                                     <FontIcon Glyph="&#xE74D;" />
                                 </MenuFlyoutItem.Icon>
@@ -61,7 +78,7 @@
         </Grid.Resources>
 
 
-        <!-- The sidebar of the WPF window: all entries, categories, groups; deleted items and settings at the bottom. -->
+        <!-- The sidebar: all entries, categories, groups; deleted items and settings at the bottom. -->
         <NavigationView
             x:Name="Navigation"
             FooterMenuItemsSource="{x:Bind ViewModel.FooterItems}"
@@ -74,7 +91,7 @@
             OpenPaneLength="210"
             PaneDisplayMode="Left"
             SelectedItem="{x:Bind ViewModel.SelectedNav, Mode=TwoWay}">
-            <!-- The pages sit on the window's Mica, as in the WPF window: no lighter card behind them. -->
+            <!-- The pages sit on the window's Mica: no lighter card behind them. -->
             <NavigationView.Resources>
                 <SolidColorBrush x:Key="NavigationViewSelectionIndicatorForeground" Color="Transparent" />
                 <SolidColorBrush x:Key="NavigationViewContentBackground" Color="Transparent" />
@@ -82,13 +99,15 @@
                 <Thickness x:Key="NavigationViewContentGridBorderThickness">0</Thickness>
                 <CornerRadius x:Key="NavigationViewContentGridCornerRadius">0</CornerRadius>
             </NavigationView.Resources>
-            <Grid Padding="20,12,20,16" RowSpacing="8">
+            <Grid Padding="20,12,20,16">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <!-- Page heading; on a settings page, "Settings › page", where Settings goes back. -->
-                <BreadcrumbBar x:Name="Header" ItemClicked="Header_ItemClicked" ItemsSource="{x:Bind ViewModel.Breadcrumbs}">
+                <!-- Page heading; on a settings page, "Settings › page", where Settings goes back. None over the entry
+                     lists (all, categories, groups): the space below it is in the margin, so a hidden heading leaves no gap. -->
+                <BreadcrumbBar x:Name="Header" Margin="0,0,0,8" ItemClicked="Header_ItemClicked" ItemsSource="{x:Bind ViewModel.Breadcrumbs}"
+                               Visibility="{x:Bind h:Ui.Show(ViewModel.HasHeader), Mode=OneWay}">
                     <BreadcrumbBar.Resources>
                         <x:Double x:Key="BreadcrumbBarItemThemeFontSize">24</x:Double>
                         <x:Double x:Key="BreadcrumbBarChevronFontSize">14</x:Double>

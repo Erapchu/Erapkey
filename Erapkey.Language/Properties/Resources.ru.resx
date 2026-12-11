@@ -165,20 +165,11 @@
   <data name="CopyPassword" xml:space="preserve">
     <value>Скопировать пароль</value>
   </data>
-  <data name="Details" xml:space="preserve">
-    <value>Подробно</value>
-  </data>
   <data name="ModifiedFormatted" xml:space="preserve">
     <value>Изменён:{0: dd-MM-yyyy, HH:mm:ss}</value>
   </data>
   <data name="Name" xml:space="preserve">
     <value>Имя</value>
-  </data>
-  <data name="New" xml:space="preserve">
-    <value>Новый</value>
-  </data>
-  <data name="OpenInBrowser" xml:space="preserve">
-    <value>Открыть в браузере</value>
   </data>
   <data name="Other" xml:space="preserve">
     <value>Заметки</value>
@@ -192,23 +183,11 @@
   <data name="CreatedFormatted" xml:space="preserve">
     <value>Создан:{0: dd-MM-yyyy, HH:mm:ss}</value>
   </data>
-  <data name="DeleteItem" xml:space="preserve">
-    <value>Удалить элемент?</value>
-  </data>
-  <data name="Name0" xml:space="preserve">
-    <value>Имя: {0}</value>
-  </data>
   <data name="NewItem" xml:space="preserve">
     <value>Добавить</value>
   </data>
-  <data name="Abort" xml:space="preserve">
-    <value>Прекратить</value>
-  </data>
   <data name="Cancel" xml:space="preserve">
     <value>Отмена</value>
-  </data>
-  <data name="Ignore" xml:space="preserve">
-    <value>Игнорировать</value>
   </data>
   <data name="No" xml:space="preserve">
     <value>Нет</value>
@@ -216,23 +195,14 @@
   <data name="OK" xml:space="preserve">
     <value>ОК</value>
   </data>
-  <data name="Retry" xml:space="preserve">
-    <value>Повторить</value>
-  </data>
   <data name="Yes" xml:space="preserve">
     <value>Да</value>
   </data>
   <data name="Dark" xml:space="preserve">
     <value>Тёмная</value>
   </data>
-  <data name="Hotkeys" xml:space="preserve">
-    <value>Горячие клавиши</value>
-  </data>
   <data name="Light" xml:space="preserve">
     <value>Светлая</value>
-  </data>
-  <data name="Personalize" xml:space="preserve">
-    <value>Персонализация</value>
   </data>
   <data name="System" xml:space="preserve">
     <value>Системная</value>
@@ -248,9 +218,6 @@
   </data>
   <data name="Loading" xml:space="preserve">
     <value>Загрузка...</value>
-  </data>
-  <data name="Merge" xml:space="preserve">
-    <value>Слить</value>
   </data>
   <data name="Sync" xml:space="preserve">
     <value>Синхронизация</value>
@@ -360,9 +327,6 @@
   <data name="CurrentPasswordIsIncorrect" xml:space="preserve">
     <value>Текущий пароль введён неверно.</value>
   </data>
-  <data name="PasswordTooLong" xml:space="preserve">
-    <value>Пароль должен занимать не более 32 байт в UTF-8.</value>
-  </data>
   <data name="PasswordChangeFailed" xml:space="preserve">
     <value>Не удалось сохранить новый пароль. Попробуйте ещё раз.</value>
   </data>
@@ -402,14 +366,8 @@
   <data name="EditPasswordGroup" xml:space="preserve">
     <value>Изменить группу</value>
   </data>
-  <data name="PasswordGroupActions" xml:space="preserve">
-    <value>Действия с группой</value>
-  </data>
-  <data name="DeletePasswordGroup" xml:space="preserve">
-    <value>Удалить группу</value>
-  </data>
-  <data name="DeletePasswordGroupConfirmation" xml:space="preserve">
-    <value>Удалить группу «{0}»? Её пароли останутся в разделе «Все пароли».</value>
+  <data name="DeletePasswordGroupHint" xml:space="preserve">
+    <value>Её пароли останутся в разделе «Все пароли».</value>
   </data>
   <data name="SavePasswordGroupsFailed" xml:space="preserve">
     <value>Не удалось сохранить изменения групп.</value>
@@ -470,9 +428,6 @@
   </data>
   <data name="TotpSetup" xml:space="preserve">
     <value>Ключ настройки 2FA или ссылка otpauth</value>
-  </data>
-  <data name="RemoveTotp" xml:space="preserve">
-    <value>Удалить настройку 2FA</value>
   </data>
   <data name="InvalidTotp" xml:space="preserve">
     <value>Введите корректный ключ Base32 или поддерживаемую ссылку TOTP.</value>
@@ -561,12 +516,6 @@
   <data name="GroupIconPhotos" xml:space="preserve">
     <value>Фото</value>
   </data>
-  <data name="ToggleSwitchOn" xml:space="preserve">
-    <value>Вкл.</value>
-  </data>
-  <data name="ToggleSwitchOff" xml:space="preserve">
-    <value>Выкл.</value>
-  </data>
   <data name="ReplaceTotp" xml:space="preserve">
     <value>Заменить</value>
   </data>
@@ -590,9 +539,6 @@
   </data>
   <data name="AboutFounder" xml:space="preserve">
     <value>Основатель проекта</value>
-  </data>
-  <data name="AboutOpenLinkFailed" xml:space="preserve">
-    <value>Не удалось открыть ссылку в браузере.</value>
   </data>
   <data name="Updates" xml:space="preserve">
     <value>Обновления</value>
@@ -751,12 +697,6 @@
   <data name="PrivateKeySaved" xml:space="preserve">
     <value>Приватный ключ сохранён</value>
   </data>
-  <data name="SshKeyFiles" xml:space="preserve">
-    <value>SSH-ключи</value>
-  </data>
-  <data name="AllFiles" xml:space="preserve">
-    <value>Все файлы</value>
-  </data>
   <data name="Card" xml:space="preserve">
     <value>Банковская карта</value>
   </data>
@@ -906,6 +846,9 @@
   </data>
   <data name="EmptyTrashConfirmation" xml:space="preserve">
     <value>Все записи в корзине ({0}) будут удалены без возможности восстановления.</value>
+  </data>
+  <data name="MoveToGroup" xml:space="preserve">
+    <value>Переместить в группу</value>
   </data>
   <data name="MoveToTrashHint" xml:space="preserve">
     <value>Запись будет перемещена в «Удалённые», откуда её можно восстановить в течение {0} дней.</value>

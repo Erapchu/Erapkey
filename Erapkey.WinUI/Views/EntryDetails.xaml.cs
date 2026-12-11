@@ -35,7 +35,7 @@ public sealed partial class EntryDetails : UserControl
         (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources[missing ? "SystemFillColorCautionBrush" : "TextFillColorPrimaryBrush"];
 }
 
-/// <summary>Picks the view or editor of an entry type, as the WPF DataTemplates keyed by type did.</summary>
+/// <summary>Picks the view or editor of an entry type.</summary>
 public sealed partial class EntryTemplateSelector : DataTemplateSelector
 {
     public DataTemplate? Login { get; set; }

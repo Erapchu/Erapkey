@@ -30,7 +30,7 @@ public sealed record GroupOption(Guid? Id, string Name, string Icon)
 }
 
 /// <summary>
-/// The entries list and the details card, ported from the WPF PasswordsViewModel: search, sort, the category or group
+/// The entries list and the details card: search, sort, the category or group
 /// shown, selection, the inline editor and saving into the vault.
 /// </summary>
 public sealed partial class PasswordsViewModel : ObservableObject
@@ -95,12 +95,22 @@ public sealed partial class PasswordsViewModel : ObservableObject
     #region Sort
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(SortByName), nameof(SortByCreated), nameof(SortByModified), nameof(DescendingText), nameof(AscendingText))]
+    [NotifyPropertyChangedFor(nameof(SortByName), nameof(SortByCreated), nameof(SortByModified), nameof(DescendingText), nameof(AscendingText),
+        nameof(SortText), nameof(SortDescription))]
     public partial SortType Sort { get; private set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsAscending))]
+    [NotifyPropertyChangedFor(nameof(IsAscending), nameof(OrderGlyph), nameof(SortDescription))]
     public partial bool IsDescending { get; private set; }
+
+    /// <summary>The sort button's text: what the list is sorted by.</summary>
+    public string SortText => L.Get(Sort.ToString());
+
+    /// <summary>The sort button's arrow: down for descending (Z–A, newest first), up for ascending.</summary>
+    public string OrderGlyph => IsDescending ? "" : "";
+
+    /// <summary>The sort button for screen readers and its tooltip: "Name, A–Z".</summary>
+    public string SortDescription => $"{L.Get("SortBy")}: {SortText}, {(IsDescending ? DescendingText : AscendingText)}";
 
     public bool SortByName => Sort == SortType.Name;
     public bool SortByCreated => Sort == SortType.Created;
@@ -354,7 +364,7 @@ public sealed partial class PasswordsViewModel : ObservableObject
 
     partial void OnSelectedChanged(EntryViewModel? oldValue, EntryViewModel? newValue)
     {
-        // The password stays revealed from one login to the next, as in the WPF client; other secrets hide again.
+        // The password stays revealed from one login to the next; other secrets hide again.
         if (oldValue?.Data is LoginEntry oldLogin)
             _passwordVisible = oldLogin.IsPasswordRevealed;
         oldValue?.Data.HideSecrets();
@@ -436,7 +446,7 @@ public sealed partial class PasswordsViewModel : ObservableObject
         var draft = new EntryViewModel(Credential.CreateNew(Enum.Parse<CredentialType>(type)), FilterGroupId, this);
         if (draft.Data is HostEntry host)
             host.SshKeyOptions = SshKeyOptions;
-        // A new entry starts in the group being shown, as in the WPF client.
+        // A new entry starts in the group being shown.
         StartDraft(draft, FilterGroupId, isNew: true);
         await _main.Dialogs.EditEntryAsync(this);
     }
@@ -613,7 +623,7 @@ public sealed partial class PasswordsViewModel : ObservableObject
         (groupId == null || _vault.PasswordGroups.Any(g => g.Id == groupId)) &&
         ids.Any(id => _vault.GetGroupId(id) != groupId);
 
-    /// <summary>Drag and drop onto a group, or onto "All" to take entries out of their group.</summary>
+    /// <summary>"Move to group" in the row menu; a null group takes entries out of their group.</summary>
     public async Task MoveToGroupAsync(IReadOnlyCollection<Guid> ids, Guid? groupId)
     {
         if (!CanMoveToGroup(ids, groupId))

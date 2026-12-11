@@ -24,7 +24,7 @@ public sealed partial class EntryEditorDialog : ContentDialog
         viewModel.SaveEditCommand.CanExecuteChanged += SaveEdit_CanExecuteChanged;
         viewModel.PropertyChanged += ViewModel_PropertyChanged;
         PrimaryButtonClick += OnPrimaryButtonClick;
-        // A new or edited entry starts with its name, as in the WPF card.
+        // A new or edited entry starts with its name.
         Opened += (_, _) => NameBox.Focus(FocusState.Programmatic);
         Closed += (_, _) =>
         {
@@ -37,7 +37,7 @@ public sealed partial class EntryEditorDialog : ContentDialog
 
     private void SaveEdit_CanExecuteChanged(object? sender, EventArgs e) => UpdateSaveButton();
 
-    // Saving needs a name, as in the WPF editor.
+    // Saving needs a name.
     private void UpdateSaveButton() => IsPrimaryButtonEnabled = ViewModel.SaveEditCommand.CanExecute(null);
 
     private async void OnPrimaryButtonClick(ContentDialog sender, ContentDialogButtonClickEventArgs args)

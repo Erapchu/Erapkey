@@ -5,7 +5,7 @@
     xmlns:h="using:Erapkey.WinUI.Helpers"
     xmlns:tk="using:CommunityToolkit.WinUI.Controls"
     xmlns:vm="using:Erapkey.WinUI.ViewModels">
-    <!-- The WPF SecurityControl: master password, locking, Windows Hello, SSH agent, browser extension, backups. -->
+    <!-- Security: master password, locking, Windows Hello, SSH agent, browser extension, backups. -->
     <ScrollViewer>
         <StackPanel Spacing="4">
             <tk:SettingsCard Header="{h:Loc Key=ChangePassword}">
@@ -34,7 +34,7 @@
                 </tk:SettingsCard.HeaderIcon>
                 <ToggleSwitch IsOn="{x:Bind ViewModel.LockOnWindowsLock, Mode=TwoWay}" />
             </tk:SettingsCard>
-            <tk:SettingsCard Description="{h:Loc Key=WindowsHelloDescription}" Header="{h:Loc Key=UnlockWithWindowsHello}">
+            <tk:SettingsCard Description="{x:Bind ViewModel.WindowsHelloDescription}" Header="{h:Loc Key=UnlockWithWindowsHello}">
                 <tk:SettingsCard.HeaderIcon>
                     <FontIcon Glyph="&#xEB68;" />
                 </tk:SettingsCard.HeaderIcon>
@@ -87,6 +87,10 @@
                     <FontIcon Glyph="&#xE777;" />
                 </tk:SettingsExpander.HeaderIcon>
                 <Button Command="{x:Bind ViewModel.OpenBackupsFolderCommand}" Content="{h:Loc Key=OpenBackupsFolder}" />
+                <!-- An empty list says so, instead of an expander that opens on nothing. -->
+                <tk:SettingsExpander.ItemsHeader>
+                    <tk:SettingsCard Header="{h:Loc Key=NoBackups}" Visibility="{x:Bind h:Ui.ShowNone(ViewModel.Backups.Count), Mode=OneWay}" />
+                </tk:SettingsExpander.ItemsHeader>
                 <tk:SettingsExpander.ItemTemplate>
                     <DataTemplate x:DataType="vm:BackupItem">
                         <tk:SettingsCard Description="{x:Bind Reason}" Header="{x:Bind CreatedText}">

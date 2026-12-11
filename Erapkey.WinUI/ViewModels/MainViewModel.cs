@@ -82,6 +82,10 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>The page heading: one item, or "Settings › page" on a settings page.</summary>
     public ObservableCollection<string> Breadcrumbs { get; } = [];
 
+    /// <summary>The entry lists (all, categories, groups) have no heading: the list starts at the top, the sidebar names the page.</summary>
+    [ObservableProperty]
+    public partial bool HasHeader { get; private set; }
+
     partial void OnSelectedNavChanged(object? value)
     {
         if (value is NavItem { ShowsEntries: true } item)
@@ -96,6 +100,7 @@ public sealed partial class MainViewModel : ObservableObject
             Breadcrumbs.Add(item.Name);
         if (settingsPage is not null)
             Breadcrumbs.Add(settingsPage);
+        HasHeader = SelectedNav is not NavItem { ShowsEntries: true };
     }
 
     /// <summary>The sidebar items of the password groups, in the vault's order, before "Add group".</summary>
@@ -117,7 +122,7 @@ public sealed partial class MainViewModel : ObservableObject
             var item = MenuItems.OfType<NavItem>().FirstOrDefault(i => i.Group?.Id == group.Id);
             if (item is null)
             {
-                MenuItems.Insert(first + position, new NavItem(group, EditGroupCommand, DeleteGroupCommand));
+                MenuItems.Insert(first + position, new NavItem(group, EditGroupCommand));
                 continue;
             }
 
@@ -150,7 +155,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (!await Passwords.SaveGroupAsync(group, isNew: true))
             return;
         RefreshGroupItems();
-        // The new group is shown, as in the WPF client.
+        // The new group is shown.
         SelectedNav = FindGroupItem(group.Id);
     }
 
@@ -163,15 +168,10 @@ public sealed partial class MainViewModel : ObservableObject
             RefreshGroupItems();
     }
 
-    [RelayCommand]
-    private async Task DeleteGroupAsync(NavItem? item)
+    /// <summary>Deletes the group without asking: the sidebar asks first, in a flyout at the group.</summary>
+    public async Task DeleteGroupAsync(NavItem item)
     {
-        if (item?.Group is not { } group)
-            return;
-        if (!await Dialogs.ConfirmAsync(L.Get("DeletePasswordGroup"),
-                L.Format("DeletePasswordGroupConfirmation", group.Name), L.Get("Delete")))
-            return;
-        if (await Passwords.DeleteGroupAsync(group))
+        if (item.Group is { } group && await Passwords.DeleteGroupAsync(group))
             RefreshGroupItems();
     }
 }

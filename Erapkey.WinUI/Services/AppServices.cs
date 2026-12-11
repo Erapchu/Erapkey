@@ -20,7 +20,7 @@ using System.Runtime.CompilerServices;
 namespace Erapkey.WinUI.Services;
 
 /// <summary>
-/// Builds the root container, with the same services as the WPF client (Erapkey.Desktop/AppServices.cs).
+/// Builds the root container.
 /// Singletons live as long as the application; scoped services live for one unlock of the vault (see <see cref="App"/>).
 /// </summary>
 internal static class AppServices

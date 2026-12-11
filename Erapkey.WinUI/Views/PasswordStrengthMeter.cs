@@ -9,7 +9,7 @@ using Microsoft.UI.Xaml.Media;
 namespace Erapkey.WinUI.Views;
 
 /// <summary>
-/// A local estimate of a password's strength under a password field, as the WPF PasswordStrengthIndicator:
+/// A local estimate of a password's strength under a password field:
 /// 250 ms after the last keystroke, computed off the UI thread, never stored in a bindable property.
 /// </summary>
 public sealed partial class PasswordStrengthMeter : UserControl

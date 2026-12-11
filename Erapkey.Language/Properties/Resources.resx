@@ -133,12 +133,6 @@
   <data name="Edit" xml:space="preserve">
     <value>Edit</value>
   </data>
-  <data name="Details" xml:space="preserve">
-    <value>Details</value>
-  </data>
-  <data name="New" xml:space="preserve">
-    <value>New</value>
-  </data>
   <data name="Name" xml:space="preserve">
     <value>Name</value>
   </data>
@@ -153,9 +147,6 @@
   </data>
   <data name="Website" xml:space="preserve">
     <value>Website</value>
-  </data>
-  <data name="OpenInBrowser" xml:space="preserve">
-    <value>Open in browser</value>
   </data>
   <data name="Other" xml:space="preserve">
     <value>Notes</value>
@@ -175,20 +166,8 @@
   <data name="NewItem" xml:space="preserve">
     <value>New item</value>
   </data>
-  <data name="DeleteItem" xml:space="preserve">
-    <value>Delete item?</value>
-  </data>
-  <data name="Name0" xml:space="preserve">
-    <value>Name: {0}</value>
-  </data>
-  <data name="Abort" xml:space="preserve">
-    <value>Abort</value>
-  </data>
   <data name="OK" xml:space="preserve">
     <value>OK</value>
-  </data>
-  <data name="Retry" xml:space="preserve">
-    <value>Retry</value>
   </data>
   <data name="Yes" xml:space="preserve">
     <value>Yes</value>
@@ -198,12 +177,6 @@
   </data>
   <data name="No" xml:space="preserve">
     <value>No</value>
-  </data>
-  <data name="Ignore" xml:space="preserve">
-    <value>Ignore</value>
-  </data>
-  <data name="Personalize" xml:space="preserve">
-    <value>Personalize</value>
   </data>
   <data name="System" xml:space="preserve">
     <value>System</value>
@@ -220,9 +193,6 @@
   <data name="Change" xml:space="preserve">
     <value>Change</value>
   </data>
-  <data name="Hotkeys" xml:space="preserve">
-    <value>Hotkeys</value>
-  </data>
   <data name="Popup" xml:space="preserve">
     <value>Popup</value>
   </data>
@@ -231,9 +201,6 @@
   </data>
   <data name="SignOut" xml:space="preserve">
     <value>Sign out</value>
-  </data>
-  <data name="Merge" xml:space="preserve">
-    <value>Merge</value>
   </data>
   <data name="Sync" xml:space="preserve">
     <value>Sync</value>
@@ -340,9 +307,6 @@
   <data name="CurrentPasswordIsIncorrect" xml:space="preserve">
     <value>The current password is incorrect.</value>
   </data>
-  <data name="PasswordTooLong" xml:space="preserve">
-    <value>The password must fit in 32 UTF-8 bytes.</value>
-  </data>
   <data name="PasswordChangeFailed" xml:space="preserve">
     <value>Could not save the new password. Try again.</value>
   </data>
@@ -382,14 +346,8 @@
   <data name="EditPasswordGroup" xml:space="preserve">
     <value>Edit group</value>
   </data>
-  <data name="PasswordGroupActions" xml:space="preserve">
-    <value>Group actions</value>
-  </data>
-  <data name="DeletePasswordGroup" xml:space="preserve">
-    <value>Delete group</value>
-  </data>
-  <data name="DeletePasswordGroupConfirmation" xml:space="preserve">
-    <value>Delete “{0}”? Its passwords will be available in All passwords.</value>
+  <data name="DeletePasswordGroupHint" xml:space="preserve">
+    <value>Its passwords stay in All passwords.</value>
   </data>
   <data name="SavePasswordGroupsFailed" xml:space="preserve">
     <value>Couldn't save changes to password groups.</value>
@@ -450,9 +408,6 @@
   </data>
   <data name="TotpSetup" xml:space="preserve">
     <value>2FA setup key or otpauth link</value>
-  </data>
-  <data name="RemoveTotp" xml:space="preserve">
-    <value>Remove verification code</value>
   </data>
   <data name="InvalidTotp" xml:space="preserve">
     <value>Enter a valid Base32 setup key or a supported TOTP link.</value>
@@ -541,12 +496,6 @@
   <data name="GroupIconPhotos" xml:space="preserve">
     <value>Photos</value>
   </data>
-  <data name="ToggleSwitchOn" xml:space="preserve">
-    <value>On</value>
-  </data>
-  <data name="ToggleSwitchOff" xml:space="preserve">
-    <value>Off</value>
-  </data>
   <data name="ReplaceTotp" xml:space="preserve">
     <value>Replace</value>
   </data>
@@ -570,9 +519,6 @@
   </data>
   <data name="AboutFounder" xml:space="preserve">
     <value>Project founder</value>
-  </data>
-  <data name="AboutOpenLinkFailed" xml:space="preserve">
-    <value>Could not open the link in your browser.</value>
   </data>
   <data name="Updates" xml:space="preserve">
     <value>Updates</value>
@@ -731,12 +677,6 @@ Sync to update the cloud copy and other devices.</value>
   <data name="PrivateKeySaved" xml:space="preserve">
     <value>Private key saved</value>
   </data>
-  <data name="SshKeyFiles" xml:space="preserve">
-    <value>SSH keys</value>
-  </data>
-  <data name="AllFiles" xml:space="preserve">
-    <value>All files</value>
-  </data>
   <data name="Card" xml:space="preserve">
     <value>Bank card</value>
   </data>
@@ -886,6 +826,9 @@ Sync to update the cloud copy and other devices.</value>
   </data>
   <data name="EmptyTrashConfirmation" xml:space="preserve">
     <value>All items in the trash ({0}) will be deleted permanently. This cannot be undone.</value>
+  </data>
+  <data name="MoveToGroup" xml:space="preserve">
+    <value>Move to group</value>
   </data>
   <data name="MoveToTrashHint" xml:space="preserve">
     <value>The item moves to Deleted, where it can be restored within {0} days.</value>

@@ -6,7 +6,7 @@ using System.Numerics;
 
 namespace Erapkey.WinUI.Helpers;
 
-/// <summary>Small functions for <c>x:Bind</c>, in place of WPF converters and data triggers.</summary>
+/// <summary>Small functions for <c>x:Bind</c>, in place of value converters and data triggers.</summary>
 public static class Ui
 {
     public static Visibility Show(bool value) => value ? Visibility.Visible : Visibility.Collapsed;

@@ -4,7 +4,7 @@
 
 Статус: **не начато**. Документ описывает, как Erapkey хранит passkeys (обнаруживаемые учётные данные WebAuthn) и как сайты до них добираются: через расширение Erapkey для браузера и, в Windows 11, через Erapkey как поставщика passkeys операционной системы.
 
-Планируемый код: `Erapkey.Core/Models/PasskeyData.cs`, `Erapkey.Core/Services/Passkeys/` (аутентификатор, правила rpId, CBOR и COSE), `Erapkey.Core/Services/Browser/` (новые запросы), `Erapkey.Desktop/Services/Passkeys/` (подтверждение, поставщик Windows), `extension/src/webauthn/`. Тесты: `Erapkey.Core.Tests/PasskeyAuthenticatorTests.cs`, `PasskeyMergeTests.cs`, `RpIdTests.cs` и interop-тесты расширения.
+Планируемый код: `Erapkey.Core/Models/PasskeyData.cs`, `Erapkey.Core/Services/Passkeys/` (аутентификатор, правила rpId, CBOR и COSE), `Erapkey.Core/Services/Browser/` (новые запросы), `Erapkey.WinUI/Services/Passkeys/` (подтверждение, поставщик Windows), `extension/src/webauthn/`. Тесты: `Erapkey.Core.Tests/PasskeyAuthenticatorTests.cs`, `PasskeyMergeTests.cs`, `RpIdTests.cs` и interop-тесты расширения.
 
 ## Цели
 
@@ -208,9 +208,9 @@ Erapkey.exe             проверка rpId, окно подтверждени
 
 Это гораздо более широкое разрешение, чем нынешний `activeTab`; пользователь видит его при установке и обновлении, его же смотрит проверка в магазине. Скрипты не содержат данных хранилища и только пересылают вызовы WebAuthn.
 
-### Окно подтверждения
+### Диалог подтверждения
 
-`PasskeyConfirmWindow` в `Erapkey.Desktop`, поверх других окон, как `SshAgentConfirmWindow`:
+`ContentDialog` в `Erapkey.WinUI` (`Views/Dialogs/PromptDialogs.cs`), как подтверждение SSH-агента: главное окно выходит из трея, чтобы его показать.
 
 - **Создание**: *Сохранить passkey для github.com?* Имя пользователя от сайта, браузер и куда сохранить: логины, чей сайт подходит под rpId (лучшие первыми), или *Новый логин*. Кнопки: **Сохранить**, **Другое устройство**, **Отмена**.
 - **Вход**: *Вход на github.com* со списком подходящих passkeys (имя пользователя, имя записи). Кнопки: **Войти**, **Другое устройство**, **Отмена**.
@@ -231,7 +231,7 @@ Windows 11 позволяет сторонней программе быть п�
 
 ### Sparse package
 
-`Erapkey.Desktop/Package/AppxManifest.xml`, CI упаковывает его в `Erapkey.Identity.msix` (только манифест и логотипы, без двоичных файлов) и подписывает:
+`Erapkey.WinUI/Package/AppxManifest.xml`, CI упаковывает его в `Erapkey.Identity.msix` (только манифест и логотипы, без двоичных файлов) и подписывает:
 
 - `Identity` с издателем из сертификата подписи; `uap10:AllowExternalContent`; одно `Application` с `Executable="Erapkey.exe"`, `uap10:TrustLevel="mediumIL"`, `uap10:RuntimeBehavior="win32App"`.
 - `com:Extension Category="windows.comServer"` с `com:ExeServer Executable="Erapkey.exe" Arguments="-Embedding"` и `com:Class Id="<CLSID плагина Erapkey>"`.
@@ -244,7 +244,7 @@ Windows 11 позволяет сторонней программе быть п�
 1. `PackageManager.AddPackageByUriAsync(msix, new AddPackageOptions { ExternalLocationUri = <папка current\ Velopack> })`. `current\` сохраняет путь между обновлениями.
 2. Снятие регистрации в хуке удаления: `WebAuthNPluginRemoveAuthenticator`, затем `PackageManager.RemovePackageAsync`.
 
-`Erapkey.Desktop` переходит на целевую платформу с Windows SDK (`net11.0-windows10.0.26100.0`) ради `PackageManager` или вызывает его через небольшой WinRT interop.
+`Erapkey.WinUI` уже нацелен на платформу с Windows SDK (`net11.0-windows10.0.19041.0`), где есть `PackageManager` и `AddPackageOptions.ExternalLocationUri`; сам API плагина вызывается через портированные заголовки.
 
 ### Регистрация поставщика
 
@@ -266,11 +266,11 @@ COM-сервер — сам `Erapkey.exe`: хранилище остаётся �
 
 - При запуске (если поставщик включён) Erapkey вызывает `CoRegisterClassObject(clsid, factory, CLSCTX_LOCAL_SERVER, REGCLS_MULTIPLEUSE)`. Если Erapkey не запущен, Windows запускает `Erapkey.exe -Embedding`: `Program.Main` считает это запуском в трей без главного окна, затем регистрирует объект класса. Мьютекс единственного экземпляра и межпроцессное окно работают как сейчас.
 - Класс реализует `IPluginAuthenticator` (из `pluginauthenticator.idl`): создание, вход, отмена операции и состояние блокировки. Точный список методов и структуры переносятся из заголовков SDK; interop через `[GeneratedComInterface]` и `ComWrappers`, как допускают Native AOT и trimming.
-- Вызовы приходят в поток MTA и передаются диспетчеру WPF для окон, владельцем которых становится дескриптор окна из запроса.
+- Вызовы приходят в поток MTA и передаются в `DispatcherQueue` потока UI для диалога подтверждения.
 - **Подпись каждого запроса проверяется** ключом подписи операций прежде всего остального; запрос, не прошедший проверку, отклоняется и пишется в журнал. COM-класс может активировать любой процесс пользователя, и только эта проверка не даёт им просить Erapkey о подписи.
 - Запрос — CBOR CTAP2. `WebAuthNDecodeMakeCredentialRequest` / `WebAuthNDecodeGetAssertionRequest` разбирают его; `PasskeyAuthenticator` выполняет работу; `WebAuthNEncodeMakeCredentialResponse` / `WebAuthNEncodeGetAssertionResponse` кодируют ответ. Windows сама сверяет origin с rpId и передаёт только `clientDataHash`.
 - Состояние блокировки: *заблокирован*, пока заблокировано хранилище. Запрос при заблокированном хранилище показывает окно разблокировки (как запрос из браузера).
-- UV через `WebAuthNPluginPerformUserVerification` с именем пользователя в подсказке; согласие и выбор passkey — в `PasskeyConfirmWindow`, в сокращённом виде, если Windows уже показала свой список.
+- UV через `WebAuthNPluginPerformUserVerification` с именем пользователя в подсказке; согласие и выбор passkey — в диалоге подтверждения, в сокращённом виде, если Windows уже показала свой список.
 
 ### Кэш учётных данных
 
@@ -311,7 +311,7 @@ Windows показывает passkeys поставщика в своём окн�
 
 1. **Core**: `PasskeyData`, версия хранилища 7, слияние passkeys, `PasskeyAuthenticator`, правила rpId, тесты с Fido2NetLib.
 2. **Интерфейс Desktop**: passkeys в просмотре и редакторе логина (просмотр, удаление, перенос), поиск, раздел настроек.
-3. **Канал браузера**: запросы и `features`, `PasskeyConfirmWindow`, UV через Windows Hello, скрипты MAIN world и relay в расширении, передача браузеру. Затем условный запрос со встроенным меню.
+3. **Канал браузера**: запросы и `features`, диалог подтверждения, UV через Windows Hello, скрипты MAIN world и relay в расширении, передача браузеру. Затем условный запрос со встроенным меню.
 4. **Подпись кода** в CI (сертификат или сервис подписи).
 5. **Прототип канала Windows** в Windows 11: sparse package и `WebAuthNPluginAddAuthenticator`. Решение, делать ли остальное.
 6. **Канал Windows**: COM-сервер, проверка подписи запросов, кэш учётных данных, настройки, переключение между каналами.

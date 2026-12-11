@@ -4,7 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:h="using:Erapkey.WinUI.Helpers"
     xmlns:views="using:Erapkey.WinUI.Views">
-    <!-- The unlock screen inside the main window: the LoginWindow of the WPF client. -->
+    <!-- The unlock screen inside the main window. -->
     <Grid>
         <InfoBar
             x:Name="StartupError"

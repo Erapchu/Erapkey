@@ -133,10 +133,10 @@ Merge, tombstones, groups and backups do not depend on the type: an entry wins o
 1. A value in `CredentialType` and a data class (for example `CardData`) with a `Clone` method.
 2. A property on `Credential`, a line in `EnsureTypeData` and in `Clone`.
 3. A new vault `Version`, so that older builds refuse the vault instead of dropping the new block.
-4. UI, in `Erapkey.Desktop`:
-   - a view model in `ViewModels/Entries` derived from `CredentialDataViewModel` (list subtitle, glyph, searchable texts) and a case in `CredentialViewModel.CreateData`;
-   - a view and an editor in `Views/Controls/Entries`, registered as `DataTemplate`s for the view model in `CredentialsDetailsControl.xaml`;
-   - an item in the **New item** menu (`PasswordsControl.xaml`), a category in the sidebar (`MainWindowViewModel.CategoryNavigation`) and strings.
+4. UI, in `Erapkey.WinUI`:
+   - a class in `ViewModels/EntryData.cs` derived from `EntryData` (list subtitle, glyph, searchable texts) and a case in the `EntryViewModel` constructor;
+   - a view in `Views/EntryDetails.xaml` and an editor in `Views/EntryEditorDialog.xaml`, as `DataTemplate`s picked by `EntryTemplateSelector`;
+   - an item in the **New item** menu (`Views/PasswordsPage.xaml`), a category in the sidebar (`MainViewModel`) and strings.
 
    The sidebar selects one filter at a time: all entries, a category (entry type) or a group. In a category the add button creates an entry of that type at once; elsewhere it asks for the type.
 

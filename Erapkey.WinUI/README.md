@@ -1,10 +1,8 @@
 # Erapkey · WinUI 3 client
 
-A port of the WPF client (Erapkey.Desktop) to WinUI 3, with the same features in one window. Unlocking, or creating a vault on first run, happens in that window: there is no separate login window. The other WPF windows (messages, the SSH agent confirmation, browser pairing, change password) are `ContentDialog`s in the main window, which comes forward from the tray when one is needed.
+The Windows client of Erapkey, in one window. Unlocking, or creating a vault on first run, happens in that window: there is no separate login window. Messages, the SSH agent confirmation, browser pairing and changing the password are `ContentDialog`s in the main window, which comes forward from the tray when one is needed.
 
-Both clients work on the same data and share their logic through Erapkey.Core (cross-platform) and Erapkey.Windows (Win32 and WinRT, no UI framework). The view models are per client: the WinUI ones are ports of the WPF ones.
-
-The WPF client is still the one that ships by default. The release workflow can build either client (see [Release](#release)).
+It replaced the WPF client (Erapkey.Desktop), which was removed in December 2026, and works on the same data. The logic it shares lives in Erapkey.Core (cross-platform) and Erapkey.Windows (Win32 and WinRT, no UI framework); the view models are its own.
 
 ## Run
 
@@ -15,9 +13,9 @@ dotnet build .\Erapkey.WinUI\Erapkey.WinUI.csproj
 & (Get-ChildItem .\Erapkey.WinUI\bin\Debug -Filter Erapkey.exe -Recurse | Select-Object -First 1 -ExpandProperty FullName)
 ```
 
-The executable is `Erapkey.exe`, like the WPF one. They share the single-instance lock, so only one of them runs at a time: starting a second copy brings the running one forward.
+The executable is `Erapkey.exe`. Only one copy runs at a time: starting a second one brings the running one forward.
 
-- A Debug build uses the Dev data folder, `%LocalAppData%\Erapkey.Dev`, the same one a WPF Debug build uses. A Release build uses the real one, `%LocalAppData%\Erapkey`.
+- A Debug build uses the Dev data folder, `%LocalAppData%\Erapkey.Dev`. A Release build uses the real one, `%LocalAppData%\Erapkey`.
 - To try a Debug build on a throwaway vault, set `ERAPKEY_DATA_DIR` to an empty folder before starting it. Release builds ignore this variable. It opens on the "create a vault" screen.
 - Windows 11 with transparency turned on is needed to see Mica.
 
@@ -55,7 +53,7 @@ The executable is `Erapkey.exe`, like the WPF one. They share the single-instanc
   - fingerprint.
 - **Groups:**
   - add, rename, change the icon, delete;
-  - drag entries onto a group, or onto "All" to take them out of their group.
+  - "Move to group" in a row's context menu; "No group" takes the entry out of its group.
 - **Trash:** restore, delete for good, empty; entries are purged after the retention period.
 - **Settings:**
   - Appearance: theme, animations.
@@ -65,7 +63,7 @@ The executable is `Erapkey.exe`, like the WPF one. They share the single-instanc
   - About: version, updates.
 - **Clipboard:** copies are kept out of the clipboard history and cleared after 30 seconds.
 
-## How it maps to the WPF client
+## How the former WPF client maps to it
 
 | WPF | WinUI |
 | --- | --- |
@@ -83,18 +81,18 @@ The executable is `Erapkey.exe`, like the WPF one. They share the single-instanc
 | Converters and triggers | `x:Bind` function bindings (`Helpers/Ui.cs`) |
 | Hidden interprocess window and tray icon | `MessageWindow` and `NotifyIcon` from Erapkey.Windows |
 
-## Differences from the WPF client
+## Notes
 
 - The file pickers (SSH key import and save) start in Documents: WinUI pickers cannot start in `~/.ssh`.
-- Groups have a context menu instead of the "…" button that shows on hover, and an "Add group" row instead of the "+" in the header.
+- Groups have a context menu and an "Add group" row; entries move between groups through "Move to group" in their context menu, not by drag and drop.
 - Theme and language are saved when they change, not when the window closes.
 
 ## Release
 
-`.github/workflows/dotnet-desktop.yml` ("Build and create release", run by hand on master) has a `client` input: `WPF` (default) or `WinUI`.
+`.github/workflows/dotnet-desktop.yml` ("Build and create release", run by hand on master) publishes this project.
 
-- Either client is published as a self-contained win-x64 build. WPF is a single ReadyToRun file (WPF does not support Native AOT). WinUI is compiled with Native AOT in Release (`PublishAot` in the csproj) and ships as a folder, as the Windows App SDK can't be bundled into one file.
+- It is a self-contained win-x64 build, compiled with Native AOT in Release (`PublishAot` in the csproj), and ships as a folder, as the Windows App SDK can't be bundled into one file.
 - Native AOT needs the C++ build tools (MSVC linker) on the build machine: `windows-latest` has them; locally, the "Desktop development with C++" workload.
-- Measured on one machine, warm start to the password box: WinUI AOT about 0.23 s, WinUI ReadyToRun 0.42 s, WPF 0.58 s. After unlock, AOT uses about 20 MB less private memory than ReadyToRun.
-- The project references only the Windows App SDK parts it uses (WinUI, DWrite, Runtime), not the `Microsoft.WindowsAppSDK` metapackage, which adds Windows AI, Windows ML, semantic search and widgets. That keeps the AOT publish at about 95 MB without symbols (WPF: 165 MB). `vpk pack` leaves the `.pdb` files out of the release by default.
-- Both are released under the same version and Velopack package (`Erapkey.App`, `Erapkey.exe`). Releasing WinUI therefore updates installed copies to the WinUI client, and a later WPF release switches them back.
+- Measured on one machine, warm start to the password box: AOT about 0.23 s, ReadyToRun 0.42 s (the WPF client took 0.58 s). After unlock, AOT uses about 20 MB less private memory than ReadyToRun.
+- The project references only the Windows App SDK parts it uses (WinUI, DWrite, Runtime), not the `Microsoft.WindowsAppSDK` metapackage, which adds Windows AI, Windows ML, semantic search and widgets. That keeps the AOT publish at about 95 MB without symbols (the WPF client: 165 MB). `vpk pack` leaves the `.pdb` files out of the release by default.
+- The Velopack package is `Erapkey.App` with `Erapkey.exe`, the same as the WPF client's, so installed copies of that client update to this one.

@@ -150,7 +150,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (!await Passwords.SaveGroupAsync(group, isNew: true))
             return;
         RefreshGroupItems();
-        // The new group is shown, as in the WPF client.
+        // The new group is shown.
         SelectedNav = FindGroupItem(group.Id);
     }
 

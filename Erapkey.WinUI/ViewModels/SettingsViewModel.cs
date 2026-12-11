@@ -46,7 +46,7 @@ public sealed class BackupItem(VaultBackupInfo info)
     public string Reason { get; } = L.Get("BackupReason" + info.Reason);
 }
 
-/// <summary>A cloud on the cloud sync page, as in the WPF CloudSyncViewModel.</summary>
+/// <summary>A cloud on the cloud sync page.</summary>
 public sealed partial class CloudAccount(CloudType type, string title, SettingsViewModel owner) : ObservableObject
 {
     public CloudType Type { get; } = type;
@@ -115,8 +115,7 @@ public sealed partial class CloudAccount(CloudType type, string title, SettingsV
 }
 
 /// <summary>
-/// Settings and its pages: appearance, language, security, cloud sync and about; ported from the WPF
-/// SettingsViewModel and CloudSyncViewModel. One per unlock, like the shell.
+/// Settings and its pages: appearance, language, security, cloud sync and about. One per unlock, like the shell.
 /// </summary>
 public sealed partial class SettingsViewModel : ObservableObject
 {

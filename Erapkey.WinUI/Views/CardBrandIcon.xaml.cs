@@ -40,7 +40,7 @@ public sealed partial class CardBrandIcon : UserControl
             CardBrand.Discover => Discover,
             _ => Generic,
         };
-        // Not Generic.Parent, as in WPF: WinUI sets Parent only once the control is in the tree.
+        // Not Generic.Parent: WinUI sets Parent only once the control is in the tree.
         foreach (var child in Badges.Children)
             child.Visibility = ReferenceEquals(child, shown) ? Visibility.Visible : Visibility.Collapsed;
     }

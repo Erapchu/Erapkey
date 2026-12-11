@@ -6,7 +6,7 @@
     xmlns:tk="using:CommunityToolkit.WinUI.Controls"
     xmlns:views="using:Erapkey.WinUI.Views"
     xmlns:vm="using:Erapkey.WinUI.ViewModels">
-    <!-- The details card of the WPF CredentialsDetailsControl: the fields every entry has, and the view
+    <!-- The details card: the fields every entry has, and the view
          or editor of its type, chosen by the template selectors below. -->
     <UserControl.Resources>
         <!-- ===== Views ===== -->

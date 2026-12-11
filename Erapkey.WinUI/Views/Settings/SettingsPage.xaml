@@ -4,7 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:h="using:Erapkey.WinUI.Helpers"
     xmlns:tk="using:CommunityToolkit.WinUI.Controls">
-    <!-- The WPF SettingsControl: a card per section; the clickable ones open a page. -->
+    <!-- Settings: a card per section; the clickable ones open a page. -->
     <ScrollViewer>
         <StackPanel Spacing="4">
             <h:InvokableSettingsCard Command="{x:Bind OpenCommand}" CommandParameter="Appearance" Header="{h:Loc Key=Appearance}" IsClickEnabled="True">

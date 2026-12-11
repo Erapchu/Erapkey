@@ -5,7 +5,7 @@
     xmlns:h="using:Erapkey.WinUI.Helpers"
     xmlns:views="using:Erapkey.WinUI.Views"
     xmlns:vm="using:Erapkey.WinUI.ViewModels">
-    <!-- The unlocked vault: the sidebar of the WPF window and its pages. -->
+    <!-- The unlocked vault: the sidebar and its pages. -->
     <Grid x:Name="Root">
         <Grid.Resources>
             <DataTemplate x:Key="NavItemTemplate" x:DataType="vm:NavItem">
@@ -78,7 +78,7 @@
         </Grid.Resources>
 
 
-        <!-- The sidebar of the WPF window: all entries, categories, groups; deleted items and settings at the bottom. -->
+        <!-- The sidebar: all entries, categories, groups; deleted items and settings at the bottom. -->
         <NavigationView
             x:Name="Navigation"
             FooterMenuItemsSource="{x:Bind ViewModel.FooterItems}"
@@ -91,7 +91,7 @@
             OpenPaneLength="210"
             PaneDisplayMode="Left"
             SelectedItem="{x:Bind ViewModel.SelectedNav, Mode=TwoWay}">
-            <!-- The pages sit on the window's Mica, as in the WPF window: no lighter card behind them. -->
+            <!-- The pages sit on the window's Mica: no lighter card behind them. -->
             <NavigationView.Resources>
                 <SolidColorBrush x:Key="NavigationViewSelectionIndicatorForeground" Color="Transparent" />
                 <SolidColorBrush x:Key="NavigationViewContentBackground" Color="Transparent" />

@@ -40,7 +40,7 @@ public sealed class TrashItem(EntryViewModel entry, DateTimeOffset purgeAt, Date
 }
 
 /// <summary>
-/// The "Deleted" page, ported from the WPF TrashViewModel: entries in the trash can be restored or deleted for good;
+/// The "Deleted" page: entries in the trash can be restored or deleted for good;
 /// they are deleted for good after <see cref="PasswordVault.TrashRetention"/>.
 /// </summary>
 public sealed partial class TrashViewModel : ObservableObject

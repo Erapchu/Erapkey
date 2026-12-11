@@ -75,7 +75,7 @@ public sealed partial class EntryIcon : ContentControl
         };
     }
 
-    /// <summary>The network's badge, 32x20 in the list as in the WPF client, scaled up in the details card.</summary>
+    /// <summary>The network's badge, 32x20 in the list, scaled up in the details card.</summary>
     private CardBrandIcon CardIcon(CardEntry card)
     {
         var icon = new CardBrandIcon

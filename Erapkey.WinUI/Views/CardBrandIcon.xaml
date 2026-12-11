@@ -3,7 +3,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     IsTabStop="False">
-    <!-- The badges of the WPF CardBrandIcon: simple shapes in the colours of the payment networks, drawn in a
+    <!-- Card network badges: simple shapes in the colours of the payment networks, drawn in a
          38x24 box and scaled to the control's size. They mark the network; they are not the networks' logos.
          One child is visible at a time, see Brand. -->
     <Viewbox Stretch="Uniform">

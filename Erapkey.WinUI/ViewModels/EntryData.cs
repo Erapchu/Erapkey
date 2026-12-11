@@ -48,7 +48,7 @@ public abstract partial class EntryData(EntryViewModel entry) : ObservableObject
     /// <summary>Texts the search looks in, besides the name and notes.</summary>
     public abstract IEnumerable<string> SearchableTexts { get; }
 
-    /// <summary>Hides every revealed secret, as the WPF views do for every entry shown.</summary>
+    /// <summary>Hides every revealed secret, when another entry is shown.</summary>
     public virtual void HideSecrets() { }
 
     [RelayCommand]
@@ -83,7 +83,7 @@ public sealed partial class PasswordHistoryItem(PasswordHistoryEntry entry) : Ob
     private void Copy() => WeakReferenceMessenger.Default.Send(new CopyRequest(Password));
 }
 
-/// <summary>A site login, ported from the WPF LoginViewModel.</summary>
+/// <summary>A site login.</summary>
 public sealed partial class LoginEntry : EntryData
 {
     private ImageSource? _image;
@@ -203,7 +203,7 @@ public sealed partial class LoginEntry : EntryData
 
     public string WebsiteSuffix => SplitWebsite().Suffix;
 
-    /// <summary>The site as typed, with its host picked out; the WPF LoginViewModel.Website.</summary>
+    /// <summary>The site as typed, with its host picked out.</summary>
     private (string Prefix, string Host, string Suffix, Uri? Address) SplitWebsite()
     {
         var site = Website.Trim();
@@ -257,7 +257,7 @@ public sealed partial class LoginEntry : EntryData
     public bool StrengthIsWeak => _strength is PasswordStrength.VeryWeak or PasswordStrength.Weak;
     public bool StrengthIsFair => _strength == PasswordStrength.Fair;
 
-    /// <summary>250 ms after the last change, off the UI thread, as the WPF meter does.</summary>
+    /// <summary>250 ms after the last change, off the UI thread.</summary>
     private async void EstimateStrength()
     {
         var version = ++_strengthVersion;
@@ -346,7 +346,7 @@ public sealed partial class LoginEntry : EntryData
             CopyCommand.Execute(code);
     }
 
-    // Editing: as the WPF LoginViewModel.
+    // Editing.
 
     /// <summary>Editor only: a new secret or otpauth:// link.</summary>
     [ObservableProperty]
@@ -470,7 +470,7 @@ public sealed partial class LoginEntry : EntryData
     }
 }
 
-/// <summary>A payment card, ported from the WPF CardViewModel.</summary>
+/// <summary>A payment card.</summary>
 public sealed partial class CardEntry(CardData model, EntryViewModel entry) : EntryData(entry)
 {
     public CardData Model { get; } = model ?? throw new ArgumentNullException(nameof(model));
@@ -652,13 +652,13 @@ public sealed partial class CardEntry(CardData model, EntryViewModel entry) : En
     }
 }
 
-/// <summary>An SSH server, ported from the WPF HostViewModel.</summary>
 /// <summary>A payment network in the card editor's list.</summary>
 public sealed record BrandOption(CardBrand Brand, string Name)
 {
     public override string ToString() => Name;
 }
 
+/// <summary>An SSH server.</summary>
 public sealed partial class HostEntry(HostData model, EntryViewModel entry) : EntryData(entry)
 {
     private string? _portText;
@@ -796,7 +796,7 @@ public sealed record SshKeyOption(Guid? Id, string Name, string? KeyType, bool I
     public override string ToString() => Name;
 }
 
-/// <summary>An SSH key, ported from the WPF SshKeyViewModel.</summary>
+/// <summary>An SSH key.</summary>
 public sealed partial class SshKeyEntry(SshKeyData model, EntryViewModel entry) : EntryData(entry)
 {
     public SshKeyData Model { get; } = model ?? throw new ArgumentNullException(nameof(model));

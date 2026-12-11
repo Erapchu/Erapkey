@@ -127,7 +127,7 @@ public sealed partial class MainWindow : Window
 
     private void AppWindow_Closing(AppWindow sender, AppWindowClosingEventArgs args)
     {
-        // Before the first unlock closing leaves the application, as the WPF login window did.
+        // Before the first unlock closing leaves the application.
         if (!App.Current.KeepsRunningInTray)
             return;
 

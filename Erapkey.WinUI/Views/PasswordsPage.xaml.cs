@@ -102,7 +102,7 @@ public sealed partial class PasswordsPage : Page
             ViewModel.Selected = EntriesList.SelectedItem as EntryViewModel;
     }
 
-    /// <summary>Up and Down in the search box move through the list, as in the WPF client.</summary>
+    /// <summary>Up and Down in the search box move through the list.</summary>
     private void SearchBox_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
     {
         var delta = e.Key switch
@@ -187,7 +187,7 @@ public sealed partial class PasswordsPage : Page
 
     #region Splitter
 
-    /// <summary>The share of the width the details take, as saved by either client.</summary>
+    /// <summary>The share of the width the details take, as saved in the settings.</summary>
     private void ApplyPaneRatio()
     {
         var ratio = ViewModel.DetailsPaneRatio;

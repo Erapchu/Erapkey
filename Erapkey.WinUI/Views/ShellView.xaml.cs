@@ -108,7 +108,7 @@ public sealed partial class ShellView : UserControl, IDialogService
             NavKind.Settings => typeof(SettingsPage),
             _ => typeof(PasswordsPage)
         };
-        // Categories and groups share one page that filters its list, as in the WPF window.
+        // Categories and groups share one page that filters its list.
         if (CurrentPage == page)
         {
             ViewModel.SetHeader(null);
@@ -138,7 +138,7 @@ public sealed partial class ShellView : UserControl, IDialogService
             Ui.Navigate(ContentFrame, typeof(SettingsPage), PageEntrance.FromLeft);
     }
 
-    /// <summary>The mouse back button on a settings page goes back to the list of settings, as in the WPF window.</summary>
+    /// <summary>The mouse back button on a settings page goes back to the list of settings.</summary>
     private void Shell_PointerPressed(object sender, PointerRoutedEventArgs e)
     {
         if (!e.GetCurrentPoint(this).Properties.IsXButton1Pressed)

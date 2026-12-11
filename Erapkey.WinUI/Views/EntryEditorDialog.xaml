@@ -20,7 +20,7 @@
                              Text="{x:Bind Password, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                     <StackPanel Spacing="4" Visibility="{x:Bind h:Ui.Show(HasStrength), Mode=OneWay}">
                         <TextBlock Style="{StaticResource SecondaryTextStyle}" FontSize="14" Text="{x:Bind StrengthText, Mode=OneWay}" />
-                        <!-- Error and paused states colour the bar red and yellow, as the WPF meter does. -->
+                        <!-- Error and paused states colour the bar red and yellow. -->
                         <ProgressBar Maximum="5" ShowError="{x:Bind StrengthIsWeak, Mode=OneWay}" ShowPaused="{x:Bind StrengthIsFair, Mode=OneWay}"
                                      Value="{x:Bind StrengthValue, Mode=OneWay}" />
                     </StackPanel>

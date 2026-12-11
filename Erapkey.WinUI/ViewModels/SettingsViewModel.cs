@@ -272,6 +272,10 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <summary>The user has set up Windows Hello (at least a PIN) on this computer.</summary>
     public bool IsWindowsHelloAvailable { get; }
 
+    /// <summary>What unlock with Windows Hello does, or, when it is not set up, how to set it up.</summary>
+    public string WindowsHelloDescription =>
+        L.Get(IsWindowsHelloAvailable ? "WindowsHelloDescription" : "WindowsHelloUnavailable");
+
     /// <summary>Unlock with Windows Hello instead of the master password.</summary>
     [ObservableProperty]
     public partial bool WindowsHello { get; set; }

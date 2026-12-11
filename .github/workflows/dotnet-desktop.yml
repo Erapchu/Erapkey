@@ -10,7 +10,42 @@ concurrency:
   group: erapkey-release-master
 
 jobs:
+  package-extension:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+    - name: Install Node
+      uses: actions/setup-node@v4
+      with:
+        node-version: 22
+        cache: npm
+        cache-dependency-path: extension/package-lock.json
+    - name: Build unpacked Chrome and Edge extension
+      working-directory: extension
+      run: |
+        npm ci
+        npm run typecheck
+        npm run build:unpacked
+    - name: Zip extension with manifest at the archive root
+      working-directory: extension/dist
+      run: |
+        test -f manifest.json
+        zip -qr "$RUNNER_TEMP/Erapkey.BrowserExtension-Unpacked.zip" .
+    - name: Save extension ZIP for release
+      uses: actions/upload-artifact@v4
+      with:
+        name: browser-extension-unpacked
+        path: ${{ runner.temp }}/Erapkey.BrowserExtension-Unpacked.zip
+        if-no-files-found: error
+
   build:
+    needs: package-extension
     if: github.ref == 'refs/heads/master'
     runs-on: windows-latest
     env:
@@ -84,6 +119,12 @@ jobs:
         --packAuthors "Andrey Nasonov"
         --icon .\Erapkey.WinUI\Assets\pass-man.ico
         --outputDir .\Releases
+    - name: Retrieve extension ZIP
+      if: steps.version.outputs.published == 'false'
+      uses: actions/download-artifact@v4
+      with:
+        name: browser-extension-unpacked
+        path: release-assets
     - name: Upload GitHub Release
       if: steps.version.outputs.published == 'false'
       env:
@@ -93,6 +134,9 @@ jobs:
       run: |
         # Uploads Setup.exe, Portable.zip, nupkg packages and the update feed into a draft release
         vpk upload github --repoUrl $env:REPO_URL --token $env:GH_TOKEN --outputDir .\Releases --tag $env:RELEASE_TAG --releaseName $env:RELEASE_TAG --targetCommitish $env:GITHUB_SHA --merge
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        # Keep the extension separate from Velopack's update feed and upload it before publishing.
+        gh release upload $env:RELEASE_TAG .\release-assets\Erapkey.BrowserExtension-Unpacked.zip --clobber
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         gh api "repos/$env:GITHUB_REPOSITORY/releases/generate-notes" -f tag_name=$env:RELEASE_TAG -f target_commitish=$env:GITHUB_SHA --jq .body > release-notes.md
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

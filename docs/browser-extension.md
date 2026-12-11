@@ -200,6 +200,15 @@ Filling rules:
 - *Browser integration* on/off — registers or unregisters the native host and starts or stops the pipe server. Off by default until the extension is published.
 - Paired browsers: name, browser, last use, **Remove**.
 
+## Install the release ZIP (Chrome or Edge)
+
+1. Install Erapkey for Windows. In Settings → Security, enable Browser extension.
+2. Download `Erapkey.BrowserExtension-Unpacked.zip` from the Assets of a [GitHub release](https://github.com/Erapchu/Erapkey/releases) that includes it, and extract it to a folder you can keep.
+3. Open `chrome://extensions` or `edge://extensions`, enable Developer mode, and choose **Load unpacked**. Select the folder containing `manifest.json`.
+4. Open the extension and confirm the pairing in Erapkey.
+
+No Node.js is needed. To update the extension, replace the extracted files in the same folder and click **Reload** on the browser's extensions page. Erapkey's desktop updater does not update this extension.
+
 ## Development
 
 Debug builds of Erapkey are a separate instance, so testing the extension never touches the working vault and can run next to the installed application:

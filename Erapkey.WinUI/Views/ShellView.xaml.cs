@@ -7,6 +7,7 @@ using Erapkey.Windows.Clipboard;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media.Animation;
 using Microsoft.UI.Xaml.Navigation;
@@ -73,6 +74,16 @@ public sealed partial class ShellView : UserControl, IDialogService
             return;
         ViewModel.SelectedNav = ViewModel.AllPasswords;
         _ = ViewModel.Passwords.SelectEntryAsync(entryId);
+    }
+
+    /// <summary>Asks at the group's sidebar item, as an entry asks at its row, then deletes the group.</summary>
+    private void DeleteGroup_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is not NavItem { Group: { } group } item
+            || Navigation.ContainerFromMenuItem(item) is not FrameworkElement anchor)
+            return;
+        DeleteConfirmation.Show(anchor, L.Format("DeleteEntryQuestion", group.Name), L.Get("DeletePasswordGroupHint"),
+            () => ViewModel.DeleteGroupAsync(item), FlyoutPlacementMode.Right);
     }
 
     private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)

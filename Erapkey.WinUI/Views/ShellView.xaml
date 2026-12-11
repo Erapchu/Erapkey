@@ -31,7 +31,7 @@
                                     <FontIcon Glyph="&#xE70F;" />
                                 </MenuFlyoutItem.Icon>
                             </MenuFlyoutItem>
-                            <MenuFlyoutItem Text="{h:Loc Key=Delete}" Command="{x:Bind DeleteCommand}" CommandParameter="{x:Bind Self}">
+                            <MenuFlyoutItem Text="{h:Loc Key=Delete}" Click="DeleteGroup_Click" Tag="{x:Bind Self}">
                                 <!-- Red text and icon, also on hover and press: the item's template reads these brushes. -->
                                 <MenuFlyoutItem.Resources>
                                     <ResourceDictionary>

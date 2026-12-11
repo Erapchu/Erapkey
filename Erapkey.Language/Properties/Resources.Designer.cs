@@ -990,6 +990,15 @@ namespace Erapkey.Language.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Its passwords stay in All passwords..
+        /// </summary>
+        public static string DeletePasswordGroupHint {
+            get {
+                return ResourceManager.GetString("DeletePasswordGroupHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Delete “{0}”? Its passwords will be available in All passwords..
         /// </summary>
         public static string DeletePasswordGroupConfirmation {

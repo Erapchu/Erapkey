@@ -18,14 +18,13 @@ public sealed partial class NavItem : ObservableObject
         Category = category;
     }
 
-    public NavItem(PasswordGroup group, IRelayCommand<NavItem> edit, IRelayCommand<NavItem> delete)
+    public NavItem(PasswordGroup group, IRelayCommand<NavItem> edit)
     {
         Kind = NavKind.Group;
         Group = group;
         Name = group.Name;
         Glyph = group.Icon;
         EditCommand = edit;
-        DeleteCommand = delete;
     }
 
     public NavKind Kind { get; }
@@ -45,7 +44,6 @@ public sealed partial class NavItem : ObservableObject
     public partial bool HasBadge { get; set; }
 
     public IRelayCommand<NavItem>? EditCommand { get; }
-    public IRelayCommand<NavItem>? DeleteCommand { get; }
 
     public bool ShowsEntries => Kind is NavKind.All or NavKind.Category or NavKind.Group;
 

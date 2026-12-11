@@ -408,6 +408,9 @@
   <data name="DeletePasswordGroup" xml:space="preserve">
     <value>Удалить группу</value>
   </data>
+  <data name="DeletePasswordGroupHint" xml:space="preserve">
+    <value>Её пароли останутся в разделе «Все пароли».</value>
+  </data>
   <data name="DeletePasswordGroupConfirmation" xml:space="preserve">
     <value>Удалить группу «{0}»? Её пароли останутся в разделе «Все пароли».</value>
   </data>

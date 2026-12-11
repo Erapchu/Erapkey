@@ -117,7 +117,7 @@ public sealed partial class MainViewModel : ObservableObject
             var item = MenuItems.OfType<NavItem>().FirstOrDefault(i => i.Group?.Id == group.Id);
             if (item is null)
             {
-                MenuItems.Insert(first + position, new NavItem(group, EditGroupCommand, DeleteGroupCommand));
+                MenuItems.Insert(first + position, new NavItem(group, EditGroupCommand));
                 continue;
             }
 
@@ -163,15 +163,10 @@ public sealed partial class MainViewModel : ObservableObject
             RefreshGroupItems();
     }
 
-    [RelayCommand]
-    private async Task DeleteGroupAsync(NavItem? item)
+    /// <summary>Deletes the group without asking: the sidebar asks first, in a flyout at the group.</summary>
+    public async Task DeleteGroupAsync(NavItem item)
     {
-        if (item?.Group is not { } group)
-            return;
-        if (!await Dialogs.ConfirmAsync(L.Get("DeletePasswordGroup"),
-                L.Format("DeletePasswordGroupConfirmation", group.Name), L.Get("Delete")))
-            return;
-        if (await Passwords.DeleteGroupAsync(group))
+        if (item.Group is { } group && await Passwords.DeleteGroupAsync(group))
             RefreshGroupItems();
     }
 }

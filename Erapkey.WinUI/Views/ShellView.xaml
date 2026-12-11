@@ -9,8 +9,7 @@
     <Grid x:Name="Root">
         <Grid.Resources>
             <DataTemplate x:Key="NavItemTemplate" x:DataType="vm:NavItem">
-                <NavigationViewItem Content="{x:Bind Name, Mode=OneWay}" ToolTipService.ToolTip="{x:Bind Name, Mode=OneWay}"
-                                    AllowDrop="True" DragOver="Nav_DragOver" Drop="Nav_Drop">
+                <NavigationViewItem Content="{x:Bind Name, Mode=OneWay}" ToolTipService.ToolTip="{x:Bind Name, Mode=OneWay}">
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="{x:Bind Glyph, Mode=OneWay}" />
                     </NavigationViewItem.Icon>
@@ -21,8 +20,7 @@
             </DataTemplate>
             <!-- A password group: its actions are in the context menu. -->
             <DataTemplate x:Key="NavGroupTemplate" x:DataType="vm:NavItem">
-                <NavigationViewItem Content="{x:Bind Name, Mode=OneWay}" ToolTipService.ToolTip="{x:Bind Name, Mode=OneWay}"
-                                    AllowDrop="True" DragOver="Nav_DragOver" Drop="Nav_Drop">
+                <NavigationViewItem Content="{x:Bind Name, Mode=OneWay}" ToolTipService.ToolTip="{x:Bind Name, Mode=OneWay}">
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="{x:Bind Glyph, Mode=OneWay}" />
                     </NavigationViewItem.Icon>

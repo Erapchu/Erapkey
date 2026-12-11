@@ -1593,6 +1593,15 @@ namespace Erapkey.Language.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Move to group.
+        /// </summary>
+        public static string MoveToGroup {
+            get {
+                return ResourceManager.GetString("MoveToGroup", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to The item moves to Deleted, where it can be restored within {0} days..
         /// </summary>
         public static string MoveToTrashHint {

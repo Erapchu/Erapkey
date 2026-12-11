@@ -75,37 +75,6 @@ public sealed partial class ShellView : UserControl, IDialogService
         _ = ViewModel.Passwords.SelectEntryAsync(entryId);
     }
 
-    /// <summary>The group an entry dropped on this sidebar item goes to: "All" takes it out of its group.</summary>
-    private bool TryGetDropGroup(object sender, out Guid? groupId)
-    {
-        groupId = null;
-        switch (ItemOf(sender as DependencyObject))
-        {
-            case NavItem { Kind: NavKind.All }:
-                return true;
-            case NavItem { Kind: NavKind.Group, Group: { } group }:
-                groupId = group.Id;
-                return true;
-            default:
-                return false;
-        }
-    }
-
-    private void Nav_DragOver(object sender, DragEventArgs e)
-    {
-        var ids = PasswordsPage.DraggedEntryIds(e.DataView);
-        e.AcceptedOperation = ids is not null && TryGetDropGroup(sender, out var groupId)
-            && ViewModel.Passwords.CanMoveToGroup(ids, groupId)
-            ? global::Windows.ApplicationModel.DataTransfer.DataPackageOperation.Move
-            : global::Windows.ApplicationModel.DataTransfer.DataPackageOperation.None;
-    }
-
-    private async void Nav_Drop(object sender, DragEventArgs e)
-    {
-        if (PasswordsPage.DraggedEntryIds(e.DataView) is { } ids && TryGetDropGroup(sender, out var groupId))
-            await ViewModel.Passwords.MoveToGroupAsync(ids, groupId);
-    }
-
     private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(MainViewModel.SelectedNav))

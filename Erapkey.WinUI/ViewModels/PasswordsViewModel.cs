@@ -613,7 +613,7 @@ public sealed partial class PasswordsViewModel : ObservableObject
         (groupId == null || _vault.PasswordGroups.Any(g => g.Id == groupId)) &&
         ids.Any(id => _vault.GetGroupId(id) != groupId);
 
-    /// <summary>Drag and drop onto a group, or onto "All" to take entries out of their group.</summary>
+    /// <summary>"Move to group" in the row menu; a null group takes entries out of their group.</summary>
     public async Task MoveToGroupAsync(IReadOnlyCollection<Guid> ids, Guid? groupId)
     {
         if (!CanMoveToGroup(ids, groupId))

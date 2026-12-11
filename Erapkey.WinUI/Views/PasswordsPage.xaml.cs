@@ -7,16 +7,12 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
 using System.ComponentModel;
-using Windows.ApplicationModel.DataTransfer;
 using VirtualKey = Windows.System.VirtualKey;
 
 namespace Erapkey.WinUI.Views;
 
 public sealed partial class PasswordsPage : Page
 {
-    // Dragged entries travel only inside this process, as ids; nothing of them is put on the system's drag data.
-    private const string EntryIdsProperty = "Erapkey.EntryIds";
-
     private readonly DispatcherQueueTimer _timer;
     private bool _syncing;
     private TransitionCollection? _rowTransitions;
@@ -139,6 +135,7 @@ public sealed partial class PasswordsPage : Page
 
         e.Handled = true;
         _menuEntry = entry;
+        FillMoveToGroupMenu(entry);
         // A key press (Shift+F10, the menu key) has no position: the menu then opens at the row.
         var options = new FlyoutShowOptions();
         if (e.TryGetPosition(row, out var point))
@@ -153,6 +150,31 @@ public sealed partial class PasswordsPage : Page
             ViewModel.EditEntry(entry);
     }
 
+    /// <summary>
+    /// "Move to group": "No group" and the groups, the entry's own one checked. Hidden while there are no groups.
+    /// </summary>
+    private void FillMoveToGroupMenu(EntryViewModel entry)
+    {
+        var options = ViewModel.GroupOptions;
+        MoveToGroupMenu.Items.Clear();
+        MoveToGroupMenu.Visibility = options.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
+        MoveToGroupMenu.IsEnabled = !ViewModel.IsEditing && !ViewModel.IsSavingGroups;
+        foreach (var option in options)
+        {
+            var item = new RadioMenuFlyoutItem
+            {
+                Text = option.Name,
+                GroupName = "MoveToGroup",
+                IsChecked = option.Id == entry.GroupId,
+            };
+            if (!string.IsNullOrEmpty(option.Icon))
+                item.Icon = new FontIcon { Glyph = option.Icon };
+            var groupId = option.Id;
+            item.Click += async (_, _) => await ViewModel.MoveToGroupAsync(new[] { entry.Id }, groupId);
+            MoveToGroupMenu.Items.Add(item);
+        }
+    }
+
     private void DeleteEntry_Click(object sender, RoutedEventArgs e)
     {
         if (_menuEntry is not { } entry)
@@ -162,26 +184,6 @@ public sealed partial class PasswordsPage : Page
         if (EntriesList.ContainerFromItem(entry) is FrameworkElement row)
             DeleteConfirmation.Show(row, entry, ViewModel);
     }
-
-    #region Drag and drop
-
-    private void EntriesList_DragItemsStarting(object sender, DragItemsStartingEventArgs e)
-    {
-        var ids = e.Items.OfType<EntryViewModel>().Select(entry => entry.Id).ToArray();
-        if (ids.Length == 0 || ViewModel.IsEditing)
-        {
-            e.Cancel = true;
-            return;
-        }
-        e.Data.Properties[EntryIdsProperty] = ids;
-        e.Data.RequestedOperation = DataPackageOperation.Move;
-    }
-
-    /// <summary>The entries being dragged from the list, or null for anything else.</summary>
-    public static IReadOnlyCollection<Guid>? DraggedEntryIds(DataPackageView data) =>
-        data.Properties.TryGetValue(EntryIdsProperty, out var value) && value is Guid[] ids ? ids : null;
-
-    #endregion
 
     #region Splitter
 

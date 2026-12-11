@@ -55,7 +55,7 @@ The executable is `Erapkey.exe`, like the WPF one. They share the single-instanc
   - fingerprint.
 - **Groups:**
   - add, rename, change the icon, delete;
-  - drag entries onto a group, or onto "All" to take them out of their group.
+  - "Move to group" in a row's context menu; "No group" takes the entry out of its group.
 - **Trash:** restore, delete for good, empty; entries are purged after the retention period.
 - **Settings:**
   - Appearance: theme, animations.

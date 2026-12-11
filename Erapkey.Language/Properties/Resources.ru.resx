@@ -907,6 +907,9 @@
   <data name="EmptyTrashConfirmation" xml:space="preserve">
     <value>Все записи в корзине ({0}) будут удалены без возможности восстановления.</value>
   </data>
+  <data name="MoveToGroup" xml:space="preserve">
+    <value>Переместить в группу</value>
+  </data>
   <data name="MoveToTrashHint" xml:space="preserve">
     <value>Запись будет перемещена в «Удалённые», откуда её можно восстановить в течение {0} дней.</value>
   </data>

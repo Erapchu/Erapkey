@@ -95,12 +95,22 @@ public sealed partial class PasswordsViewModel : ObservableObject
     #region Sort
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(SortByName), nameof(SortByCreated), nameof(SortByModified), nameof(DescendingText), nameof(AscendingText))]
+    [NotifyPropertyChangedFor(nameof(SortByName), nameof(SortByCreated), nameof(SortByModified), nameof(DescendingText), nameof(AscendingText),
+        nameof(SortText), nameof(SortDescription))]
     public partial SortType Sort { get; private set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsAscending))]
+    [NotifyPropertyChangedFor(nameof(IsAscending), nameof(OrderGlyph), nameof(SortDescription))]
     public partial bool IsDescending { get; private set; }
+
+    /// <summary>The sort button's text: what the list is sorted by.</summary>
+    public string SortText => L.Get(Sort.ToString());
+
+    /// <summary>The sort button's arrow: down for descending (Z–A, newest first), up for ascending.</summary>
+    public string OrderGlyph => IsDescending ? "" : "";
+
+    /// <summary>The sort button for screen readers and its tooltip: "Name, A–Z".</summary>
+    public string SortDescription => $"{L.Get("SortBy")}: {SortText}, {(IsDescending ? DescendingText : AscendingText)}";
 
     public bool SortByName => Sort == SortType.Name;
     public bool SortByCreated => Sort == SortType.Created;

@@ -99,13 +99,15 @@
                 <Thickness x:Key="NavigationViewContentGridBorderThickness">0</Thickness>
                 <CornerRadius x:Key="NavigationViewContentGridCornerRadius">0</CornerRadius>
             </NavigationView.Resources>
-            <Grid Padding="20,12,20,16" RowSpacing="8">
+            <Grid Padding="20,12,20,16">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <!-- Page heading; on a settings page, "Settings › page", where Settings goes back. -->
-                <BreadcrumbBar x:Name="Header" ItemClicked="Header_ItemClicked" ItemsSource="{x:Bind ViewModel.Breadcrumbs}">
+                <!-- Page heading; on a settings page, "Settings › page", where Settings goes back. None over the entry
+                     lists (all, categories, groups): the space below it is in the margin, so a hidden heading leaves no gap. -->
+                <BreadcrumbBar x:Name="Header" Margin="0,0,0,8" ItemClicked="Header_ItemClicked" ItemsSource="{x:Bind ViewModel.Breadcrumbs}"
+                               Visibility="{x:Bind h:Ui.Show(ViewModel.HasHeader), Mode=OneWay}">
                     <BreadcrumbBar.Resources>
                         <x:Double x:Key="BreadcrumbBarItemThemeFontSize">24</x:Double>
                         <x:Double x:Key="BreadcrumbBarChevronFontSize">14</x:Double>

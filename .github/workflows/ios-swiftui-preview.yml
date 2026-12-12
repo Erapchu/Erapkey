@@ -1,0 +1,45 @@
+name: Erapkey SwiftUI + NativeAOT preview
+
+on:
+  push:
+    branches: [experiment/ios-swiftui-nativeaot]
+    paths:
+      - Erapkey.SwiftUI/**
+      - Erapkey.NativeBridge/**
+      - Erapkey.Core/**
+      - .github/workflows/ios-swiftui-preview.yml
+      - .github/scripts/*SwiftUIPreview.sh
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: erapkey-swiftui-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    runs-on: macos-15
+    timeout-minutes: 20
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.101
+      - name: Build SwiftUI and Core NativeAOT
+        run: |
+          xcodebuild -version
+          bash .github/scripts/Build-SwiftUIPreview.sh sim
+      - name: Run real Core preview and capture iPhone screens
+        run: bash .github/scripts/Capture-SwiftUIPreview.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Erapkey-SwiftUI-iPhone
+          path: swiftui-screens/
+          if-no-files-found: ignore

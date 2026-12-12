@@ -16,13 +16,20 @@ mkdir -p "$framework" "$out/core"
 
 dotnet publish Erapkey.NativeBridge/Erapkey.NativeBridge.csproj -c Release -r "$rid" \
   -p:ErapkeyPreviewDemo="$preview" -o "$out/core"
-binary="$out/core/Erapkey.NativeBridge.dylib"
-test -f "$binary"
+binary="$(find "$out/core" -maxdepth 1 -type f -name '*.dylib' -print -quit)"
+if [[ -z "$binary" ]]; then
+  ls -la "$out/core"
+  echo "No NativeAOT dylib was produced" >&2
+  exit 1
+fi
+echo "Linking NativeAOT framework: $binary"
 cp "$binary" "$framework/ErapkeyBridge"
 install_name_tool -id @rpath/ErapkeyBridge.framework/ErapkeyBridge "$framework/ErapkeyBridge"
 xcrun nm -gU "$framework/ErapkeyBridge" > "$out/exports.txt"
-grep -q '_erapkey_read_vault$' "$out/exports.txt"
-grep -q '_erapkey_free$' "$out/exports.txt"
+grep -i erapkey "$out/exports.txt" || true
+for name in erapkey_read_vault erapkey_free; do
+  grep -Eq "[[:space:]]_?${name}$" "$out/exports.txt" || { echo "Missing native export: $name" >&2; exit 1; }
+done
 
 python3 - "$app" "$framework" "$bundle" "$platform" <<'PY'
 import pathlib, plistlib, sys
@@ -45,7 +52,24 @@ PY
 
 swift_args=()
 if $preview; then
-  grep -q '_erapkey_read_demo$' "$out/exports.txt"
+  grep -Eq '[[:space:]]_?erapkey_read_demo
+  swift_args=(-D PREVIEW_CAPTURE -Xcc -DERAPKEY_PREVIEW_DEMO=1)
+fi
+
+xcrun --sdk "$sdk" swiftc -parse-as-library -target "$target" \
+  -sdk "$(xcrun --sdk "$sdk" --show-sdk-path)" \
+  -import-objc-header Erapkey.SwiftUI/ErapkeyBridge.h \
+  -F "$app/Frameworks" -framework ErapkeyBridge \
+  -Xlinker -rpath -Xlinker @executable_path/Frameworks \
+  "${swift_args[@]}" Erapkey.SwiftUI/ErapkeyApp.swift -o "$app/ErapkeySwiftUI"
+
+if $preview; then
+  codesign --force --sign - "$framework"
+  codesign --force --sign - "$app"
+  codesign --verify --deep --strict "$app"
+fi
+echo "App bundle: $app"
+ "$out/exports.txt" || { echo 'Missing simulator fixture export' >&2; exit 1; }
   swift_args=(-D PREVIEW_CAPTURE -Xcc -DERAPKEY_PREVIEW_DEMO=1)
 fi
 

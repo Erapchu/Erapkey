@@ -139,7 +139,7 @@ The OAuth split from `experiment/blazor-wasm` (`BuildAuthorizationUri`, `Exchang
 Redirect URIs:
 
 - **Google:** an iOS OAuth client (no client secret), with redirect `com.googleusercontent.apps.<id>:/oauth2redirect`. `GoogleOAuthProvider` needs a mode where the secret is not required.
-- **Yandex:** a custom-scheme redirect registered in the Yandex OAuth app, for example `erapkey://oauth/yandex`. If Yandex does not accept a custom scheme, a Universal Link fallback needs an HTTPS domain. That is the first thing to check during implementation (see Open Questions).
+- **Yandex:** the custom-scheme redirect `erapkey://oauth/yandex`. The Yandex OAuth app accepted it as a Redirect URI of its "Web services" platform (2026-12-13), next to the desktop loopback redirects, so the same client ID serves Windows and iPhone. If an authorization in a browser does not end at this URL, a Universal Link fallback needs an HTTPS domain.
 
 Client IDs are injected at build time from CI secrets into a generated `Config.json` in the app bundle, as the desktop workflow does. Without them, cloud sync shows as not configured.
 
@@ -220,6 +220,7 @@ The pipeline does not depend on the choice. Without signing secrets, it publishe
 
 ## Open Questions
 
-- Does Yandex OAuth accept a custom-scheme redirect URI for an app? If not, the Universal Link fallback is used. The flow and tasks stay the same, only the redirect value differs.
+- Yandex accepted `erapkey://oauth/yandex` in the app settings. Still to confirm: a browser authorization ends at that URL (task 2.5).
+- Google: the iOS OAuth client (and so its `com.googleusercontent.apps.<id>:/oauth2redirect` redirect) is not created yet; it is needed before task 7.3.
 - Free Apple ID or paid program: decided by the owner during implementation. The pipeline supports both (Decision 15).
 - Should the app show a grace period before locking on background? This can be added later as a setting.

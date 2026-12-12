@@ -2,16 +2,16 @@
 
 ## 1. Project base and CI build
 
-- [ ] 1.1 Create a feature branch from `develop`, merge `experiment/ios-swiftui-nativeaot` into it, and verify the existing preview workflow still produces its three screenshots on that branch
-- [ ] 1.2 Add `Erapkey.SwiftUI/project.yml` (XcodeGen). It declares an iPhone-only, portrait app target (iOS 17), a UI test target, Info.plist keys (`NSFaceIDUsageDescription`, `NSCameraUsageDescription`, URL types), an asset catalog, and `ErapkeyBridge.framework` as an embedded prebuilt dependency. Verify `xcodegen` plus `xcodebuild build` succeeds for the simulator in CI.
-- [ ] 1.3 Turn `Build-SwiftUIPreview.sh` into the pre-build step that publishes `Erapkey.NativeBridge` for `iossimulator-arm64` or `ios-arm64` and wraps it as a framework. Verify the CI log shows the export check passing for both RIDs.
+- [x] 1.1 Create a feature branch from `develop`, merge `experiment/ios-swiftui-nativeaot` into it, and verify the existing preview workflow still produces its three screenshots on that branch
+- [x] 1.2 Add `Erapkey.SwiftUI/project.yml` (XcodeGen). It declares an iPhone-only, portrait app target (iOS 17), a UI test target, Info.plist keys (`NSFaceIDUsageDescription`, `NSCameraUsageDescription`, URL types), an asset catalog, and `ErapkeyBridge.framework` as an embedded prebuilt dependency. Verify `xcodegen` plus `xcodebuild build` succeeds for the simulator in CI.
+- [x] 1.3 Turn `Build-SwiftUIPreview.sh` into the pre-build step that publishes `Erapkey.NativeBridge` for `iossimulator-arm64` or `ios-arm64` and wraps it as a framework. Verify the CI log shows the export check passing for both RIDs.
 - [ ] 1.4 Replace `ios-swiftui-preview.yml` with `ios.yml`: macOS runner, triggered on pushes touching `Erapkey.SwiftUI/**`, `Erapkey.NativeBridge/**`, `Erapkey.Core/**` or the workflow itself, plus manual dispatch. It builds, runs UI tests and uploads screenshots and `.xcresult`. Verify a push that touches only `Erapkey.Core` starts the job.
 
 ## 2. Core platform seams (Windows unchanged)
 
 - [x] 2.1 Add `Constants.ConfigureDataDirectory(path)`, which must be called before first path use and throws if paths were already computed. Verify with new tests in `Erapkey.Core.Tests`, and check that a Windows Debug run still uses `%LOCALAPPDATA%\Erapkey.Dev`.
 - [x] 2.2 Add `KeyedUserDataProtector : IUserDataProtector` (AES-GCM with a host-supplied 32-byte key) and let token holders take any `IUserDataProtector`. Verify round-trip and tamper tests, and that wrong-key decryption throws `CryptographicException`.
-- [ ] 2.3 Bring the OAuth split from `experiment/blazor-wasm` into `OAuthProvider` (`BuildAuthorizationUri`, `ExchangeCodeAsync`), the configurable Yandex `DeviceId`/`DeviceName`, and a Google mode without a client secret for an iOS client. Verify existing OAuth tests pass, new tests cover `state` mismatch and PKCE parameters, and the Windows connect flow still works in a manual Debug run.
+- [x] 2.3 Bring the OAuth split from `experiment/blazor-wasm` into `OAuthProvider` (`BuildAuthorizationUri`, `ExchangeCodeAsync`), the configurable Yandex `DeviceId`/`DeviceName`, and a Google mode without a client secret for an iOS client. Verify existing OAuth tests pass, new tests cover `state` mismatch and PKCE parameters, and the Windows connect flow still works in a manual Debug run.
 - [x] 2.4 Move the 14-day `MasterPasswordInterval` into Core and reference it from `Erapkey.Windows`. Verify the solution builds and the Windows Hello tests (if any) still pass.
 - [ ] 2.5 Check that the Yandex OAuth app accepts a custom-scheme redirect such as `erapkey://oauth/yandex`. Record the chosen redirect for Yandex and Google in design.md under Decision 10, and verify by completing an authorization in a browser that ends at the custom-scheme URL.
 
@@ -19,16 +19,16 @@
 
 - [x] 3.1 Add `Erapkey.Core/Sessions/VaultSession`, which owns one unlock: create, import, unlock with password, lock (cancels transfers, zeroes the key), state, purge expired trash and daily backup after unlock. Verify with unit tests on temporary vault folders.
 - [x] 3.2 In `Erapkey.NativeBridge`, implement the command dispatcher, the request/response/error DTOs with a source-generated JSON context, and stable error codes (`locked`, `wrong_password`, `unsupported_vault_version`, `not_found`, `conflict`, `network`, `cancelled`, `needs_cloud_password`, `internal`). Verify contract tests for each error path.
-- [ ] 3.3 Export the C ABI (`erapkey_version`, `erapkey_session_create`, `erapkey_call`, `erapkey_set_event_handler`, `erapkey_session_destroy`, `erapkey_free`) and update `ErapkeyBridge.h`. Each export catches every exception. Verify the CI export check lists exactly these symbols in release builds.
+- [x] 3.3 Export the C ABI (`erapkey_version`, `erapkey_session_create`, `erapkey_call`, `erapkey_set_event_handler`, `erapkey_session_destroy`, `erapkey_free`) and update `ErapkeyBridge.h`. Each export catches every exception. Verify the CI export check lists exactly these symbols in release builds.
 - [ ] 3.4 Create `Erapkey.NativeBridge.Tests` that drives the dispatcher in-process. Add it to the solution and to `check-pull-requests.yml`. Verify it runs and passes on the Windows PR check.
-- [ ] 3.5 Add the Swift `CoreClient` actor: calls run in `Task.detached`, results decode into `Codable` types, and buffers are freed. Add the event callback that hops to the main actor, and the contract version check at startup with an error screen. Verify with a UI test that starts the app and reaches the first-run screen.
-- [ ] 3.6 Add the `DEBUG`-only fixture command that creates a synthetic vault through Core, enabled by a launch environment variable. Verify the release-build export and symbol check shows no fixture entry point.
+- [x] 3.5 Add the Swift `CoreClient` actor: calls run in `Task.detached`, results decode into `Codable` types, and buffers are freed. Add the event callback that hops to the main actor, and the contract version check at startup with an error screen. Verify with a UI test that starts the app and reaches the first-run screen.
+- [x] 3.6 Add the `DEBUG`-only fixture command that creates a synthetic vault through Core, enabled by a launch environment variable. Verify the release-build export and symbol check shows no fixture entry point.
 - [x] 3.7 Write `docs/ios.md` (with `docs/ru/ios.md`) describing the architecture and bridge contract: commands, errors, memory ownership, events. Verify every command implemented so far is listed.
 
 ## 4. Read-only milestone: unlock, browse, copy (first device install)
 
 - [ ] 4.1 Build the first-run screen: create vault (password and confirmation) and import from Files (copied into the container only after a successful unlock). Verify with UI tests for create, import and a wrong password, and check that the imported file is not visible in Files.
-- [ ] 4.2 Build the unlock screen with the master password, the newer-format message and an empty field after each attempt. Verify with UI tests for correct and wrong passwords, plus a contract test for an unsupported version.
+- [x] 4.2 Build the unlock screen with the master password, the newer-format message and an empty field after each attempt. Verify with UI tests for correct and wrong passwords, plus a contract test for an unsupported version.
 - [ ] 4.3 Implement `entries.list` (display fields only, no secrets), search, sort/order (persisted), and group sections in a SwiftUI `List`. Verify a contract test asserting no secret fields in list results, and a UI test for search and sort persistence across relaunch.
 - [ ] 4.4 Add entry details for login, card, host and SSH key, with hidden secrets revealed per field through `entries.reveal` and an expired-card mark. Verify with UI tests and screenshots of each type in light and dark.
 - [ ] 4.5 Add copying through `UIPasteboard`: local-only, 30-second expiry, with a confirmation toast. Verify a UI test copies a field and reads the pasteboard, and a unit test checks the options passed.

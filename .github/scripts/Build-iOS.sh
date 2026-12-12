@@ -37,17 +37,29 @@ build_framework() {
   install_name_tool -id @rpath/ErapkeyBridge.framework/ErapkeyBridge "$framework/ErapkeyBridge"
 
   # The C ABI is exactly the exports of ErapkeyBridge.h; the test fixture exists only in simulator builds.
-  xcrun nm -gU "$framework/ErapkeyBridge" | awk '$2 == "T" && $3 ~ /^_erapkey_/ { print substr($3, 2) }' | sort > "$out/exports-$mode.txt"
+  # NativeAOT puts managed code in __TEXT,__managedcode, so nm lists the exports with type S, not T: match by name.
+  xcrun nm -gU "$framework/ErapkeyBridge" | awk '{ print $NF }' | { grep '^_erapkey_' || true; } | sed 's/^_//' | sort > "$out/exports-$mode.txt"
   printf '%s\n' "${exports[@]}" | sort > "$out/exports-expected.txt"
   if ! diff -u "$out/exports-expected.txt" "$out/exports-$mode.txt"; then
     echo "The exported C functions differ from ErapkeyBridge.h" >&2
     exit 1
   fi
   echo "Export check passed for $rid: $(paste -sd' ' "$out/exports-$mode.txt")"
-  if [[ "$fixture" == false ]] && strings "$framework/ErapkeyBridge" | grep -q 'debug\.seedFixture'; then
-    echo "The device build contains the test fixture command" >&2
+  # NativeAOT stores string literals as UTF-16, which `strings` does not see: search both encodings. The simulator
+  # build must contain the fixture command, which also shows that this check can find it.
+  local has_fixture=false
+  if python3 - "$framework/ErapkeyBridge" <<'PY'
+import sys
+data = open(sys.argv[1], "rb").read()
+name = "debug.seedFixture"
+sys.exit(0 if name.encode("utf-16-le") in data or name.encode() in data else 1)
+PY
+  then has_fixture=true; fi
+  if [[ "$has_fixture" != "$fixture" ]]; then
+    echo "Fixture command present: $has_fixture, expected: $fixture ($rid)" >&2
     exit 1
   fi
+  echo "Fixture check passed for $rid: present=$has_fixture"
 
   python3 - "$framework" "$platform" <<'PY'
 import pathlib, plistlib, sys

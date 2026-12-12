@@ -4,29 +4,52 @@ set -euo pipefail
 app="$(find Erapkey.iOS/bin/Debug -name 'Erapkey.iOS.app' -type d -print -quit)"
 test -n "$app"
 bundle="$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")"
-runtime="$(xcrun simctl list runtimes available -j | python3 -c '
+# Prefer a compatible Apple-provisioned device; runner images may advertise
+# simulator runtimes individually that do not support every device type.
+inventory="$(xcrun simctl list -j)"
+device="$(printf '%s' "$inventory" | python3 -c '
 import json, sys
-r = [x for x in json.load(sys.stdin)["runtimes"] if x.get("isAvailable") and ".iOS-" in x["identifier"]]
-print(max(r, key=lambda x: tuple(map(int, x["version"].split("."))))["identifier"])
+data = json.load(sys.stdin)
+preferred = ("iPhone 17 Pro", "iPhone 17", "iPhone 16 Pro", "iPhone 16")
+devices = [d for runtime, entries in data["devices"].items() if ".iOS-" in runtime
+           for d in entries if d.get("isAvailable") and d["name"].startswith("iPhone")]
+if devices:
+    print(min(devices, key=lambda d: (preferred.index(d["name"]) if d["name"] in preferred else len(preferred), d["state"] != "Booted"))["udid"])
 ')"
-type="$(xcrun simctl list devicetypes -j | python3 -c '
+created=false
+if [[ -z "$device" ]]; then
+  while read -r type runtime; do
+    if device="$(xcrun simctl create Erapkey-Preview "$type" "$runtime")"; then
+      created=true
+      break
+    fi
+  done < <(printf '%s' "$inventory" | python3 -c '
 import json, sys
-devices = json.load(sys.stdin)["devicetypes"]
-for name in ("iPhone 17 Pro", "iPhone 17", "iPhone 16 Pro", "iPhone 16"):
-    match = next((d["identifier"] for d in devices if d["name"] == name), None)
-    if match:
-        print(match)
-        break
-else:
-    raise SystemExit("No supported iPhone simulator type")
-')"
-device="$(xcrun simctl create Erapkey-Preview "$type" "$runtime")"
-cleanup() {
-  xcrun simctl shutdown "$device" >/dev/null 2>&1 || true
-  xcrun simctl delete "$device" >/dev/null 2>&1 || true
-}
-trap cleanup EXIT
-echo "$type / $runtime"
+data = json.load(sys.stdin)
+preferred = ("iPhone 17 Pro", "iPhone 17", "iPhone 16 Pro", "iPhone 16")
+runtimes = sorted((x for x in data["runtimes"] if x.get("isAvailable") and ".iOS-" in x["identifier"]),
+                  key=lambda x: tuple(map(int, x["version"].split("."))), reverse=True)
+types = {x["name"]: x["identifier"] for x in data["devicetypes"]}
+for runtime in runtimes:
+    for name in preferred:
+        if name in types:
+            print(types[name], runtime["identifier"])
+')
+fi
+if [[ -z "$device" ]]; then
+  xcrun simctl list
+  echo "No compatible iPhone Simulator could be selected." >&2
+  exit 1
+fi
+echo "Selected iPhone Simulator: $device"
+if $created; then
+  cleanup() {
+    xcrun simctl shutdown "$device" >/dev/null 2>&1 || true
+    xcrun simctl delete "$device" >/dev/null 2>&1 || true
+  }
+  trap cleanup EXIT
+fi
+xcrun simctl boot "$device" 2>/dev/null || true
 xcrun simctl bootstatus "$device" -b
 xcrun simctl status_bar "$device" override --time "9:41" || true
 xcrun simctl ui "$device" appearance light

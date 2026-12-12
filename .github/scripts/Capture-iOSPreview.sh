@@ -8,18 +8,19 @@ bundle="$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist
 # simulator runtimes individually that do not support every device type.
 inventory="$(xcrun simctl list -j)"
 device="$(printf '%s' "$inventory" | python3 -c '
-import json, sys
+import json, re, sys
 data = json.load(sys.stdin)
 preferred = ("iPhone 17 Pro", "iPhone 17", "iPhone 18 Pro", "iPhone 18 Pro Max", "iPhone 16 Pro", "iPhone 16")
 devices = [(runtime, d) for runtime, entries in data["devices"].items() if ".iOS-" in runtime
            for d in entries if d.get("isAvailable") and d["name"].startswith("iPhone")]
 def rank(item):
     runtime, device = item
-    version = tuple(-int(part) for part in runtime.split(".iOS-")[1].split("-"))
+    match = re.search(r"\.iOS-(\d+(?:-\d+)*)", runtime)
+    version = tuple(-int(part) for part in match.group(1).split("-")) if match else (0,)
     return (version, preferred.index(device["name"]) if device["name"] in preferred else len(preferred), device["state"] != "Booted")
 if devices:
     runtime, device = min(devices, key=rank)
-    print(f"Selected {device["name"]} on {runtime}", file=sys.stderr)
+    print("Selected {} on {}".format(device["name"], runtime), file=sys.stderr)
     print(device["udid"])
 ')"
 created=false

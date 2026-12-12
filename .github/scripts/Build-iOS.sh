@@ -45,16 +45,12 @@ build_framework() {
     exit 1
   fi
   echo "Export check passed for $rid: $(paste -sd' ' "$out/exports-$mode.txt")"
-  # NativeAOT stores string literals as UTF-16, which `strings` does not see: search both encodings. The simulator
-  # build must contain the fixture command, which also shows that this check can find it.
-  local has_fixture=false
-  if python3 - "$framework/ErapkeyBridge" <<'PY'
-import sys
-data = open(sys.argv[1], "rb").read()
-name = "debug.seedFixture"
-sys.exit(0 if name.encode("utf-16-le") in data or name.encode() in data else 1)
-PY
-  then has_fixture=true; fi
+  # The fixture command is compiled in only with -p:ErapkeyFixture=true. Literals in a NativeAOT image are not plain
+  # strings, so check the IL assembly ILC compiled from: its metadata names the method in UTF-8. The simulator build
+  # must contain it, which also shows that this check can find it.
+  local il="Erapkey.NativeBridge/bin/Release/net11.0/$rid/Erapkey.NativeBridge.dll" has_fixture=false
+  [[ -f "$il" ]] || { echo "No IL assembly at $il" >&2; exit 1; }
+  if grep -q 'SeedFixtureAsync' "$il"; then has_fixture=true; fi
   if [[ "$has_fixture" != "$fixture" ]]; then
     echo "Fixture command present: $has_fixture, expected: $fixture ($rid)" >&2
     exit 1

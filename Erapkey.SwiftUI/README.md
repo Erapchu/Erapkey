@@ -1,15 +1,12 @@
-# Erapkey: SwiftUI + NativeAOT preview
+# Erapkey for iPhone
 
-A read-only SwiftUI client with a small C ABI into the existing .NET Core. The bridge opens an encrypted Erapkey vault locally using Core's existing reader and returns display fields for the UI; it does not return item passwords. It does not modify the source file. Start with a synthetic vault. Editing, sync, Face ID, AutoFill and passkeys are outside this experiment.
+A SwiftUI app on top of Erapkey Core, which runs inside it as a NativeAOT library (`Erapkey.NativeBridge`). See [docs/ios.md](../docs/ios.md) for the architecture, the bridge contract, building and testing.
 
-On an Apple Silicon Mac with .NET 11 SDK and Xcode 26.3, from the repository root:
+On a Mac with the .NET 11 SDK, Xcode 26 and XcodeGen (`brew install xcodegen`), from the repository root:
 
 ```sh
-export DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer
-bash .github/scripts/Build-SwiftUIPreview.sh sim
-bash .github/scripts/Capture-SwiftUIPreview.sh
+bash .github/scripts/Build-iOS.sh test             # simulator: UI tests and screenshots in build/ios/screens
+bash .github/scripts/Build-iOS.sh ipa 0.0.0-local  # device: unsigned build/ios/Erapkey-0.0.0-local.ipa
 ```
 
-The build script compiles Core to an iOS NativeAOT library, wraps it as an embedded framework, builds the SwiftUI app with Apple's compiler, and applies local simulator signing. No .NET iOS app workload, Swift packages or CocoaPods are required. The capture script launches the actual app in an iPhone Simulator. Its simulator-only fixture encrypts and reopens six synthetic entries through Core before a screenshot is accepted.
-
-`Build-SwiftUIPreview.sh device` selects `ios-arm64` and omits the fixture; that unsigned output is not an installable IPA. Device signing and launch are not part of this CI check.
+After the first run, `Erapkey.xcodeproj` can be opened in Xcode. It is generated from `project.yml` and not committed.

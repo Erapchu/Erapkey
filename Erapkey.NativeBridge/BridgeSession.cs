@@ -28,6 +28,8 @@ internal sealed partial class BridgeSession : IDisposable
 
     public BridgeSession(BridgeConfig config)
     {
+        // The app passes its preferred language ("ru-RU"); Core's own texts (month headers, "No date") follow it.
+        LocalizationManager.Instance.Apply(config.Culture?.Split('-', '_')[0] ?? "system");
         _services = BridgeServices.Build(config);
         _logger = _services.GetRequiredService<ILogger<BridgeSession>>();
         Vaults = _services.GetRequiredService<VaultSession>();

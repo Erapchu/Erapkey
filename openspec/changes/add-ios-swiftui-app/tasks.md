@@ -23,7 +23,7 @@
 - [ ] 3.4 Create `Erapkey.NativeBridge.Tests` that drives the dispatcher in-process. Add it to the solution and to `check-pull-requests.yml`. Verify it runs and passes on the Windows PR check.
 - [ ] 3.5 Add the Swift `CoreClient` actor: calls run in `Task.detached`, results decode into `Codable` types, and buffers are freed. Add the event callback that hops to the main actor, and the contract version check at startup with an error screen. Verify with a UI test that starts the app and reaches the first-run screen.
 - [ ] 3.6 Add the `DEBUG`-only fixture command that creates a synthetic vault through Core, enabled by a launch environment variable. Verify the release-build export and symbol check shows no fixture entry point.
-- [ ] 3.7 Write `docs/ios.md` (with `docs/ru/ios.md`) describing the architecture and bridge contract: commands, errors, memory ownership, events. Verify every command implemented so far is listed.
+- [x] 3.7 Write `docs/ios.md` (with `docs/ru/ios.md`) describing the architecture and bridge contract: commands, errors, memory ownership, events. Verify every command implemented so far is listed.
 
 ## 4. Read-only milestone: unlock, browse, copy (first device install)
 

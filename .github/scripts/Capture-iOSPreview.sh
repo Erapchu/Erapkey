@@ -10,11 +10,17 @@ inventory="$(xcrun simctl list -j)"
 device="$(printf '%s' "$inventory" | python3 -c '
 import json, sys
 data = json.load(sys.stdin)
-preferred = ("iPhone 17 Pro", "iPhone 17", "iPhone 16 Pro", "iPhone 16")
-devices = [d for runtime, entries in data["devices"].items() if ".iOS-" in runtime
+preferred = ("iPhone 17 Pro", "iPhone 17", "iPhone 18 Pro", "iPhone 18 Pro Max", "iPhone 16 Pro", "iPhone 16")
+devices = [(runtime, d) for runtime, entries in data["devices"].items() if ".iOS-" in runtime
            for d in entries if d.get("isAvailable") and d["name"].startswith("iPhone")]
+def rank(item):
+    runtime, device = item
+    version = tuple(-int(part) for part in runtime.split(".iOS-")[1].split("-"))
+    return (version, preferred.index(device["name"]) if device["name"] in preferred else len(preferred), device["state"] != "Booted")
 if devices:
-    print(min(devices, key=lambda d: (preferred.index(d["name"]) if d["name"] in preferred else len(preferred), d["state"] != "Booted"))["udid"])
+    runtime, device = min(devices, key=rank)
+    print(f"Selected {device["name"]} on {runtime}", file=sys.stderr)
+    print(device["udid"])
 ')"
 created=false
 if [[ -z "$device" ]]; then
@@ -51,7 +57,6 @@ if $created; then
 fi
 xcrun simctl boot "$device" 2>/dev/null || true
 xcrun simctl bootstatus "$device" -b
-xcrun simctl status_bar "$device" override --time "9:41" || true
 xcrun simctl ui "$device" appearance light
 # Sign the arm64 simulator bundle locally; no certificate or provisioning is used.
 codesign --force --deep --sign - "$app"

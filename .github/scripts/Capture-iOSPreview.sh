@@ -53,6 +53,9 @@ xcrun simctl boot "$device" 2>/dev/null || true
 xcrun simctl bootstatus "$device" -b
 xcrun simctl status_bar "$device" override --time "9:41" || true
 xcrun simctl ui "$device" appearance light
+# Sign the arm64 simulator bundle locally; no certificate or provisioning is used.
+codesign --force --deep --sign - "$app"
+codesign --verify --deep "$app"
 xcrun simctl install "$device" "$app"
 container="$(xcrun simctl get_app_container "$device" "$bundle" data)"
 marker="$container/Documents/erapkey-preview-ready"
@@ -62,7 +65,12 @@ capture() {
   local screen="$1" name="$2" log="ios-preview/$2.log"
   xcrun simctl terminate "$device" "$bundle" 2>/dev/null || true
   rm -f "$marker"
-  xcrun simctl launch --stdout="$PWD/$log" --stderr="$PWD/ios-preview/$2.err" "$device" "$bundle" "--preview-$screen"
+  if ! xcrun simctl launch --stdout="$PWD/$log" --stderr="$PWD/ios-preview/$2.err" "$device" "$bundle" "--preview-$screen"; then
+    cat "$log" "ios-preview/$2.err" 2>/dev/null || true
+    xcrun simctl spawn "$device" log show --last 3m --style compact --predicate "eventMessage CONTAINS '$bundle'" | tail -65 || true
+    find "$HOME/Library/Logs/DiagnosticReports" -maxdepth 1 -name 'Erapkey*.ips' -mmin -5 -exec head -c 10000 {} \; 2>/dev/null || true
+    return 1
+  fi
   for ((i=0; i<90; i++)); do
     if [[ -f "$marker" && "$(cat "$marker")" == "--preview-$screen" ]]; then
       sleep 1

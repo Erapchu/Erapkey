@@ -1,8 +1,11 @@
+using Erapkey.Core.Models;
 using Erapkey.Core.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -183,6 +186,44 @@ namespace Erapkey.Core.Sessions
             {
                 _transition.Release();
             }
+        }
+
+        /// <summary>
+        /// Creates an entry (<see cref="EntryPatch.Id"/> null) or changes a stored one, applying only the fields the patch
+        /// has: a stored entry keeps what the patch leaves out. Sets the modification time, the creation time of a new
+        /// entry, and the password history through the vault.
+        /// </summary>
+        /// <returns>The id of the saved entry.</returns>
+        /// <exception cref="EntryPatchException">The patch cannot be saved (no name, a wrong port, another type).</exception>
+        /// <exception cref="KeyNotFoundException">The entry or the group does not exist, or the entry is in the trash.</exception>
+        public async Task<Guid> SaveEntryAsync(EntryPatch patch)
+        {
+            ArgumentNullException.ThrowIfNull(patch);
+            var vault = Vault;
+            Guid? groupId = patch.GroupId is { } group ? (group == Guid.Empty ? null : group) : null;
+            if (groupId is { } id && !vault.PasswordGroups.Any(g => g.Id == id))
+                throw new KeyNotFoundException("The group does not exist.");
+
+            var now = DateTime.UtcNow;
+            if (patch.Id is not { } entryId)
+            {
+                var created = Credential.CreateNew(patch.Kind ?? throw new EntryPatchException("A new entry needs a type."));
+                EntryPatches.Apply(created, patch);
+                created.CreationTime = created.LastModifiedTime = now;
+                await vault.AddCredential(created, groupId).ConfigureAwait(false);
+                return created.Id;
+            }
+
+            var stored = vault.Credentials.FirstOrDefault(c => c.Id == entryId)
+                ?? throw new KeyNotFoundException("The entry does not exist or is in the trash.");
+            if (patch.Kind is { } kind && kind != stored.Type)
+                throw new EntryPatchException("The type of an entry cannot be changed.");
+
+            var edited = stored.Clone();
+            EntryPatches.Apply(edited, patch);
+            edited.LastModifiedTime = now;
+            await vault.EditCredential(edited, groupId, changeGroup: patch.GroupId.HasValue).ConfigureAwait(false);
+            return entryId;
         }
 
         /// <summary>

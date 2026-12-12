@@ -45,6 +45,7 @@ struct CoreError: LocalizedError, Equatable {
     static let cancelled = "cancelled"
     static let needsCloudPassword = "needs_cloud_password"
     static let invalidRequest = "invalid_request"
+    static let invalidEntry = "invalid_entry"
     static let unknownCommand = "unknown_command"
     static let `internal` = "internal"
 }
@@ -76,6 +77,57 @@ struct ListArgs: Encodable { let query: String?; let groupId: UUID? }
 struct IdArgs: Encodable { let id: UUID }
 struct RevealArgs: Encodable { let id: UUID; let field: SecretField; let index: Int? }
 struct FixtureArgs: Encodable { let password: String }
+struct CommentArgs: Encodable { let comment: String? }
+struct CardNumberArgs: Encodable { let number: String? }
+
+/// `entries.save`: nil keeps the stored value, an empty string clears it; what has no property here is kept.
+struct EntryPatch: Encodable {
+    var id: UUID?
+    var kind: EntryKind?
+    var title: String?
+    var notes: String?
+    /// The nil UUID takes the entry out of its group.
+    var groupId: UUID?
+    var login: LoginPatch?
+    var card: CardPatch?
+    var host: HostPatch?
+    var sshKey: SshKeyPatch?
+}
+
+struct LoginPatch: Encodable {
+    var username: String?
+    var website: String?
+    var password: String?
+}
+
+struct CardPatch: Encodable {
+    var holder: String?
+    var number: String?
+    var expiry: String?
+    var cvv: String?
+    var pin: String?
+    /// `.unknown` detects the brand from the number.
+    var brand: CardBrand?
+}
+
+struct HostPatch: Encodable {
+    var hostname: String?
+    var port: Int?
+    var username: String?
+    /// The nil UUID unlinks the key.
+    var sshKeyId: UUID?
+}
+
+struct SshKeyPatch: Encodable {
+    var privateKey: String?
+    var publicKey: String?
+    var passphrase: String?
+}
+
+extension UUID {
+    /// 00000000-0000-0000-0000-000000000000: "none" for a group or a linked key in a patch.
+    static let none = UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))
+}
 
 struct SettingsPatch: Encodable {
     var sort: SortType?
@@ -102,7 +154,9 @@ extension LenientEnum {
     }
 }
 
-enum EntryKind: String, LenientEnum {
+enum EntryKind: String, LenientEnum, Identifiable {
+    var id: String { rawValue }
+
     case login = "Login", sshKey = "SshKey", card = "Card", host = "Host"
     static let fallback = EntryKind.login
 
@@ -149,7 +203,7 @@ enum AppTheme: String, LenientEnum {
     static let fallback = AppTheme.system
 }
 
-enum CardBrand: String, LenientEnum {
+enum CardBrand: String, LenientEnum, CaseIterable {
     case unknown = "Unknown", visa = "Visa", mastercard = "Mastercard", mir = "Mir",
          americanExpress = "AmericanExpress", unionPay = "UnionPay", jcb = "Jcb", maestro = "Maestro",
          discover = "Discover", other = "Other"
@@ -207,6 +261,15 @@ struct EntryRow: Decodable, Identifiable, Hashable {
     let hasTotp: Bool
 }
 
+extension EntryRow {
+    /// The row of a just-saved entry, to open it; the list builds its own rows when it reloads.
+    init(_ detail: EntryDetail) {
+        self.init(id: detail.id, kind: detail.kind, title: detail.title, subtitle: "", website: detail.login?.website,
+                  groupId: detail.groupId, header: "", createdAt: detail.createdAt, modifiedAt: detail.modifiedAt,
+                  hasTotp: detail.login?.hasTotp ?? false)
+    }
+}
+
 struct GroupInfo: Decodable, Identifiable, Hashable {
     let id: UUID
     let name: String
@@ -258,6 +321,8 @@ struct CardDetail: Decodable {
     let hasNumber: Bool
     let hasCvv: Bool
     let hasPin: Bool
+    /// The owner picked the network; otherwise `brand` is detected from the number.
+    let brandChosen: Bool
 }
 
 struct HostDetail: Decodable {
@@ -277,6 +342,17 @@ struct SshKeyDetail: Decodable {
 }
 
 struct RevealResult: Decodable { let value: String }
+struct SavedEntry: Decodable { let entry: EntryDetail }
+struct GeneratedSshKey: Decodable {
+    let privateKey: String
+    let publicKey: String
+    let keyType: String?
+    let fingerprint: String?
+}
+struct CardCheck: Decodable {
+    let brand: CardBrand
+    let valid: Bool
+}
 
 struct TotpCode: Decodable {
     let code: String

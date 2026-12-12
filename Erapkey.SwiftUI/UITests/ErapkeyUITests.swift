@@ -221,6 +221,110 @@ final class ErapkeyUITests: XCTestCase {
         snap("IdleLocked")
     }
 
+    // MARK: - Editing
+
+    func testCreateEachType() {
+        let app = launch(fixture: true)
+        unlock(app)
+        XCTAssertTrue(entry(app, "GitHub").waitForExistence(timeout: Self.slow))
+
+        addEntry(app, .login)
+        type(into: app.textFields["edit-title"], "Bank")
+        type(into: app.textFields["edit-username"], "me@bank.example")
+        type(into: app.secureTextFields["edit-password"], "bank-password-1")
+        type(into: app.textFields["edit-website"], "bank.example")
+        snap("EditLogin")
+        app.buttons["save"].tap()
+        XCTAssertTrue(element(app, containing: "me@bank.example").waitForExistence(timeout: Self.slow))
+        XCTAssertTrue(app.staticTexts["password-value"].exists)
+        snap("NewLogin")
+        back(app)
+
+        addEntry(app, .card)
+        type(into: app.textFields["edit-title"], "Spare card")
+        type(into: app.textFields["edit-number"], "4111111111111112")
+        XCTAssertEqual(app.textFields["edit-number"].value as? String, "4111 1111 1111 1112")
+        XCTAssertTrue(app.descendants(matching: .any)["checksumWarning"].waitForExistence(timeout: 10))
+        snap("EditCardChecksum")
+        app.textFields["edit-number"].typeText(XCUIKeyboardKey.delete.rawValue + "1")
+        XCTAssertTrue(waitUntil { !app.descendants(matching: .any)["checksumWarning"].exists })
+        type(into: app.textFields["edit-expiry"], "1230")
+        XCTAssertEqual(app.textFields["edit-expiry"].value as? String, "12/30")
+        type(into: app.secureTextFields["edit-cvv"], "321")
+        app.buttons["save"].tap()
+        XCTAssertTrue(element(app, containing: "1111").waitForExistence(timeout: Self.slow))
+        XCTAssertTrue(element(app, containing: "Visa").exists)
+        snap("NewCard")
+        back(app)
+
+        addEntry(app, .sshKey)
+        type(into: app.textFields["edit-title"], "Phone key")
+        app.buttons["generateKey"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["generatedPublicKey"].waitForExistence(timeout: 10))
+        snap("EditSshKey")
+        app.buttons["save"].tap()
+        XCTAssertTrue(element(app, containing: "ssh-ed25519").waitForExistence(timeout: Self.slow))
+        XCTAssertTrue(app.staticTexts["privateKey-value"].exists)
+        snap("NewSshKey")
+        back(app)
+
+        addEntry(app, .host)
+        type(into: app.textFields["edit-title"], "Phone server")
+        type(into: app.textFields["edit-hostname"], "phone.example")
+        type(into: app.textFields["edit-port"], "2200")
+        type(into: app.textFields["edit-hostUsername"], "ops")
+        app.descendants(matching: .any)["edit-sshKey"].firstMatch.tap()
+        guard let key = menuItem(app, "Phone key") else {
+            return XCTFail("The new key is not offered for the host")
+        }
+        key.tap()
+        snap("EditHost")
+        app.buttons["save"].tap()
+        XCTAssertTrue(element(app, containing: "ssh ops@phone.example -p 2200").waitForExistence(timeout: Self.slow))
+        XCTAssertTrue(element(app, containing: "Phone key").exists)
+        snap("NewHost")
+        back(app)
+
+        search(app, "Phone")
+        XCTAssertTrue(entry(app, "Phone server").waitForExistence(timeout: 10))
+        XCTAssertTrue(entry(app, "Phone key").exists)
+    }
+
+    func testEditingKeepsOtherFieldsAndBuildsHistory() {
+        let app = launch(fixture: true)
+        unlock(app)
+        XCTAssertTrue(entry(app, "GitHub").waitForExistence(timeout: Self.slow))
+        open(app, "Mail")
+        XCTAssertTrue(element(app, containing: "owner@example.test").waitForExistence(timeout: 30))
+
+        edit(app) {
+            replaceText(in: app.textFields["edit-title"], with: "Mail box")
+            app.buttons["edit-password-reveal"].tap()
+            replaceText(in: app.textFields["edit-password"], with: "mail-password-2")
+        }
+        XCTAssertTrue(app.navigationBars["Mail box"].waitForExistence(timeout: Self.slow))
+        edit(app) {
+            app.buttons["edit-password-reveal"].tap()
+            replaceText(in: app.textFields["edit-password"], with: "mail-password-3")
+            snap("EditPassword")
+        }
+
+        let newest = app.buttons["history-0-reveal"]
+        XCTAssertTrue(newest.waitForExistence(timeout: Self.slow))
+        XCTAssertTrue(app.buttons["history-1-reveal"].exists)
+        newest.tap()
+        XCTAssertTrue(waitFor(app.staticTexts["history-0-value"], label: "mail-password-2"))
+        app.buttons["password-reveal"].tap()
+        XCTAssertTrue(waitFor(app.staticTexts["password-value"], label: "mail-password-3"))
+        XCTAssertTrue(element(app, containing: "owner@example.test").exists)
+        XCTAssertTrue(element(app, containing: "mail.example").exists)
+        snap("HistoryAfterEdits")
+
+        back(app)
+        search(app, "Mail")
+        XCTAssertTrue(entry(app, "Mail box").waitForExistence(timeout: 10))
+    }
+
     // MARK: - Helpers
 
     private func launch(fixture: Bool = false, importFixture: Bool = false, reset: Bool = true,
@@ -242,6 +346,48 @@ final class ErapkeyUITests: XCTestCase {
         app.launchEnvironment.merge(environment) { _, new in new }
         app.launch()
         return app
+    }
+
+    private func addEntry(_ app: XCUIApplication, _ kind: Kind) {
+        app.buttons["addEntry"].tap()
+        let item = app.buttons["add-\(kind.rawValue)"]
+        XCTAssertTrue(item.waitForExistence(timeout: 10), "No add item for \(kind)")
+        item.tap()
+        XCTAssertTrue(app.textFields["edit-title"].waitForExistence(timeout: 10))
+    }
+
+    /// An item of an open menu or menu picker.
+    private func menuItem(_ app: XCUIApplication, _ title: String) -> XCUIElement? {
+        let candidates = [app.buttons[title], app.menuItems[title], app.cells[title]]
+        let deadline = Date.now.addingTimeInterval(10)
+        while Date.now < deadline {
+            if let found = candidates.first(where: { $0.firstMatch.exists }) { return found.firstMatch }
+            RunLoop.current.run(until: Date.now.addingTimeInterval(0.25))
+        }
+        return nil
+    }
+
+    enum Kind: String {
+        case login = "Login", card = "Card", host = "Host", sshKey = "SshKey"
+    }
+
+    /// Opens the editor of the open entry, waits until it has read the entry, runs `changes` and saves.
+    private func edit(_ app: XCUIApplication, _ changes: () -> Void) {
+        app.buttons["edit"].tap()
+        let save = app.buttons["save"]
+        XCTAssertTrue(save.waitForExistence(timeout: 10))
+        XCTAssertTrue(waitUntil { save.isEnabled })
+        changes()
+        save.tap()
+        XCTAssertTrue(waitUntil(timeout: Self.slow) { !save.exists }, "The editor did not close")
+    }
+
+    /// Puts the caret at the end of the field, deletes what it holds and types `text`.
+    private func replaceText(in field: XCUIElement, with text: String) {
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "\(field) did not appear")
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
+        let current = (field.value as? String) ?? ""
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count + 2) + text)
     }
 
     private func waitUntil(timeout: TimeInterval = 10, _ condition: @escaping () -> Bool) -> Bool {

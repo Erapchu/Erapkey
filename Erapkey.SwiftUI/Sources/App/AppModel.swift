@@ -168,6 +168,15 @@ final class AppModel {
         }
     }
 
+    // MARK: - Entries
+
+    /// Bumped after an entry was saved; lists reload when it changes.
+    private(set) var entriesRevision = 0
+
+    func entriesChanged() {
+        entriesRevision += 1
+    }
+
     // MARK: - Feedback
 
     func show(_ message: String) {

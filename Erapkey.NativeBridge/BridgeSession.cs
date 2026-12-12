@@ -112,6 +112,8 @@ internal sealed partial class BridgeSession : IDisposable
     {
         BridgeException bridge => (bridge.Code, bridge.Message),
         VaultLockedException => (ErrorCodes.Locked, "The vault is locked."),
+        EntryPatchException patch => (ErrorCodes.InvalidEntry, patch.Message),
+        KeyNotFoundException missing => (ErrorCodes.NotFound, missing.Message),
         OperationCanceledException => (ErrorCodes.Cancelled, "The operation was cancelled."),
         HttpRequestException => (ErrorCodes.Network, "The network request failed."),
         JsonException json => (ErrorCodes.InvalidRequest, "The request is not valid: " + json.Message),
@@ -205,6 +207,17 @@ internal sealed partial class BridgeSession : IDisposable
             ["entries.list"] = args => Task.FromResult<object>(ListEntries(OptionalArgs(args, BridgeJson.Default.ListArgs))),
             ["entries.get"] = args => Task.FromResult<object>(GetEntry(Args(args, BridgeJson.Default.IdArgs).Id)),
             ["entries.reveal"] = args => Task.FromResult<object>(Reveal(Args(args, BridgeJson.Default.RevealArgs))),
+            ["entries.save"] = async args =>
+            {
+                var id = await Vaults.SaveEntryAsync(Args(args, BridgeJson.Default.EntryPatch)).ConfigureAwait(false);
+                return new SavedEntry(GetEntry(id));
+            },
+            ["ssh.generate"] = args => Task.FromResult<object>(GenerateSshKey(OptionalArgs(args, BridgeJson.Default.CommentArgs)?.Comment)),
+            ["card.check"] = args =>
+            {
+                var number = OptionalArgs(args, BridgeJson.Default.CardNumberArgs)?.Number;
+                return Task.FromResult<object>(new CardCheck(CardNumbers.GetBrand(number), CardNumbers.IsValid(number)));
+            },
             ["totp.code"] = args => Task.FromResult<object>(TotpCodeOf(Args(args, BridgeJson.Default.IdArgs).Id)),
             ["settings.get"] = _ => Task.FromResult<object>(CurrentSettings()),
             ["settings.set"] = async args => await SetSettingsAsync(Args(args, BridgeJson.Default.SettingsPatch)).ConfigureAwait(false),
@@ -276,7 +289,8 @@ internal sealed partial class BridgeSession : IDisposable
                     Expired: !string.IsNullOrWhiteSpace(data.Expiry) && CardNumbers.IsExpired(data.Expiry, DateTime.Today),
                     ExpiryInvalid: !string.IsNullOrWhiteSpace(data.Expiry) && !CardNumbers.TryParseExpiry(data.Expiry, out _, out _),
                     NumberLooksWrong: !string.IsNullOrWhiteSpace(data.Number) && !CardNumbers.IsValid(data.Number),
-                    brand, !string.IsNullOrWhiteSpace(data.Number), !string.IsNullOrEmpty(data.Cvv), !string.IsNullOrEmpty(data.Pin));
+                    brand, !string.IsNullOrWhiteSpace(data.Number), !string.IsNullOrEmpty(data.Cvv), !string.IsNullOrEmpty(data.Pin),
+                    BrandChosen: data.Brand is not null);
                 break;
             case CredentialType.Host when entry.Host is { } data:
                 var key = data.SshKeyId is { } keyId ? vault.Credentials.FirstOrDefault(c => c.Id == keyId) : null;
@@ -334,6 +348,13 @@ internal sealed partial class BridgeSession : IDisposable
         if (!TotpService.TryGetCode(configuration, DateTime.UtcNow, out var code, out var seconds))
             throw new BridgeException(ErrorCodes.InvalidRequest, "The one-time code settings of the entry are not valid.");
         return new TotpCode(code, seconds, configuration.PeriodSeconds);
+    }
+
+    private static GeneratedSshKey GenerateSshKey(string? comment)
+    {
+        var (privateKey, publicKey) = SshKeys.GenerateEd25519(comment ?? "");
+        SshKeys.TryParsePublicKey(publicKey, out var keyType, out var fingerprint, out _);
+        return new GeneratedSshKey(privateKey, publicKey, keyType, fingerprint);
     }
 
     // ---- Settings ----

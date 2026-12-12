@@ -7,10 +7,13 @@ struct EntryListView: View {
     @State private var query = ""
     @State private var groupId: UUID?
     @State private var error: String?
+    @State private var newEntry: EntryKind?
+    @State private var path = NavigationPath()
 
     private struct Filter: Equatable {
         let query: String
         let groupId: UUID?
+        let revision: Int
     }
 
     private struct ListSection: Identifiable {
@@ -20,13 +23,19 @@ struct EntryListView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             content
                 .navigationTitle(title)
                 .navigationDestination(for: EntryRow.self) { EntryDetailView(row: $0) }
                 .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search")
                 .toolbar { toolbar }
-                .task(id: Filter(query: query, groupId: groupId)) {
+                .sheet(item: $newEntry) { kind in
+                    EntryEditorView(mode: .create(kind, groupId: groupId)) { saved in
+                        model.show(String(localized: "Saved"))
+                        path.append(EntryRow(saved))
+                    }
+                }
+                .task(id: Filter(query: query, groupId: groupId, revision: model.entriesRevision)) {
                     if !query.isEmpty {
                         try? await Task.sleep(for: .milliseconds(200))
                         guard !Task.isCancelled else { return }
@@ -99,6 +108,21 @@ struct EntryListView: View {
                 Label("Sort and filter", systemImage: "line.3.horizontal.decrease.circle")
             }
             .accessibilityIdentifier("sortMenu")
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+            Menu {
+                Button("Login", systemImage: EntryKind.login.symbol) { newEntry = .login }
+                    .accessibilityIdentifier("add-Login")
+                Button("Payment card", systemImage: EntryKind.card.symbol) { newEntry = .card }
+                    .accessibilityIdentifier("add-Card")
+                Button("Host", systemImage: EntryKind.host.symbol) { newEntry = .host }
+                    .accessibilityIdentifier("add-Host")
+                Button("SSH key", systemImage: EntryKind.sshKey.symbol) { newEntry = .sshKey }
+                    .accessibilityIdentifier("add-SshKey")
+            } label: {
+                Label("Add entry", systemImage: "plus")
+            }
+            .accessibilityIdentifier("addEntry")
         }
         ToolbarItem(placement: .topBarTrailing) {
             Button("Lock", systemImage: "lock") {

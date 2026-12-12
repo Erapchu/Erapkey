@@ -38,7 +38,7 @@
 
 ## 5. Editing, groups and trash
 
-- [ ] 5.1 Implement `entries.save` as a patch onto the stored `Credential` in `VaultSession` (create and edit, password history, modification time, unshown fields kept). Verify contract tests that include an entry with extra fields surviving an edit.
+- [x] 5.1 Implement `entries.save` as a patch onto the stored `Credential` in `VaultSession` (create and edit, password history, modification time, unshown fields kept). Verify contract tests that include an entry with extra fields surviving an edit.
 - [ ] 5.2 Build the edit sheets for login, card (formatting, brand, checksum warning), host (linked SSH key) and SSH key (paste, generate Ed25519, copy public key). Verify UI tests for creating and editing each type, with screenshots.
 - [ ] 5.3 Add password history display with reveal and copy. Verify a UI test after two password changes.
 - [ ] 5.4 Add TOTP setup: camera scan (VisionKit), image from Photos (Vision), and a pasted link or secret, all parsed by `totp.parseLink`. Verify a contract test for link parsing and non-otpauth rejection, and a UI test for the paste path. Check the camera path on the device.

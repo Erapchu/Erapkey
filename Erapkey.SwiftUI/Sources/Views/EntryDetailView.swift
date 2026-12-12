@@ -6,6 +6,7 @@ struct EntryDetailView: View {
     @Environment(AppModel.self) private var model
     @State private var detail: EntryDetail?
     @State private var error: String?
+    @State private var editing = false
 
     var body: some View {
         Group {
@@ -22,6 +23,21 @@ struct EntryDetailView: View {
         }
         .navigationTitle(detail?.title ?? row.title)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Edit") { editing = true }
+                    .disabled(detail == nil)
+                    .accessibilityIdentifier("edit")
+            }
+        }
+        .sheet(isPresented: $editing) {
+            if let detail {
+                EntryEditorView(mode: .edit(detail)) { saved in
+                    self.detail = saved
+                    model.show(String(localized: "Saved"))
+                }
+            }
+        }
         .task { await load() }
     }
 

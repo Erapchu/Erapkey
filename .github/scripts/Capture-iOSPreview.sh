@@ -27,9 +27,8 @@ cleanup() {
 }
 trap cleanup EXIT
 echo "$type / $runtime"
-xcrun simctl boot "$device"
 xcrun simctl bootstatus "$device" -b
-xcrun simctl status_bar "$device" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState unplugged --batteryLevel 100
+xcrun simctl status_bar "$device" override --time "9:41" || true
 xcrun simctl ui "$device" appearance light
 xcrun simctl install "$device" "$app"
 container="$(xcrun simctl get_app_container "$device" "$bundle" data)"

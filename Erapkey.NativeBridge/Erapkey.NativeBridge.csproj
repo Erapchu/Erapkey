@@ -3,14 +3,21 @@
     <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <PublishAot>true</PublishAot>
     <PublishAotUsingRuntimePack>true</PublishAotUsingRuntimePack>
     <NativeLib>Shared</NativeLib>
     <IsAotCompatible>true</IsAotCompatible>
+    <!-- The Russian texts of Erapkey.Language ship with the library. -->
+    <SatelliteResourceLanguages>en;ru</SatelliteResourceLanguages>
   </PropertyGroup>
-  <PropertyGroup Condition="'$(ErapkeyPreviewDemo)' == 'true'">
-    <DefineConstants>$(DefineConstants);IOS_PREVIEW_DEMO</DefineConstants>
+  <!-- Simulator test builds only: the synthetic vault for UI tests and screenshots (docs/ios.md). -->
+  <PropertyGroup Condition="'$(ErapkeyFixture)' == 'true'">
+    <DefineConstants>$(DefineConstants);ERAPKEY_FIXTURE</DefineConstants>
   </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Erapkey.NativeBridge.Tests" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Erapkey.Core/Erapkey.Core.csproj" />
   </ItemGroup>

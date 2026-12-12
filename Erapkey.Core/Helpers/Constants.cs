@@ -1,5 +1,6 @@
 ﻿using System;
 using System.IO;
+using System.Threading;
 
 namespace Erapkey.Core.Helpers
 {
@@ -30,15 +31,23 @@ namespace Erapkey.Core.Helpers
         public const string CacheDirectoryName = "Cache";
         public const string BackupsDirectoryName = "Backups";
 
-        public static string LocalAppDataDirectoryPath { get; } = GetDataDirectoryPath();
-        public static string LogsDirectoryPath { get; } = Path.Combine(LocalAppDataDirectoryPath, "Logs");
-        //public static string RoamingAppDataDirectoryPath { get; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), AppName);
-        public static string PasswordsFilePath { get; } = Path.Combine(LocalAppDataDirectoryPath, PasswordsFileName);
-        public static string CommonSettingsFilePath { get; } = Path.Combine(LocalAppDataDirectoryPath, CommonSettingsFileName);
-        public static string CacheDirectoryPath { get; } = Path.Combine(LocalAppDataDirectoryPath, CacheDirectoryName);
-        public static string BackupsDirectoryPath { get; } = Path.Combine(LocalAppDataDirectoryPath, BackupsDirectoryName);
+        private static readonly DataDirectory _dataDirectory = new(GetDefaultDataDirectoryPath);
 
-        private static string GetDataDirectoryPath()
+        /// <summary>
+        /// Sets the data folder of a host that has no LocalApplicationData of its own (the iPhone app passes a folder
+        /// inside its container). Must be called before any path below is read; Windows never calls it.
+        /// </summary>
+        /// <exception cref="InvalidOperationException">A path was already read or the folder was already set.</exception>
+        public static void ConfigureDataDirectory(string path) => _dataDirectory.Configure(path);
+
+        public static string LocalAppDataDirectoryPath => _dataDirectory.Path;
+        public static string LogsDirectoryPath => Path.Combine(LocalAppDataDirectoryPath, "Logs");
+        public static string PasswordsFilePath => Path.Combine(LocalAppDataDirectoryPath, PasswordsFileName);
+        public static string CommonSettingsFilePath => Path.Combine(LocalAppDataDirectoryPath, CommonSettingsFileName);
+        public static string CacheDirectoryPath => Path.Combine(LocalAppDataDirectoryPath, CacheDirectoryName);
+        public static string BackupsDirectoryPath => Path.Combine(LocalAppDataDirectoryPath, BackupsDirectoryName);
+
+        private static string GetDefaultDataDirectoryPath()
         {
 #if DEBUG
             // Tests and screenshots run on a throwaway vault, away from the developer's own Dev vault.
@@ -61,6 +70,39 @@ namespace Erapkey.Core.Helpers
             if (!dirInfo.Exists)
             {
                 dirInfo.Create();
+            }
+        }
+    }
+
+    /// <summary>
+    /// The data folder: the default one, computed on first read, or one set by the host before that read.
+    /// Once read it never changes, so every service of the process uses the same vault.
+    /// </summary>
+    internal sealed class DataDirectory(Func<string> getDefault)
+    {
+        private readonly object _gate = new();
+        private string _path;
+
+        public string Path
+        {
+            get
+            {
+                if (Volatile.Read(ref _path) is { } path)
+                    return path;
+                lock (_gate)
+                    return _path ??= getDefault();
+            }
+        }
+
+        public void Configure(string path)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(path);
+            var fullPath = System.IO.Path.GetFullPath(path);
+            lock (_gate)
+            {
+                if (_path is not null)
+                    throw new InvalidOperationException("The data folder was already read or set; configure it before first use.");
+                Volatile.Write(ref _path, fullPath);
             }
         }
     }

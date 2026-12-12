@@ -27,13 +27,13 @@
 
 ## 4. Read-only milestone: unlock, browse, copy (first device install)
 
-- [ ] 4.1 Build the first-run screen: create vault (password and confirmation) and import from Files (copied into the container only after a successful unlock). Verify with UI tests for create, import and a wrong password, and check that the imported file is not visible in Files.
+- [x] 4.1 Build the first-run screen: create vault (password and confirmation) and import from Files (copied into the container only after a successful unlock). Verify with UI tests for create, import and a wrong password, and check that the imported file is not visible in Files.
 - [x] 4.2 Build the unlock screen with the master password, the newer-format message and an empty field after each attempt. Verify with UI tests for correct and wrong passwords, plus a contract test for an unsupported version.
-- [ ] 4.3 Implement `entries.list` (display fields only, no secrets), search, sort/order (persisted), and group sections in a SwiftUI `List`. Verify a contract test asserting no secret fields in list results, and a UI test for search and sort persistence across relaunch.
-- [ ] 4.4 Add entry details for login, card, host and SSH key, with hidden secrets revealed per field through `entries.reveal` and an expired-card mark. Verify with UI tests and screenshots of each type in light and dark.
-- [ ] 4.5 Add copying through `UIPasteboard`: local-only, 30-second expiry, with a confirmation toast. Verify a UI test copies a field and reads the pasteboard, and a unit test checks the options passed.
-- [ ] 4.6 Add live TOTP codes with the remaining time and copy. Verify a contract test for `totp.code` against a known secret and time, and a UI test that sees the code change at the period boundary.
-- [ ] 4.7 Add locking: Lock button, lock on background with a privacy cover, idle lock from the last touch. Verify with UI tests: background and foreground shows the unlock screen; idle lock with a short timeout in the fixture settings.
+- [x] 4.3 Implement `entries.list` (display fields only, no secrets), search, sort/order (persisted), and group sections in a SwiftUI `List`. Verify a contract test asserting no secret fields in list results, and a UI test for search and sort persistence across relaunch.
+- [x] 4.4 Add entry details for login, card, host and SSH key, with hidden secrets revealed per field through `entries.reveal` and an expired-card mark. Verify with UI tests and screenshots of each type in light and dark.
+- [x] 4.5 Add copying through `UIPasteboard`: local-only, 30-second expiry, with a confirmation toast. Verify a UI test copies a field and reads the pasteboard, and a unit test checks the options passed.
+- [x] 4.6 Add live TOTP codes with the remaining time and copy. Verify a contract test for `totp.code` against a known secret and time, and a UI test that sees the code change at the period boundary.
+- [x] 4.7 Add locking: Lock button, lock on background with a privacy cover, idle lock from the last touch. Verify with UI tests: background and foreground shows the unlock screen; idle lock with a short timeout (the Debug launch variable `ERAPKEY_IDLE_SECONDS` stands in for the fixture settings, since the setting is in minutes).
 - [x] 4.8 Install the release-configuration `ios-arm64` build on the owner's iPhone (re-signed with an Apple ID), import a real vault copy, and browse it. Verify that NativeAOT Core runs on the device and that unlock time is acceptable. Record the result in `docs/ios.md`.
 
 ## 5. Editing, groups and trash

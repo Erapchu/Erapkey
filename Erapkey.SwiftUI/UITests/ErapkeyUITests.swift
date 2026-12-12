@@ -102,22 +102,155 @@ final class ErapkeyUITests: XCTestCase {
         open(app, "Travel card")
         XCTAssertTrue(app.staticTexts["cardNumber-value"].waitForExistence(timeout: 30))
         snap("CardDark")
+        back(app)
+
+        open(app, "GitHub")
+        XCTAssertTrue(app.staticTexts["totp-value"].waitForExistence(timeout: 30))
+        snap("LoginDark")
+        back(app)
+
+        open(app, "Build server")
+        XCTAssertTrue(element(app, containing: "build.example").waitForExistence(timeout: 30))
+        snap("HostDark")
+        back(app)
+
+        open(app, "Build key")
+        XCTAssertTrue(app.staticTexts["privateKey-value"].waitForExistence(timeout: 30))
+        snap("SshKeyDark")
+    }
+
+    // MARK: - Import
+
+    func testImportKeepsTheVaultOnlyWithTheRightPassword() {
+        let app = launch(fixture: true, importFixture: true)
+        XCTAssertTrue(element(app, containing: "Fixture vault.dat").waitForExistence(timeout: Self.slow))
+
+        type(into: app.secureTextFields["importPassword"], "not the password")
+        app.buttons["confirmImport"].tap()
+        XCTAssertTrue(app.staticTexts["firstRunError"].waitForExistence(timeout: Self.slow))
+        snap("ImportWrongPassword")
+
+        type(into: app.secureTextFields["importPassword"], Self.fixturePassword)
+        app.buttons["confirmImport"].tap()
+        XCTAssertTrue(entry(app, "GitHub").waitForExistence(timeout: Self.slow))
+    }
+
+    // MARK: - Settings that last
+
+    func testSortChoiceSurvivesARelaunch() {
+        var app = launch(fixture: true)
+        unlock(app)
+        // Rows near the end may be off screen; GitHub and Mail are visible in both orders.
+        XCTAssertTrue(entry(app, "GitHub").waitForExistence(timeout: Self.slow))
+        XCTAssertLessThan(entry(app, "GitHub").frame.minY, entry(app, "Mail").frame.minY)
+
+        app.buttons["sortMenu"].tap()
+        let descending = app.descendants(matching: .any)["Descending"].firstMatch
+        XCTAssertTrue(descending.waitForExistence(timeout: 10))
+        descending.tap()
+        XCTAssertTrue(waitUntil { self.entry(app, "Mail").frame.minY < self.entry(app, "GitHub").frame.minY })
+        snap("SortDescending")
+
+        app.terminate()
+        app = launch(fixture: true, reset: false)
+        unlock(app)
+        XCTAssertTrue(entry(app, "GitHub").waitForExistence(timeout: Self.slow))
+        XCTAssertLessThan(entry(app, "Mail").frame.minY, entry(app, "GitHub").frame.minY)
+    }
+
+    // MARK: - Copying and codes
+
+    func testCopiedValueCanBePastedInTheApp() {
+        let app = launch(fixture: true)
+        unlock(app)
+        XCTAssertTrue(entry(app, "GitHub").waitForExistence(timeout: Self.slow))
+        open(app, "GitHub")
+
+        let username = element(app, containing: "owner@example.test")
+        XCTAssertTrue(username.waitForExistence(timeout: 30))
+        username.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["toast"].waitForExistence(timeout: 5))
+        snap("Copied")
+        back(app)
+
+        let field = app.searchFields.firstMatch
+        field.tap()
+        let clear = field.buttons["Clear text"]
+        if clear.exists {
+            clear.tap()
+        }
+        field.press(forDuration: 1.2)
+        let paste = app.menuItems["Paste"].exists ? app.menuItems["Paste"] : app.buttons["Paste"]
+        XCTAssertTrue(paste.waitForExistence(timeout: 10), "No Paste command")
+        paste.tap()
+        XCTAssertTrue(waitUntil { (field.value as? String) == "owner@example.test" })
+    }
+
+    func testOneTimeCodeChangesWithThePeriod() {
+        let app = launch(fixture: true)
+        unlock(app)
+        XCTAssertTrue(entry(app, "GitHub").waitForExistence(timeout: Self.slow))
+        open(app, "GitHub")
+
+        let code = app.staticTexts["totp-value"]
+        XCTAssertTrue(waitUntil(timeout: 30) { code.exists && code.label.allSatisfy { $0.isNumber || $0 == " " } })
+        let first = code.label
+        XCTAssertTrue(waitUntil(timeout: 40) { code.label != first }, "The code did not change after a period")
+    }
+
+    // MARK: - Locking
+
+    func testLeavingTheAppLocksTheVault() {
+        let app = launch(fixture: true)
+        unlock(app)
+        XCTAssertTrue(entry(app, "GitHub").waitForExistence(timeout: Self.slow))
+
+        XCUIDevice.shared.press(.home)
+        sleep(2)
+        app.activate()
+
+        XCTAssertTrue(app.secureTextFields["password"].waitForExistence(timeout: 15))
+    }
+
+    func testIdleVaultLocks() {
+        let app = launch(fixture: true, environment: ["ERAPKEY_IDLE_SECONDS": "4"])
+        unlock(app)
+        XCTAssertTrue(entry(app, "GitHub").waitForExistence(timeout: Self.slow))
+
+        XCTAssertTrue(app.secureTextFields["password"].waitForExistence(timeout: 20))
+        snap("IdleLocked")
     }
 
     // MARK: - Helpers
 
-    private func launch(fixture: Bool = false, appearance: String? = nil) -> XCUIApplication {
+    private func launch(fixture: Bool = false, importFixture: Bool = false, reset: Bool = true,
+                        appearance: String? = nil, environment: [String: String] = [:]) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchEnvironment["ERAPKEY_RESET"] = "1"
+        if reset {
+            app.launchEnvironment["ERAPKEY_RESET"] = "1"
+        }
         if fixture {
             app.launchEnvironment["ERAPKEY_FIXTURE"] = "1"
             app.launchEnvironment["ERAPKEY_FIXTURE_PASSWORD"] = Self.fixturePassword
         }
+        if importFixture {
+            app.launchEnvironment["ERAPKEY_IMPORT_FIXTURE"] = "1"
+        }
         if let appearance {
             app.launchEnvironment["ERAPKEY_APPEARANCE"] = appearance
         }
+        app.launchEnvironment.merge(environment) { _, new in new }
         app.launch()
         return app
+    }
+
+    private func waitUntil(timeout: TimeInterval = 10, _ condition: @escaping () -> Bool) -> Bool {
+        let deadline = Date.now.addingTimeInterval(timeout)
+        while Date.now < deadline {
+            if condition() { return true }
+            RunLoop.current.run(until: Date.now.addingTimeInterval(0.25))
+        }
+        return condition()
     }
 
     private func unlock(_ app: XCUIApplication, password: String = ErapkeyUITests.fixturePassword) {

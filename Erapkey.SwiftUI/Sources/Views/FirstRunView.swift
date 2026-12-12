@@ -69,6 +69,9 @@ struct FirstRunView: View {
             .overlay {
                 if busy { ProgressView().controlSize(.large) }
             }
+            .task(id: model.pendingImport) {
+                if let offered = model.pendingImport { importURL = offered }
+            }
             .fileImporter(isPresented: $pickerShown, allowedContentTypes: [.data, .item]) { result in
                 switch result {
                 case .success(let url):

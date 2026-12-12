@@ -66,6 +66,19 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
 
+  ErapkeyTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests
+    dependencies:
+      - target: Erapkey
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.erapchu.erapkey.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: "1"
+
   ErapkeyUITests:
     type: bundle.ui-testing
     platform: iOS
@@ -85,6 +98,7 @@ schemes:
     build:
       targets:
         Erapkey: all
+        ErapkeyTests: [test]
         ErapkeyUITests: [test]
     run:
       config: Debug
@@ -92,6 +106,7 @@ schemes:
       config: Debug
       gatherCoverageData: false
       targets:
+        - name: ErapkeyTests
         - name: ErapkeyUITests
     archive:
       config: Release

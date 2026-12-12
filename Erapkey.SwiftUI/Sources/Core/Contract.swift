@@ -298,6 +298,11 @@ struct BridgeEvent: Decodable {
     let stage: String?
 }
 
+extension FormatStyle where Self == Date.FormatStyle {
+    /// Entry dates everywhere in the app: "12 Dec 2026, 21:48" in the owner's locale.
+    static var entryTime: Self { .dateTime.day().month(.abbreviated).year().hour().minute() }
+}
+
 extension Int64 {
     /// A Core time (Unix milliseconds) as a date.
     var coreDate: Date { Date(timeIntervalSince1970: TimeInterval(self) / 1000) }

@@ -34,7 +34,7 @@
 - [ ] 4.5 Add copying through `UIPasteboard`: local-only, 30-second expiry, with a confirmation toast. Verify a UI test copies a field and reads the pasteboard, and a unit test checks the options passed.
 - [ ] 4.6 Add live TOTP codes with the remaining time and copy. Verify a contract test for `totp.code` against a known secret and time, and a UI test that sees the code change at the period boundary.
 - [ ] 4.7 Add locking: Lock button, lock on background with a privacy cover, idle lock from the last touch. Verify with UI tests: background and foreground shows the unlock screen; idle lock with a short timeout in the fixture settings.
-- [ ] 4.8 Install the release-configuration `ios-arm64` build on the owner's iPhone (re-signed with an Apple ID), import a real vault copy, and browse it. Verify that NativeAOT Core runs on the device and that unlock time is acceptable. Record the result in `docs/ios.md`.
+- [x] 4.8 Install the release-configuration `ios-arm64` build on the owner's iPhone (re-signed with an Apple ID), import a real vault copy, and browse it. Verify that NativeAOT Core runs on the device and that unlock time is acceptable. Record the result in `docs/ios.md`.
 
 ## 5. Editing, groups and trash
 

@@ -54,8 +54,8 @@ struct EntryDetailView: View {
         }
 
         Section {
-            LabeledContent("Modified") { Text(detail.modifiedAt.coreDate, format: .dateTime) }
-            LabeledContent("Created") { Text(detail.createdAt.coreDate, format: .dateTime) }
+            LabeledContent("Modified") { Text(detail.modifiedAt.coreDate, format: .entryTime) }
+            LabeledContent("Created") { Text(detail.createdAt.coreDate, format: .entryTime) }
         }
         .font(.footnote)
         .foregroundStyle(.secondary)
@@ -85,7 +85,7 @@ struct EntryDetailView: View {
         if !login.history.isEmpty {
             Section("Password history") {
                 ForEach(login.history) { item in
-                    SecretRow(label: Text(item.changedAt.coreDate, format: .dateTime.day().month().year().hour().minute()),
+                    SecretRow(label: Text(item.changedAt.coreDate, format: .entryTime),
                               entryId: id, field: .history, index: item.index)
                 }
             }

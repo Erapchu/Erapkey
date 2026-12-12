@@ -166,6 +166,40 @@ public class EntryCommandTests
     }
 
     [Fact]
+    public void TotpCodeIsTheCodeOfTheStoredSecret()
+    {
+        var (bridge, login, _) = Seeded();
+        using var _bridge = bridge;
+
+        // Retry when the call straddles a period boundary.
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            Assert.True(TotpService.TryGetCode(login.Login.Totp, DateTime.UtcNow, out var before, out _));
+            var code = bridge.Ok("totp.code", new { id = login.Id })!["code"]!.GetValue<string>();
+            Assert.True(TotpService.TryGetCode(login.Login.Totp, DateTime.UtcNow, out var after, out _));
+            if (before != after)
+                continue;
+            Assert.Equal(before, code);
+            return;
+        }
+        Assert.Fail("Every attempt crossed a period boundary.");
+    }
+
+    [Theory]
+    [InlineData(59, "94287082")]
+    [InlineData(1111111109, "07081804")]
+    [InlineData(1234567890, "89005924")]
+    public void CoreTotpMatchesTheRfc6238Vectors(long unixSeconds, string expected)
+    {
+        // RFC 6238 appendix B, SHA-1, secret "12345678901234567890".
+        var configuration = new TotpConfiguration { SecretBase32 = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", Digits = 8 };
+
+        Assert.True(TotpService.TryGetCode(configuration, DateTime.UnixEpoch.AddSeconds(unixSeconds), out var code, out _));
+
+        Assert.Equal(expected, code);
+    }
+
+    [Fact]
     public void GroupFilterAndGroupsAreReturned()
     {
         using var bridge = new BridgeHarness();

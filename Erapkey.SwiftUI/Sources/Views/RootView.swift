@@ -25,6 +25,7 @@ struct RootView: View {
                 }
             }
             .animation(.snappy, value: model.toast)
+            .background(WindowReader { model.idle.install(on: $0) })
             .preferredColorScheme(model.colorScheme)
             .onChange(of: scenePhase) { _, phase in
                 if phase == .background {

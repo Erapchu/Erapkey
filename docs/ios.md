@@ -1,6 +1,8 @@
 # iPhone app
 
-Status: **in development** on `feature/ios-swiftui` (OpenSpec change `add-ios-swiftui-app`). The app opens, browses and copies from a vault. Editing, Face ID, cloud sync, settings and release delivery are not built yet.
+Status: **in development** on `feature/ios-swiftui` (OpenSpec change `add-ios-swiftui-app`). The app opens, browses and copies from a vault, and locks itself. Editing, Face ID, cloud sync, settings and release delivery are not built yet.
+
+**On a device.** The unsigned CI build `0.0.0-ci.3` (`ios-arm64`, Release), re-signed with an Apple ID at install, ran on the owner's iPhone on 2026-12-13: a vault copied from Windows was imported from Files, unlocked and browsed without problems. NativeAOT Core works on a real device, not only in the simulator.
 
 Code: `Erapkey.SwiftUI/` (SwiftUI app, XcodeGen `project.yml`, UI tests), `Erapkey.NativeBridge/` (Core as a NativeAOT library with a C ABI), `Erapkey.Core/Sessions/` (`VaultSession`, `EntryTexts`). Tests: `Erapkey.NativeBridge.Tests/` (the bridge contract, on any OS), `Erapkey.SwiftUI/UITests/` (UI flows in the simulator). Build: `.github/scripts/Build-iOS.sh`, workflow `.github/workflows/ios.yml`.
 
@@ -117,10 +119,15 @@ The generated `Erapkey.xcodeproj`, the framework, `Info.plist` and the app icon 
 ## Testing
 
 - **Contract tests** (`Erapkey.NativeBridge.Tests`, any OS, part of the Windows PR check) drive `BridgeSession` in-process with the same JSON the app sends, on a temporary data folder. They check every command and error code, and that list and detail results carry no secrets.
+- **Unit tests** (`Erapkey.SwiftUI/Tests`, hosted in the app) cover Swift-only logic: pasteboard options, code and address formatting, decoding the contract.
 - **UI tests** (`Erapkey.SwiftUI/UITests`, simulator) launch the Debug app with a launch environment:
   - `ERAPKEY_RESET=1` deletes the data folder before Core starts;
   - `ERAPKEY_FIXTURE=1` creates a synthetic vault through Core when there is none (`ERAPKEY_FIXTURE_PASSWORD`, default `fixture-master-password`);
+  - `ERAPKEY_IMPORT_FIXTURE=1` (with the fixture) moves the new vault file out of the data folder and offers it on the first-run screen as a file to import, as if picked in Files;
+  - `ERAPKEY_IDLE_SECONDS=<n>` replaces the idle lock setting with a few seconds;
   - `ERAPKEY_APPEARANCE=light|dark` forces the appearance for screenshots.
+
+  The flows: first run, create, import with a wrong and the right password, unlock with a wrong and the right password, every entry type in light and dark, search, sort kept across a relaunch, copy and paste, a one-time code changing with its period, locking on leaving the app and after idle time. The Files picker itself is checked on the device.
 
   The fixture vault has logins (one with a one-time code and two older passwords, one in a group), a valid and an expired card, a host and an Ed25519 SSH key. All its values are made up. The `debug.seedFixture` command exists only when the bridge is built with `-p:ErapkeyFixture=true`, which only the simulator build does; the launch environment is read only in Debug builds.
 
@@ -129,3 +136,5 @@ The generated `Erapkey.xcodeproj`, the framework, `Info.plist` and the app icon 
 - Secrets are fetched per field when shown or copied, and dropped when the row leaves the screen.
 - Copying uses the system pasteboard as local-only (no Universal Clipboard) with a 30-second expiry.
 - When the app leaves the foreground it covers the window and then locks the vault. The master password field is emptied after every attempt.
+- The idle lock counts from the last touch anywhere in the window (a gesture recognizer on the window that never takes the touch) and uses the desktop setting `idleLockTimeout`.
+- The app shares no folder with Files (`UIFileSharingEnabled` and `LSSupportsOpeningDocumentsInPlace` are not set; the release build checks it), so the imported vault is not visible there.

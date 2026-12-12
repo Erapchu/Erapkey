@@ -136,6 +136,16 @@ build_ipa() {
     CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" | tee "$out/xcodebuild-ipa.log" | grep -E '^\*\*|error:' || true
   app="$derived/Build/Products/Release-iphoneos/Erapkey.app"
   [[ -d "$app" ]] || { echo "The Release app was not built" >&2; exit 1; }
+  # The vault lives in Application Support and stays out of Files: the app must not share a folder with Files.
+  python3 - "$app/Info.plist" <<'PY'
+import plistlib, sys
+with open(sys.argv[1], "rb") as file:
+    info = plistlib.load(file)
+shared = [key for key in ("UIFileSharingEnabled", "LSSupportsOpeningDocumentsInPlace") if info.get(key)]
+if shared:
+    raise SystemExit("The app shares its files: " + ", ".join(shared))
+print("Files check passed: the app shares no folder with Files")
+PY
   mkdir -p "$out/Payload"
   cp -R "$app" "$out/Payload/"
   (cd "$out" && zip -qry "Erapkey-$version.ipa" Payload)

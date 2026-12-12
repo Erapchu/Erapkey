@@ -1,0 +1,44 @@
+name: Erapkey iOS simulator preview
+
+on:
+  push:
+    branches: [experiment/ios-uikit]
+    paths:
+      - Erapkey.iOS/**
+      - Erapkey.Core/**
+      - .github/workflows/ios-preview.yml
+      - .github/scripts/Capture-iOSPreview.sh
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: erapkey-ios-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    runs-on: xcode-27
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.101
+      - name: Select Xcode and install .NET for iOS
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.2.app/Contents/Developer
+          xcodebuild -version
+          dotnet workload install ios --version 11.0.101.1
+      - name: Build for iPhone Simulator
+        run: dotnet build Erapkey.iOS/Erapkey.iOS.csproj -c Debug -r iossimulator-arm64 -p:EnableCodeSigning=false
+      - name: Run vault smoke test and capture iPhone screens
+        run: bash .github/scripts/Capture-iOSPreview.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Erapkey-iPhone-Simulator
+          path: ios-preview/*.png
+          if-no-files-found: error

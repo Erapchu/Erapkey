@@ -40,7 +40,7 @@ internal sealed class VaultUi
     private void ShowUnlock()
     {
         var controller = new PanelController("Erapkey");
-        controller.Add(Hero("lock.shield", "Your vault", "Passwords and more, stored on this device."));
+        controller.Append(Hero("lock.shield", "Your vault", "Passwords and more, stored on this device."));
 
         UITextField? password = null;
         UIButton? open = null;
@@ -59,7 +59,7 @@ internal sealed class VaultUi
                 AccessibilityIdentifier = "master-password",
             };
             var field = password;
-            controller.Add(field);
+            controller.Append(field);
             async void Open(object? sender, EventArgs e)
             {
                 if (open is null || !open.Enabled) return;
@@ -88,22 +88,22 @@ internal sealed class VaultUi
                 finally { open.Enabled = true; }
             }
             open = Button("Unlock", Open, primary: true);
-            controller.Add(open);
+            controller.Append(open);
             field.ShouldReturn = _ => { Open(null, EventArgs.Empty); return true; };
         }
         else
         {
-            controller.Add(Text("Import an encrypted .dat from Erapkey for Windows. The original stays untouched.",
+            controller.Append(Text("Import an encrypted .dat from Erapkey for Windows. The original stays untouched.",
                 UIFontTextStyle.Body, UIColor.SecondaryLabel));
-            controller.Add(Button("Choose vault file", (_, _) => PickFile(controller, status), primary: true));
+            controller.Append(Button("Choose vault file", (_, _) => PickFile(controller, status), primary: true));
         }
-        controller.Add(status);
+        controller.Append(status);
         _nav.SetViewControllers([controller], false);
     }
 
     private void PickFile(UIViewController presenter, UILabel status)
     {
-        var picker = new UIDocumentPickerViewController([UTType.Data], asCopy: true);
+        var picker = new UIDocumentPickerViewController([UTTypes.Data], asCopy: true);
         _pickerDelegate = new ImportPickerDelegate(url =>
         {
             bool access = url.StartAccessingSecurityScopedResource();
@@ -135,7 +135,7 @@ internal sealed class VaultUi
             if (!_unlocked) return;
             var sheet = new UIActivityViewController([NSUrl.FromFilename(_vault.FilePath)], null);
             if (sheet.PopoverPresentationController is { } popover)
-                popover.BarButtonItem = list.NavigationItem.RightBarButtonItem;
+                popover.SourceItem = list.NavigationItem.RightBarButtonItem;
             list.PresentViewController(sheet, true, null);
         });
         _nav.SetViewControllers([list], false);
@@ -146,15 +146,15 @@ internal sealed class VaultUi
         if (!_unlocked || _vault.Get(id) is not { } entry) return;
         var detail = new PanelController("Item");
         detail.NavigationItem.LargeTitleDisplayMode = UINavigationItemLargeTitleDisplayMode.Never;
-        detail.Add(Hero(Symbol(entry.Type), entry.NameField.Value ?? "Untitled item", TypeLabel(entry.Type)));
+        detail.Append(Hero(Symbol(entry.Type), entry.NameField.Value ?? "Untitled item", TypeLabel(entry.Type)));
 
         if (entry.Login is { } login)
         {
-            detail.Add(Field("Username", login.LoginField.Value ?? ""));
-            detail.Add(Field("Website", login.SiteField.Value ?? ""));
+            detail.Append(Field("Username", login.LoginField.Value ?? ""));
+            detail.Append(Field("Website", login.SiteField.Value ?? ""));
             var secret = Text("••••••••", UIFontTextStyle.Body);
-            detail.Add(Field("Password", secret));
-            detail.Add(Button("Show / hide password", (_, _) =>
+            detail.Append(Field("Password", secret));
+            detail.Append(Button("Show / hide password", (_, _) =>
             {
                 if (!_unlocked) return;
                 secret.Text = secret.Text == "••••••••" ? _vault.Get(id)?.Login?.PasswordField.Value ?? "" : "••••••••";
@@ -163,7 +163,7 @@ internal sealed class VaultUi
         }
         else
         {
-            detail.Add(Text("This entry is kept in the vault. Its fields aren't shown in this preview.",
+            detail.Append(Text("This entry is kept in the vault. Its fields aren't shown in this preview.",
                 UIFontTextStyle.Body, UIColor.SecondaryLabel));
         }
         var title = entry.NameField.Value ?? "";
@@ -206,7 +206,7 @@ internal sealed class VaultUi
     {
         _screen++;
         _unlocked = false;
-        _nav.View.EndEditing(true);
+        _nav.View?.EndEditing(true);
         _nav.DismissViewController(false, null);
         ShowUnlock();
         await _operations.WaitAsync();
@@ -256,13 +256,13 @@ internal sealed class VaultUi
 
     private static UILabel Text(string value, UIFontTextStyle style, UIColor? color = null) => new()
     {
-        Text = value, Font = UIFont.GetPreferredFontForTextStyle(style), TextColor = color ?? UIColor.Label,
+        Text = value, Font = UIFont.GetPreferredFontForTextStyle(style) ?? UIFont.SystemFontOfSize(17), TextColor = color ?? UIColor.Label,
         Lines = 0, AdjustsFontForContentSizeCategory = true,
     };
 
     private static UIView Hero(string symbol, string title, string subtitle)
     {
-        var icon = new UIImageView(UIImage.GetSystemImage(symbol))
+        var icon = new UIImageView(UIImage.GetSystemImage(symbol) ?? new UIImage())
         {
             TintColor = Accent, ContentMode = UIViewContentMode.ScaleAspectFit,
         };
@@ -301,7 +301,7 @@ internal sealed class VaultUi
 
     private sealed class ImportPickerDelegate(Action<NSUrl> picked) : UIDocumentPickerDelegate
     {
-        public override void DidPickDocumentAtUrls(UIDocumentPickerViewController controller, NSUrl[] urls)
+        public override void DidPickDocument(UIDocumentPickerViewController controller, NSUrl[] urls)
         {
             if (urls.Length > 0) picked(urls[0]);
         }
@@ -314,7 +314,7 @@ internal sealed class PanelController : UIViewController
     internal Action? OnDisappearing { get; set; }
 
     internal PanelController(string title) => Title = title;
-    internal void Add(UIView view) => _stack.AddArrangedSubview(view);
+    internal void Append(UIView view) => _stack.AddArrangedSubview(view);
 
     public override void ViewDidLoad()
     {
@@ -362,12 +362,13 @@ internal sealed class EntriesController(EntrySummary[] entries, Action<Guid, boo
     public override UITableViewCell GetCell(UITableView tableView, NSIndexPath indexPath)
     {
         const string reuse = "entry";
-        var cell = tableView.DequeueReusableCell(reuse) ?? new UITableViewCell(UITableViewCellStyle.Subtitle, reuse);
+        var cell = tableView.DequeueReusableCell(reuse) ?? new UITableViewCell(UITableViewCellStyle.Default, reuse);
         var entry = entries[indexPath.Row];
-        cell.TextLabel!.Text = entry.Title;
-        cell.DetailTextLabel!.Text = string.IsNullOrEmpty(entry.Subtitle) ? VaultUi.TypeLabel(entry.Type) : entry.Subtitle;
-        cell.DetailTextLabel.TextColor = UIColor.SecondaryLabel;
-        cell.ImageView!.Image = UIImage.GetSystemImage(VaultUi.Symbol(entry.Type));
+        var content = UIListContentConfiguration.SubtitleCellConfiguration;
+        content.Text = entry.Title;
+        content.SecondaryText = string.IsNullOrEmpty(entry.Subtitle) ? VaultUi.TypeLabel(entry.Type) : entry.Subtitle;
+        content.Image = UIImage.GetSystemImage(VaultUi.Symbol(entry.Type));
+        cell.ContentConfiguration = content;
         cell.Accessory = UITableViewCellAccessory.DisclosureIndicator;
         return cell;
     }

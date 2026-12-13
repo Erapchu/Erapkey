@@ -37,7 +37,7 @@ namespace Erapkey.Windows.WindowsHello
     /// </summary>
     public sealed class WindowsHelloUnlock : IVaultKeyObserver
     {
-        public static readonly TimeSpan MasterPasswordInterval = TimeSpan.FromDays(14);
+        public static TimeSpan MasterPasswordInterval => QuickUnlock.MasterPasswordInterval;
 
         public static string FilePath { get; } = Path.Combine(Constants.LocalAppDataDirectoryPath, "windowsHello.dat");
 

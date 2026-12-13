@@ -115,5 +115,18 @@ namespace Erapkey.Core.Authorization.Helpers
         {
             return HttpUtility.ParseQueryString(string.Empty);
         }
+
+        /// <summary>Decoded query parameters of a redirect URL; the first value wins for a repeated name.</summary>
+        public static System.Collections.Generic.Dictionary<string, string> ParseQuery(string query)
+        {
+            var parsed = HttpUtility.ParseQueryString(query ?? string.Empty);
+            var result = new System.Collections.Generic.Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var key in parsed.AllKeys)
+            {
+                if (key is not null && parsed.GetValues(key) is [var first, ..])
+                    result[key] = first;
+            }
+            return result;
+        }
     }
 }

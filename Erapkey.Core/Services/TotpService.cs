@@ -51,6 +51,32 @@ namespace Erapkey.Core.Services
             return true;
         }
 
+        /// <summary>
+        /// The issuer and account of an <c>otpauth://totp/Issuer:account?issuer=Issuer</c> link, for showing what was
+        /// read; nulls for a bare secret or a link without them. The <c>issuer</c> parameter wins over the label prefix.
+        /// </summary>
+        internal static (string Issuer, string Account) ReadLabel(string input)
+        {
+            var text = input?.Trim() ?? "";
+            if (!text.StartsWith("otpauth:", StringComparison.OrdinalIgnoreCase) || !Uri.TryCreate(text, UriKind.Absolute, out var uri))
+                return (null, null);
+
+            var label = Uri.UnescapeDataString(uri.AbsolutePath.TrimStart('/'));
+            string issuer = null, account = label;
+            var colon = label.IndexOf(':');
+            if (colon >= 0)
+            {
+                issuer = label[..colon].Trim();
+                account = label[(colon + 1)..];
+            }
+
+            var fromQuery = HttpUtility.ParseQueryString(uri.Query)["issuer"];
+            if (!string.IsNullOrWhiteSpace(fromQuery))
+                issuer = fromQuery.Trim();
+            account = account.Trim();
+            return (string.IsNullOrEmpty(issuer) ? null : issuer, string.IsNullOrEmpty(account) ? null : account);
+        }
+
         internal static bool TryGetCode(TotpConfiguration configuration, DateTime utcNow, out string code, out int seconds)
         {
             code = null;

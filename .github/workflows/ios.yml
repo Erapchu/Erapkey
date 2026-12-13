@@ -1,0 +1,78 @@
+name: iOS
+
+# Builds the iPhone app (docs/ios.md): Core with NativeAOT for the simulator and the device, the SwiftUI app,
+# UI tests with screenshots in the simulator, and an unsigned .ipa as a workflow artifact (not a release).
+on:
+  push:
+    paths:
+      - Erapkey.SwiftUI/**
+      - Erapkey.NativeBridge/**
+      - Erapkey.Core/**
+      - Erapkey.Language/**
+      - .github/workflows/ios.yml
+      - .github/scripts/Build-iOS.sh
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+      DOTNET_NOLOGO: 1
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.101
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Build and run UI tests in the simulator
+        run: |
+          xcodebuild -version
+          bash .github/scripts/Build-iOS.sh test
+
+      - name: Build the unsigned device app
+        if: success() || failure()
+        run: bash .github/scripts/Build-iOS.sh ipa "0.0.0-ci.${{ github.run_number }}"
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Erapkey-iOS-screens
+          path: build/ios/screens/*.png
+          if-no-files-found: ignore
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Erapkey-iOS-xcresult
+          path: |
+            build/ios/UITests.xcresult
+            build/ios/xcodebuild-*.log
+            build/ios/exports-*.txt
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Upload the unsigned .ipa
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Erapkey-iOS-ipa
+          path: build/ios/Erapkey-*.ipa
+          if-no-files-found: ignore

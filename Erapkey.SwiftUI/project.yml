@@ -1,0 +1,112 @@
+# XcodeGen description of the iPhone app (docs/ios.md). The generated Erapkey.xcodeproj is not committed:
+# .github/scripts/Build-iOS.sh builds the Core framework, then runs xcodegen and xcodebuild.
+name: Erapkey
+
+options:
+  bundleIdPrefix: com.erapchu
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    # No team: simulator builds sign ad hoc, release builds are unsigned and re-signed at install (docs/ios.md).
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: "-"
+    DEVELOPMENT_TEAM: ""
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+  configs:
+    # The UI-test launch environment (Launch in AppModel.swift) exists only in Debug.
+    Debug:
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG
+
+targets:
+  Erapkey:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+    dependencies:
+      # Erapkey Core compiled with NativeAOT for the simulator or the device by Build-iOS.sh.
+      - framework: Frameworks/ErapkeyBridge.framework
+        embed: true
+        codeSign: true
+    info:
+      path: Sources/Info.plist
+      properties:
+        CFBundleDisplayName: Erapkey
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, ru]
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: {}
+        UIRequiredDeviceCapabilities: [arm64]
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        NSFaceIDUsageDescription: Erapkey uses Face ID to unlock your vault without the master password.
+        NSCameraUsageDescription: Erapkey uses the camera to scan one-time code QR codes.
+        CFBundleURLTypes:
+          - CFBundleURLName: com.erapchu.erapkey.oauth
+            CFBundleURLSchemes: [erapkey]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.erapchu.erapkey
+        PRODUCT_NAME: Erapkey
+        TARGETED_DEVICE_FAMILY: "1"
+        SUPPORTS_MACCATALYST: NO
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+        SWIFT_OBJC_BRIDGING_HEADER: Sources/Core/ErapkeyBridge.h
+        FRAMEWORK_SEARCH_PATHS: $(inherited) $(PROJECT_DIR)/Frameworks
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+
+  ErapkeyTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests
+    dependencies:
+      - target: Erapkey
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.erapchu.erapkey.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: "1"
+
+  ErapkeyUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: Erapkey
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.erapchu.erapkey.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Erapkey
+        TARGETED_DEVICE_FAMILY: "1"
+
+schemes:
+  Erapkey:
+    build:
+      targets:
+        Erapkey: all
+        ErapkeyTests: [test]
+        ErapkeyUITests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      gatherCoverageData: false
+      targets:
+        - name: ErapkeyTests
+        - name: ErapkeyUITests
+    archive:
+      config: Release

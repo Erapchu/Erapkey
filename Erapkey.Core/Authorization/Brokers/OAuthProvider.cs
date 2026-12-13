@@ -14,9 +14,42 @@ namespace Erapkey.Core.Authorization.Brokers
     public interface IOAuthProvider
     {
         bool IsConfigured { get; }
+
+        /// <summary>Desktop sign-in: opens the browser and waits on a loopback redirect.</summary>
         Task<OAuthInfo> AuthorizeAsync(CancellationToken cancellationToken);
+
+        /// <summary>
+        /// First half of a sign-in whose browser part the host runs itself (the iPhone app's authentication sheet):
+        /// the URL to open and the redirect to wait for. Keep the result until <see cref="CompleteAuthorizationAsync"/>.
+        /// </summary>
+        OAuthAuthorizationRequest BeginAuthorization();
+
+        /// <summary>Second half: checks the redirect the browser ended at and exchanges its code for tokens.</summary>
+        Task<OAuthInfo> CompleteAuthorizationAsync(OAuthAuthorizationRequest request, Uri callbackUri, CancellationToken cancellationToken);
+
         Task<OAuthInfo> RefreshTokenAsync(OAuthInfo oAuthInfo, CancellationToken cancellationToken);
         Task RevokeTokenAsync(OAuthInfo oAuthInfo, CancellationToken cancellationToken);
+    }
+
+    /// <summary>A started sign-in: where to send the user, where the provider returns, and the PKCE secrets.</summary>
+    public sealed class OAuthAuthorizationRequest
+    {
+        internal OAuthAuthorizationRequest(Uri authorizationUri, Uri redirectUri, string state, string verifier)
+        {
+            AuthorizationUri = authorizationUri;
+            RedirectUri = redirectUri;
+            State = state;
+            Verifier = verifier;
+        }
+
+        public Uri AuthorizationUri { get; }
+        public Uri RedirectUri { get; }
+
+        /// <summary>The scheme the authentication sheet listens for, such as <c>erapkey</c>.</summary>
+        public string CallbackScheme => RedirectUri.Scheme;
+
+        internal string State { get; }
+        internal string Verifier { get; }
     }
 
     /// <summary>
@@ -64,23 +97,13 @@ namespace Erapkey.Core.Authorization.Brokers
             var state = OAuthHelper.CreateRandomUrlToken();
             var verifier = OAuthHelper.CreateRandomUrlToken();
 
-            var query = OAuthHelper.GetHttpQSCollection();
-            query["response_type"] = "code";
-            query["client_id"] = ClientId;
-            query["redirect_uri"] = redirectUri.AbsoluteUri;
-            query["scope"] = Scopes;
-            query["state"] = state;
-            query["code_challenge"] = OAuthHelper.CreatePkceChallenge(verifier);
-            query["code_challenge_method"] = "S256";
-            FillAuthorizationQuery(query);
-
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeout.CancelAfter(AuthorizationTimeout);
 
             AuthorizationCodeResponseUrl callback;
             using (var listener = StartCallbackListener(redirectUri))
             {
-                OAuthHelper.OpenBrowser(new Uri($"{AuthEndpoint}?{query}"));
+                OAuthHelper.OpenBrowser(BuildAuthorizationUri(redirectUri, state, verifier));
                 callback = await OAuthHelper.GetResponseFromListener(listener, CallbackResponseText, timeout.Token)
                     .ConfigureAwait(false);
             }
@@ -91,16 +114,78 @@ namespace Erapkey.Core.Authorization.Brokers
             if (callback.Error != null || string.IsNullOrWhiteSpace(callback.Code))
                 throw new InvalidOperationException($"The OAuth authorization was declined or failed ({callback.Error}).");
 
+            return await ExchangeCodeAsync(callback.Code, verifier, redirectUri, cancellationToken).ConfigureAwait(false);
+        }
+
+        public OAuthAuthorizationRequest BeginAuthorization()
+        {
+            var redirectUri = GetRedirectUri();
+            if (redirectUri is null || !redirectUri.IsAbsoluteUri || redirectUri.Query.Length != 0 || redirectUri.Fragment.Length != 0)
+                throw new InvalidOperationException($"{GetType().Name}: the redirect URI is missing or invalid.");
+
+            var state = OAuthHelper.CreateRandomUrlToken();
+            var verifier = OAuthHelper.CreateRandomUrlToken();
+            return new OAuthAuthorizationRequest(BuildAuthorizationUri(redirectUri, state, verifier), redirectUri, state, verifier);
+        }
+
+        public Task<OAuthInfo> CompleteAuthorizationAsync(OAuthAuthorizationRequest request, Uri callbackUri,
+            CancellationToken cancellationToken)
+        {
+            ArgumentNullException.ThrowIfNull(request);
+            ArgumentNullException.ThrowIfNull(callbackUri);
+
+            // The sheet hands back whatever URL ended the session: accept only the registered redirect.
+            if (!callbackUri.IsAbsoluteUri
+                || Uri.Compare(callbackUri, request.RedirectUri, UriComponents.SchemeAndServer | UriComponents.Path,
+                    UriFormat.Unescaped, StringComparison.OrdinalIgnoreCase) != 0)
+            {
+                throw new InvalidOperationException("The OAuth callback does not match the redirect URI of the request.");
+            }
+
+            var callback = new AuthorizationCodeResponseUrl(OAuthHelper.ParseQuery(callbackUri.Query));
+            if (!string.Equals(callback.State, request.State, StringComparison.Ordinal))
+                throw new InvalidOperationException("The OAuth callback state is missing or does not match the authorization request.");
+
+            if (callback.Error != null || string.IsNullOrWhiteSpace(callback.Code))
+                throw new InvalidOperationException($"The OAuth authorization was declined or failed ({callback.Error}).");
+
+            return ExchangeCodeAsync(callback.Code, request.Verifier, request.RedirectUri, cancellationToken);
+        }
+
+        /// <summary>
+        /// The authorization request with PKCE. A browser application navigates to it itself and keeps
+        /// <paramref name="state"/> and <paramref name="verifier"/> until the provider redirects back.
+        /// </summary>
+        internal Uri BuildAuthorizationUri(Uri redirectUri, string state, string verifier)
+        {
+            if (!IsConfigured)
+                throw new InvalidOperationException($"{GetType().Name}: OAuth client credentials are missing.");
+
+            var query = OAuthHelper.GetHttpQSCollection();
+            query["response_type"] = "code";
+            query["client_id"] = ClientId;
+            query["redirect_uri"] = redirectUri.AbsoluteUri;
+            query["scope"] = Scopes;
+            query["state"] = state;
+            query["code_challenge"] = OAuthHelper.CreatePkceChallenge(verifier);
+            query["code_challenge_method"] = "S256";
+            FillAuthorizationQuery(query);
+            return new Uri($"{AuthEndpoint}?{query}");
+        }
+
+        /// <summary>Exchanges the authorization code of a request made with <paramref name="verifier"/> for tokens.</summary>
+        internal Task<OAuthInfo> ExchangeCodeAsync(string code, string verifier, Uri redirectUri, CancellationToken cancellationToken)
+        {
             var form = new Dictionary<string, string>
             {
                 ["grant_type"] = "authorization_code",
-                ["code"] = callback.Code,
+                ["code"] = code,
                 ["code_verifier"] = verifier
             };
             if (IncludeRedirectUriInTokenRequest)
                 form["redirect_uri"] = redirectUri.AbsoluteUri;
 
-            return await RequestTokenAsync(form, previous: null, cancellationToken).ConfigureAwait(false);
+            return RequestTokenAsync(form, previous: null, cancellationToken);
         }
 
         public Task<OAuthInfo> RefreshTokenAsync(OAuthInfo oAuthInfo, CancellationToken cancellationToken)

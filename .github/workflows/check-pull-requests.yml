@@ -68,3 +68,10 @@ jobs:
        dotnet test .\Erapkey.Core.Tests\Erapkey.Core.Tests.csproj --configuration $env:CONFIGURATION
       env:
         Configuration: ${{ matrix.configuration }}
+
+    # The JSON contract of the iPhone app's bridge to Core (docs/ios.md): plain .NET, no Xcode needed.
+    - name: Test iOS bridge contract
+      run: |
+       dotnet test .\Erapkey.NativeBridge.Tests\Erapkey.NativeBridge.Tests.csproj --configuration $env:CONFIGURATION
+      env:
+        Configuration: ${{ matrix.configuration }}

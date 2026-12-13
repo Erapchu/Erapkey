@@ -13,6 +13,8 @@
     <InternalsVisibleTo Include="Erapkey" />
     <InternalsVisibleTo Include="Erapkey.Core.Tests" />
     <InternalsVisibleTo Include="Erapkey.WinUI" />
+    <InternalsVisibleTo Include="Erapkey.NativeBridge" />
+    <InternalsVisibleTo Include="Erapkey.NativeBridge.Tests" />
   </ItemGroup>
 
   <ItemGroup>

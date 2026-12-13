@@ -1,6 +1,6 @@
 # iPhone app
 
-Status: **in development** on `feature/ios-swiftui` (OpenSpec change `add-ios-swiftui-app`). The app opens, browses, creates and edits entries, copies from a vault, and locks itself. One-time code setup, groups, trash, Face ID, cloud sync, settings and release delivery are not built yet.
+Status: **in development** on `feature/ios-swiftui` (OpenSpec change `add-ios-swiftui-app`). The app opens, browses, creates and edits entries (one-time code setup included), manages groups and the trash, copies from a vault, and locks itself. Face ID, cloud sync, settings and release delivery are not built yet.
 
 **On a device.** The unsigned CI build `0.0.0-ci.3` (`ios-arm64`, Release), re-signed with an Apple ID at install, ran on the owner's iPhone on 2026-12-13: a vault copied from Windows was imported from Files, unlocked and browsed without problems. NativeAOT Core works on a real device, not only in the simulator.
 
@@ -71,7 +71,15 @@ A request is `{"cmd": "<name>", "args": {…}}`; `args` is left out for commands
 | `entries.get` | `id` | the entry without secrets, with `login`, `card`, `host` or `sshKey` details |
 | `entries.reveal` | `id`, `field`, `index?` | `value` of one secret field |
 | `entries.save` | an entry patch (below) | `entry`: the saved entry as `entries.get` returns it |
+| `entries.trash` | `id` | moves the entry to the trash; it keeps its data and group |
+| `entries.move` | `ids`, `groupId` | puts the entries into the group; the nil UUID takes them out of their groups |
+| `trash.list` | — | `retentionDays`, `items`: id, kind, title, subtitle, `groupId`/`groupName` it returns to, `deletedAt`, `purgeAt` |
+| `entries.restore` | `ids` | brings entries back from the trash, into their group while it exists |
+| `entries.purge` | `ids` | deletes entries for good; ids of entries outside the trash are ignored |
+| `groups.save` | `id?`, `name`, `icon?` | creates (no `id`) or renames a group; returns `id`, `name`, `icon` |
+| `groups.delete` | `id` | deletes the group; its entries stay, without a group |
 | `totp.code` | `id` | `code`, `secondsLeft`, `period` |
+| `totp.parseLink` | `text` | `issuer`, `account`, `digits`, `period`, `algorithm`, current `code`, `secondsLeft`; never the secret |
 | `ssh.generate` | `comment?` | `privateKey`, `publicKey`, `keyType`, `fingerprint` of a new Ed25519 key without a passphrase |
 | `card.check` | `number` | `brand` detected from the number, `valid` (Luhn check, 12–19 digits) |
 | `settings.get` | — | `sort`, `order`, `idleLockTimeout`, `theme` |
@@ -80,7 +88,11 @@ A request is `{"cmd": "<name>", "args": {…}}`; `args` is left out for commands
 
 **Rows and details carry no secrets.** A list row has the title, a subtitle (user name, masked card number, `user@host`, key comment), the website, the group, the section header and dates. `entries.get` says which secrets exist (`hasPassword`, `hasCvv`, `hasPrivateKey`, …). The secret itself comes from `entries.reveal` with one of the fields `password`, `history` (with `index` from the login's `history` list), `cardNumber`, `cvv`, `pin`, `privateKey`, `passphrase`, when the owner taps show or copy.
 
-**Saving is a patch.** `entries.save` takes `id` (none for a new entry), `kind` (for a new entry), `title`, `notes`, `groupId` and one block of the type: `login` (`username`, `website`, `password`), `card` (`holder`, `number`, `expiry`, `cvv`, `pin`, `brand`), `host` (`hostname`, `port`, `username`, `sshKeyId`) or `sshKey` (`privateKey`, `publicKey`, `passphrase`). A missing field keeps the stored value and an empty string clears it. The nil UUID (`00000000-…`) as `groupId` or `sshKeyId` means "none", and `brand: "Unknown"` detects the network from the number. Everything the patch has no field for stays as stored: extra fields, the one-time code settings, data a newer desktop version adds. Core sets the modification time (and the creation time of a new entry), adds the replaced password to the history, stores the card number grouped, and reads the public key from a pasted private key. The editor on the iPhone reads the entry's secrets when it opens and sends only the fields the owner changed.
+**Saving is a patch.** `entries.save` takes `id` (none for a new entry), `kind` (for a new entry), `title`, `notes`, `groupId` and one block of the type: `login` (`username`, `website`, `password`, `totp`), `card` (`holder`, `number`, `expiry`, `cvv`, `pin`, `brand`), `host` (`hostname`, `port`, `username`, `sshKeyId`) or `sshKey` (`privateKey`, `publicKey`, `passphrase`). A missing field keeps the stored value and an empty string clears it. The nil UUID (`00000000-…`) as `groupId` or `sshKeyId` means "none", and `brand: "Unknown"` detects the network from the number. Everything the patch has no field for stays as stored: extra fields, the one-time code settings, data a newer desktop version adds. Core sets the modification time (and the creation time of a new entry), adds the replaced password to the history, stores the card number grouped, and reads the public key from a pasted private key. The editor on the iPhone reads the entry's secrets when it opens and sends only the fields the owner changed.
+
+**One-time codes.** The login editor takes a key from the camera (VisionKit `DataScannerViewController`, on devices that support it), from an image picked in Photos (Vision reads its QR code on the device), or from the text field, typed or pasted with the system Paste button (which does not ask for pasteboard access). Only the decoded text goes to Core: `totp.parseLink` shows what it read, and `login.totp` in the patch stores it. Core accepts an `otpauth://totp/` link or a Base32 secret, with 6 or 8 digits; `hotp` links and other text are refused with `invalid_entry`. An empty `totp` removes the code.
+
+**Groups and trash.** Groups keep the Windows icon glyphs; the app shows an SF Symbol for each of the 18 desktop icons and a folder for any other. Deleting a group leaves its entries without a group. The trash follows the Windows rules: an entry stays there for 30 days and keeps its group; restoring puts it back into that group if it still exists. Core deletes the expired entries after each unlock and whenever the trash is listed. Deleting for good asks first and works only on entries already in the trash.
 
 **Order and search** follow the desktop app: `EntryOrdering` with the saved sort and order, `CredentialSearch` over the same texts as on Windows. `header` is the section a row belongs to: the first letter for name and website sorting, the month for date sorting.
 
@@ -100,7 +112,7 @@ A request is `{"cmd": "<name>", "args": {…}}`; `args` is left out for commands
 | `network` | A network request failed. |
 | `cancelled` | The command was cancelled, for example by a lock. |
 | `invalid_request` | The request JSON or its arguments are not valid. |
-| `invalid_entry` | The entry cannot be saved as it is (no name, a port out of range, another type); the message says why. |
+| `invalid_entry` | The entry or group cannot be saved as it is (no name, a port out of range, another type, a key that is not a one-time code key); the message says why. |
 | `unknown_command` | No command with that name (an app newer than its bridge). |
 | `internal` | Anything else. The message is generic; details go to the log, not to the app. |
 

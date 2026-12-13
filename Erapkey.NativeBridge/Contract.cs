@@ -71,6 +71,12 @@ internal sealed record IdArgs(Guid Id);
 internal sealed record RevealArgs(Guid Id, string Field, int? Index);
 internal sealed record CommentArgs(string? Comment);
 internal sealed record CardNumberArgs(string? Number);
+internal sealed record TextArgs(string? Text);
+internal sealed record IdsArgs(Guid[]? Ids);
+// GroupId null or all zeros takes the entries out of their groups.
+internal sealed record MoveArgs(Guid[]? Ids, Guid? GroupId);
+// Id null creates a group; Icon null keeps the stored icon (a Segoe Fluent glyph, as the Windows app stores it).
+internal sealed record GroupArgs(Guid? Id, string? Name, string? Icon);
 // entries.save takes Erapkey.Core.Sessions.EntryPatch as it is.
 internal sealed record SettingsPatch(SortType? Sort, OrderType? Order, IdleLockTimeout? IdleLockTimeout, AppTheme? Theme);
 
@@ -113,6 +119,12 @@ internal sealed record TotpCode(string Code, int SecondsLeft, int Period);
 internal sealed record SavedEntry(EntryDetail Entry);
 internal sealed record GeneratedSshKey(string PrivateKey, string PublicKey, string? KeyType, string? Fingerprint);
 internal sealed record CardCheck(CardBrand Brand, bool Valid);
+internal sealed record TotpPreview(string? Issuer, string? Account, int Digits, int Period, TotpAlgorithm Algorithm, string? Code, int SecondsLeft);
+
+internal sealed record TrashList(int RetentionDays, TrashRow[] Items);
+/// <summary>An entry in the trash; GroupId and GroupName are the group it returns to, when that group still exists.</summary>
+internal sealed record TrashRow(
+    Guid Id, CredentialType Kind, string Title, string Subtitle, Guid? GroupId, string? GroupName, long DeletedAt, long PurgeAt);
 
 internal sealed record SettingsInfo(SortType Sort, OrderType Order, IdleLockTimeout IdleLockTimeout, AppTheme Theme);
 
@@ -140,6 +152,13 @@ internal sealed record BridgeEvent(string Event, bool? Unlocked = null, string? 
 [JsonSerializable(typeof(SavedEntry))]
 [JsonSerializable(typeof(GeneratedSshKey))]
 [JsonSerializable(typeof(CardCheck))]
+[JsonSerializable(typeof(TextArgs))]
+[JsonSerializable(typeof(IdsArgs))]
+[JsonSerializable(typeof(MoveArgs))]
+[JsonSerializable(typeof(GroupArgs))]
+[JsonSerializable(typeof(GroupInfo))]
+[JsonSerializable(typeof(TotpPreview))]
+[JsonSerializable(typeof(TrashList))]
 [JsonSerializable(typeof(Empty))]
 [JsonSerializable(typeof(AppInfo))]
 [JsonSerializable(typeof(SessionState))]

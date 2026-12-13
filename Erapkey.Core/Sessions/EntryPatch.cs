@@ -30,7 +30,9 @@ namespace Erapkey.Core.Sessions
         public SshKeyPatch SshKey { get; init; }
     }
 
-    public sealed record LoginPatch(string Username = null, string Website = null, string Password = null);
+    /// <param name="Totp">An <c>otpauth://totp/</c> link or a Base32 secret, as <see cref="TotpService.TryParse"/> reads it;
+    /// an empty string removes the one-time code.</param>
+    public sealed record LoginPatch(string Username = null, string Website = null, string Password = null, string Totp = null);
 
     /// <param name="Brand">The network chosen by the user; <see cref="CardBrand.Unknown"/> detects it from the number.</param>
     public sealed record CardPatch(
@@ -64,6 +66,15 @@ namespace Erapkey.Core.Sessions
                         credential.Login.SiteField.Value = website.Trim();
                     if (login.Password is { } password)
                         credential.Login.PasswordField.Value = password;
+                    if (login.Totp is { } totp)
+                    {
+                        if (string.IsNullOrWhiteSpace(totp))
+                            credential.Login.Totp = null;
+                        else if (TotpService.TryParse(totp, out var configuration))
+                            credential.Login.Totp = configuration;
+                        else
+                            throw new EntryPatchException("The one-time code key is not valid.");
+                    }
                     break;
                 case CredentialType.Card when patch.Card is { } card:
                     if (card.Holder is { } holder)

@@ -7,6 +7,8 @@ struct EntryDetailView: View {
     @State private var detail: EntryDetail?
     @State private var error: String?
     @State private var editing = false
+    @State private var confirmTrash = false
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         Group {
@@ -29,6 +31,13 @@ struct EntryDetailView: View {
                     .disabled(detail == nil)
                     .accessibilityIdentifier("edit")
             }
+        }
+        .confirmationDialog(String(localized: "Move “\(detail?.title ?? row.title)” to the trash?"),
+                            isPresented: $confirmTrash, titleVisibility: .visible) {
+            Button("Move to trash", role: .destructive) { Task { await moveToTrash() } }
+                .accessibilityIdentifier("confirmTrash")
+        } message: {
+            Text("You can restore it from the trash.")
         }
         .sheet(isPresented: $editing) {
             if let detail {
@@ -67,6 +76,11 @@ struct EntryDetailView: View {
                 Text(notes)
                     .textSelection(.enabled)
             }
+        }
+
+        Section {
+            Button("Move to trash", systemImage: "trash", role: .destructive) { confirmTrash = true }
+                .accessibilityIdentifier("trashEntry")
         }
 
         Section {
@@ -190,6 +204,19 @@ struct EntryDetailView: View {
             if key.hasPassphrase {
                 SecretRow(title: "Passphrase", entryId: id, field: .passphrase)
             }
+        }
+    }
+
+    private func moveToTrash() async {
+        do {
+            let _: Empty = try await model.core.call("entries.trash", IdArgs(id: row.id))
+            model.entriesChanged()
+            model.show(String(localized: "Moved to trash"))
+            dismiss()
+        } catch let failure as CoreError where failure.code == CoreError.locked {
+            await model.lock()
+        } catch {
+            model.show(ErrorText.describe(error))
         }
     }
 

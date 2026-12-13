@@ -24,6 +24,8 @@ struct EntryEditorView: View {
     @State private var cardCheck: CardCheck?
     @State private var generatedKey: GeneratedSshKey?
     @State private var showPassword = false
+    @State private var hasTotp = false
+    @State private var totpPreview: TotpPreview?
 
     private var kind: EntryKind {
         switch mode {
@@ -88,7 +90,8 @@ struct EntryEditorView: View {
                         ProgressView()
                     } else {
                         Button("Save") { Task { await save() } }
-                            .disabled(!loaded || draft.title.trimmingCharacters(in: .whitespaces).isEmpty)
+                            .disabled(!loaded || draft.title.trimmingCharacters(in: .whitespaces).isEmpty
+                                      || (!draft.totpKey.isEmpty && totpPreview == nil))
                             .accessibilityIdentifier("save")
                     }
                 }
@@ -144,6 +147,7 @@ struct EntryEditorView: View {
                 .autocorrectionDisabled()
                 .accessibilityIdentifier("edit-website")
         }
+        TotpSetupSection(key: $draft.totp, remove: $draft.removeTotp, stored: hasTotp, preview: $totpPreview)
     }
 
     @ViewBuilder
@@ -299,6 +303,7 @@ struct EntryEditorView: View {
                     return result.value
                 }
                 sshKeys.removeAll { $0.id == detail.id }
+                hasTotp = detail.login?.hasTotp ?? false
             }
             original = draft
             loaded = true
@@ -367,6 +372,12 @@ struct EntryDraft: Equatable {
     var sshKeyId: UUID?
     var privateKey = ""
     var passphrase = ""
+    /// A new one-time code key (link or secret) to store; empty keeps the stored one.
+    var totp = ""
+    /// Remove the stored one-time code on save.
+    var removeTotp = false
+
+    var totpKey: String { totp.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     static func of(_ detail: EntryDetail, reveal: (SecretField) async throws -> String) async throws -> EntryDraft {
         var draft = EntryDraft(title: detail.title, notes: detail.notes ?? "", groupId: detail.groupId)
@@ -412,9 +423,14 @@ struct EntryDraft: Equatable {
         }
         switch kind {
         case .login:
-            let login = LoginPatch(username: changed(\.username, empty: ""), website: changed(\.website, empty: ""),
+            var login = LoginPatch(username: changed(\.username, empty: ""), website: changed(\.website, empty: ""),
                                    password: changed(\.password, empty: ""))
-            if login.username != nil || login.password != nil || login.website != nil { patch.login = login }
+            if !totpKey.isEmpty {
+                login.totp = totpKey
+            } else if removeTotp {
+                login.totp = ""
+            }
+            if login.username != nil || login.password != nil || login.website != nil || login.totp != nil { patch.login = login }
         case .card:
             let card = CardPatch(holder: changed(\.holder, empty: ""), number: changed(\.number, empty: ""),
                                  expiry: changed(\.expiry, empty: ""), cvv: changed(\.cvv, empty: ""),

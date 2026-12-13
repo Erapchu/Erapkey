@@ -79,6 +79,12 @@ struct RevealArgs: Encodable { let id: UUID; let field: SecretField; let index: 
 struct FixtureArgs: Encodable { let password: String }
 struct CommentArgs: Encodable { let comment: String? }
 struct CardNumberArgs: Encodable { let number: String? }
+struct TextArgs: Encodable { let text: String? }
+struct IdsArgs: Encodable { let ids: [UUID] }
+/// `entries.move`: the nil UUID (or nil) takes the entries out of their groups.
+struct MoveArgs: Encodable { let ids: [UUID]; let groupId: UUID? }
+/// `groups.save`: no id creates a group; no icon keeps the stored one.
+struct GroupArgs: Encodable { var id: UUID?; var name: String; var icon: String? }
 
 /// `entries.save`: nil keeps the stored value, an empty string clears it; what has no property here is kept.
 struct EntryPatch: Encodable {
@@ -98,6 +104,8 @@ struct LoginPatch: Encodable {
     var username: String?
     var website: String?
     var password: String?
+    /// An otpauth://totp/ link or a Base32 secret; an empty string removes the one-time code.
+    var totp: String?
 }
 
 struct CardPatch: Encodable {
@@ -352,6 +360,34 @@ struct GeneratedSshKey: Decodable {
 struct CardCheck: Decodable {
     let brand: CardBrand
     let valid: Bool
+}
+
+/// What `totp.parseLink` read from a scanned or pasted key; the secret itself is not sent back.
+struct TotpPreview: Decodable, Equatable {
+    let issuer: String?
+    let account: String?
+    let digits: Int
+    let period: Int
+    let algorithm: String
+    let code: String?
+    let secondsLeft: Int
+}
+
+struct TrashList: Decodable {
+    let retentionDays: Int
+    let items: [TrashRow]
+}
+
+/// An entry in the trash; the group is the one it returns to, while that group exists.
+struct TrashRow: Decodable, Identifiable, Hashable {
+    let id: UUID
+    let kind: EntryKind
+    let title: String
+    let subtitle: String
+    let groupId: UUID?
+    let groupName: String?
+    let deletedAt: Int64
+    let purgeAt: Int64
 }
 
 struct TotpCode: Decodable {

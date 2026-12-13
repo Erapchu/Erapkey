@@ -125,4 +125,44 @@ final class EntryDraftTests: XCTestCase {
         XCTAssertNil(patch.login)
         XCTAssertNil(patch.groupId)
     }
+
+    func testANewOneTimeCodeKeyIsSentTrimmed() {
+        let original = EntryDraft(title: "Mail", username: "me")
+        var draft = original
+        draft.totp = "  otpauth://totp/Mail:me?secret=JBSWY3DPEHPK3PXP \n"
+
+        let login = draft.patch(from: original, kind: .login).login
+
+        XCTAssertEqual(login?.totp, "otpauth://totp/Mail:me?secret=JBSWY3DPEHPK3PXP")
+        XCTAssertNil(login?.username)
+    }
+
+    func testRemovingTheOneTimeCodeSendsAnEmptyKey() {
+        let original = EntryDraft(title: "GitHub")
+        var draft = original
+        draft.removeTotp = true
+
+        XCTAssertEqual(draft.patch(from: original, kind: .login).login?.totp, "")
+        XCTAssertNil(original.patch(from: original, kind: .login).login)
+    }
+}
+
+final class GroupAndTrashTests: XCTestCase {
+    func testDesktopGlyphsGetSymbolsAndUnknownOnesAFolder() {
+        XCTAssertEqual(GroupIcons.symbol(for: "\u{E821}"), "briefcase")
+        XCTAssertEqual(GroupIcons.symbol(for: nil), "folder")
+        XCTAssertEqual(GroupIcons.symbol(for: "\u{F000}"), "folder")
+        XCTAssertEqual(Set(GroupIcons.all.map(\.glyph)).count, GroupIcons.all.count)
+    }
+
+    func testTrashDecodesAndMovesSendTheNoneGroup() throws {
+        let json = #"{"retentionDays":30,"items":[{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","kind":"Login","title":"Jira","subtitle":"me","groupName":"Work","groupId":"7F9619FF-8B86-D011-B42D-00C04FC964FF","deletedAt":1765584000000,"purgeAt":1768176000000}]}"#
+        let trash = try JSONDecoder().decode(TrashList.self, from: Data(json.utf8))
+        XCTAssertEqual(trash.retentionDays, 30)
+        XCTAssertEqual(trash.items.first?.groupName, "Work")
+        XCTAssertEqual(trash.items.first?.kind, .login)
+
+        let move = String(decoding: try JSONEncoder().encode(MoveArgs(ids: [], groupId: UUID.none)), as: UTF8.self)
+        XCTAssertTrue(move.contains("00000000-0000-0000-0000-000000000000"), move)
+    }
 }

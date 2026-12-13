@@ -330,7 +330,172 @@ final class ErapkeyUITests: XCTestCase {
         XCTAssertTrue(entry(app, "Mail box").waitForExistence(timeout: 10))
     }
 
+    // MARK: - One-time codes, groups and trash
+
+    func testPastedTotpLinkSetsUpACode() {
+        let app = launch(fixture: true)
+        unlock(app)
+        XCTAssertTrue(entry(app, "GitHub").waitForExistence(timeout: Self.slow))
+        open(app, "Mail")
+        XCTAssertTrue(element(app, containing: "owner@example.test").waitForExistence(timeout: 30))
+        XCTAssertFalse(app.staticTexts["totp-value"].exists)
+
+        edit(app) {
+            // A multi-line text field: it may be a text view to XCUITest.
+            let field = app.descendants(matching: .any)["edit-totp"].firstMatch
+            scrollTo(field, in: app)
+            type(into: field, "not a key")
+            XCTAssertTrue(app.descendants(matching: .any)["totpError"].waitForExistence(timeout: 10))
+            XCTAssertFalse(app.buttons["save"].isEnabled)
+            replaceText(in: field, with: "otpauth://totp/Example%20Mail:owner@example.test?secret=JBSWY3DPEHPK3PXP&issuer=Example%20Mail")
+            let preview = app.descendants(matching: .any)["totpPreview"]
+            XCTAssertTrue(preview.waitForExistence(timeout: 10))
+            XCTAssertTrue(element(app, containing: "Example Mail").exists)
+            snap("EditTotp")
+        }
+
+        let code = app.staticTexts["totp-value"]
+        XCTAssertTrue(code.waitForExistence(timeout: Self.slow))
+        XCTAssertEqual(code.label.filter(\.isNumber).count, 6)
+        snap("TotpAdded")
+
+        edit(app) {
+            let remove = app.buttons["totpRemove"]
+            scrollTo(remove, in: app)
+            remove.tap()
+        }
+        XCTAssertTrue(waitUntil(timeout: Self.slow) { !app.staticTexts["totp-value"].exists })
+    }
+
+    func testGroupsAreCreatedRenamedFilledAndDeleted() {
+        let app = launch(fixture: true)
+        unlock(app)
+        XCTAssertTrue(entry(app, "GitHub").waitForExistence(timeout: Self.slow))
+
+        app.buttons["groups"].tap()
+        XCTAssertTrue(app.buttons["group-Work"].waitForExistence(timeout: 10))
+        app.buttons["addGroup"].tap()
+        type(into: app.textFields["groupName"], "Personal")
+        app.buttons["saveGroup"].tap()
+        XCTAssertTrue(app.buttons["group-Personal"].waitForExistence(timeout: 10))
+        snap("Groups")
+        app.buttons["doneGroups"].tap()
+
+        let mail = entry(app, "Mail")
+        XCTAssertTrue(mail.waitForExistence(timeout: 10))
+        mail.press(forDuration: 1.2)
+        guard let move = menuItem(app, "Move to group") else { return XCTFail("No Move to group item") }
+        move.tap()
+        guard let personal = menuItem(app, "Personal") else { return XCTFail("The new group is not offered") }
+        personal.tap()
+
+        filter(app, group: "Personal")
+        XCTAssertTrue(app.navigationBars["Personal"].waitForExistence(timeout: 10))
+        XCTAssertTrue(entry(app, "Mail").waitForExistence(timeout: 10))
+        XCTAssertFalse(entry(app, "GitHub").exists)
+        snap("GroupFilter")
+
+        app.buttons["groups"].tap()
+        let group = app.buttons["group-Personal"]
+        XCTAssertTrue(group.waitForExistence(timeout: 10))
+        group.tap()
+        replaceText(in: app.textFields["groupName"], with: "Home")
+        app.buttons["saveGroup"].tap()
+        let renamed = app.buttons["group-Home"]
+        XCTAssertTrue(renamed.waitForExistence(timeout: 10))
+        renamed.swipeLeft()
+        app.buttons["Delete"].firstMatch.tap()
+        let confirm = app.buttons["confirmDeleteGroup"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 10))
+        confirm.tap()
+        XCTAssertTrue(waitUntil { !app.buttons["group-Home"].exists })
+        app.buttons["doneGroups"].tap()
+
+        // The filter falls back to every entry, and the entry of the deleted group stays.
+        XCTAssertTrue(app.navigationBars["Vault"].waitForExistence(timeout: 10))
+        XCTAssertTrue(entry(app, "Mail").waitForExistence(timeout: 10))
+        XCTAssertTrue(entry(app, "GitHub").exists)
+    }
+
+    func testTrashedEntriesAreRestoredOrDeletedForGood() {
+        let app = launch(fixture: true)
+        unlock(app)
+        XCTAssertTrue(entry(app, "GitHub").waitForExistence(timeout: Self.slow))
+
+        // GitHub is in the Work group: it goes to the trash from its page and comes back into Work.
+        open(app, "GitHub")
+        let trashEntry = app.buttons["trashEntry"]
+        scrollTo(trashEntry, in: app)
+        trashEntry.tap()
+        let confirm = app.buttons["confirmTrash"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 10))
+        confirm.tap()
+        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 10))
+        clearSearch(app)
+        XCTAssertTrue(waitUntil { !entry(app, "GitHub").exists })
+
+        // Mail goes by a swipe and is deleted for good.
+        let mail = entry(app, "Mail")
+        XCTAssertTrue(mail.waitForExistence(timeout: 10))
+        mail.swipeLeft()
+        app.buttons["Move to trash"].firstMatch.tap()
+        XCTAssertTrue(waitUntil { !entry(app, "Mail").exists })
+
+        app.buttons["trash"].tap()
+        let github = app.buttons["trash-GitHub"]
+        XCTAssertTrue(github.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["trash-Mail"].exists)
+        XCTAssertTrue(element(app, containing: "Work").exists)
+        snap("Trash")
+
+        app.buttons["trash-Mail"].tap()
+        app.buttons["purgeEntry"].tap()
+        let purge = app.buttons["confirmPurge"]
+        XCTAssertTrue(purge.waitForExistence(timeout: 10))
+        purge.tap()
+        XCTAssertTrue(waitUntil { !app.buttons["trash-Mail"].exists })
+
+        github.tap()
+        let restore = app.buttons["restoreEntry"]
+        XCTAssertTrue(restore.waitForExistence(timeout: 10))
+        XCTAssertTrue(restore.label.contains("Work"), "Restore says \(restore.label)")
+        restore.tap()
+        XCTAssertTrue(app.staticTexts["The trash is empty"].waitForExistence(timeout: 10))
+        app.buttons["doneTrash"].tap()
+
+        filter(app, group: "Work")
+        XCTAssertTrue(entry(app, "GitHub").waitForExistence(timeout: 10))
+        clearSearch(app)
+        search(app, "Mail")
+        XCTAssertTrue(waitUntil { !entry(app, "Mail").exists })
+    }
+
     // MARK: - Helpers
+
+    /// Picks a group in the sort and filter menu.
+    private func filter(_ app: XCUIApplication, group: String) {
+        app.buttons["sortMenu"].tap()
+        // The pickers of this menu are inline: the group names are items of the menu itself.
+        let item = app.descendants(matching: .any)[group].firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 10), "No filter for \(group)")
+        item.tap()
+    }
+
+    private func clearSearch(_ app: XCUIApplication) {
+        let clear = app.searchFields.firstMatch.buttons["Clear text"]
+        if clear.exists { clear.tap() }
+    }
+
+    /// Scrolls the form or list until `element` is on screen.
+    private func scrollTo(_ element: XCUIElement, in app: XCUIApplication) {
+        // Lists create rows as they scroll in, so the element may not exist until it is near the screen.
+        var swipes = 0
+        while !(element.exists && element.isHittable) && swipes < 8 {
+            app.swipeUp()
+            swipes += 1
+        }
+        XCTAssertTrue(element.exists && element.isHittable, "\(element) is not on screen")
+    }
 
     private func launch(fixture: Bool = false, importFixture: Bool = false, reset: Bool = true,
                         appearance: String? = nil, environment: [String: String] = [:]) -> XCUIApplication {

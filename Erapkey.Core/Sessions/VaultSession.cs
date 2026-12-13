@@ -29,6 +29,9 @@ namespace Erapkey.Core.Sessions
         WrongKey,
     }
 
+    /// <summary>An entry in the trash: when it was moved there and when it is deleted for good.</summary>
+    public sealed record TrashEntry(Credential Credential, DateTimeOffset DeletedAt, DateTimeOffset PurgeAt);
+
     /// <summary>The vault is locked; the command needs an unlocked vault.</summary>
     public sealed class VaultLockedException() : InvalidOperationException("The vault is locked.");
 
@@ -225,6 +228,102 @@ namespace Erapkey.Core.Sessions
             await vault.EditCredential(edited, groupId, changeGroup: patch.GroupId.HasValue).ConfigureAwait(false);
             return entryId;
         }
+
+        // ---- Groups ----
+
+        /// <summary>Creates a group (<paramref name="id"/> null) or renames one; a null icon keeps the stored icon.</summary>
+        /// <returns>The saved group.</returns>
+        /// <exception cref="EntryPatchException">The name is empty.</exception>
+        /// <exception cref="KeyNotFoundException">The group to rename does not exist.</exception>
+        public async Task<PasswordGroup> SaveGroupAsync(Guid? id, string name, string icon = null)
+        {
+            var vault = Vault;
+            if (string.IsNullOrWhiteSpace(name))
+                throw new EntryPatchException("The group needs a name.");
+
+            PasswordGroup group;
+            if (id is { } groupId)
+            {
+                var stored = vault.PasswordGroups.FirstOrDefault(g => g.Id == groupId)
+                    ?? throw new KeyNotFoundException("The group does not exist.");
+                group = stored with { Name = name.Trim(), Icon = icon ?? stored.Icon };
+            }
+            else
+            {
+                group = new PasswordGroup(Guid.NewGuid(), name.Trim(), icon ?? DefaultGroupIcon);
+            }
+
+            await vault.SaveGroup(group, isNew: id is null).ConfigureAwait(false);
+            return group;
+        }
+
+        /// <summary>The folder glyph the Windows app gives a new group.</summary>
+        public const string DefaultGroupIcon = "";
+
+        /// <summary>Deletes a group; its entries stay, without a group.</summary>
+        /// <exception cref="KeyNotFoundException">The group does not exist.</exception>
+        public async Task DeleteGroupAsync(Guid id)
+        {
+            var vault = Vault;
+            if (!vault.PasswordGroups.Any(g => g.Id == id))
+                throw new KeyNotFoundException("The group does not exist.");
+            await vault.DeleteGroup(id).ConfigureAwait(false);
+        }
+
+        /// <summary>Puts entries into a group; null or <see cref="Guid.Empty"/> takes them out of their groups.</summary>
+        /// <exception cref="KeyNotFoundException">The group does not exist.</exception>
+        public async Task MoveEntriesAsync(IReadOnlyCollection<Guid> ids, Guid? groupId)
+        {
+            ArgumentNullException.ThrowIfNull(ids);
+            var vault = Vault;
+            Guid? target = groupId == Guid.Empty ? null : groupId;
+            if (target is { } id && !vault.PasswordGroups.Any(g => g.Id == id))
+                throw new KeyNotFoundException("The group does not exist.");
+            var visible = vault.Credentials.Select(c => c.Id).ToHashSet();
+            await vault.MoveCredentials(ids.Where(visible.Contains).ToList(), target).ConfigureAwait(false);
+        }
+
+        // ---- Trash ----
+
+        /// <summary>How long an entry stays in the trash before it is deleted for good.</summary>
+        public static TimeSpan TrashRetention => PasswordVault.TrashRetention;
+
+        /// <summary>Moves an entry to the trash; it keeps its data and group.</summary>
+        /// <exception cref="KeyNotFoundException">The entry does not exist or is already in the trash.</exception>
+        public async Task TrashEntryAsync(Guid id)
+        {
+            var vault = Vault;
+            var entry = vault.Credentials.FirstOrDefault(c => c.Id == id)
+                ?? throw new KeyNotFoundException("The entry does not exist or is in the trash.");
+            await vault.MoveToTrash(entry).ConfigureAwait(false);
+        }
+
+        /// <summary>Entries in the trash, most recently deleted first, after deleting the expired ones.</summary>
+        public async Task<IReadOnlyList<TrashEntry>> ListTrashAsync()
+        {
+            var vault = Vault;
+            await vault.PurgeExpiredTrash().ConfigureAwait(false);
+            return vault.TrashedCredentials.Select(item => new TrashEntry(item.Credential, item.DeletedAt, item.PurgeAt)).ToList();
+        }
+
+        /// <summary>Brings entries back from the trash, into their group if it still exists.</summary>
+        public Task RestoreEntriesAsync(IReadOnlyCollection<Guid> ids)
+        {
+            ArgumentNullException.ThrowIfNull(ids);
+            return Vault.RestoreFromTrash(ids);
+        }
+
+        /// <summary>Deletes entries for good; only entries in the trash are deleted, other ids are ignored.</summary>
+        public Task PurgeEntriesAsync(IReadOnlyCollection<Guid> ids)
+        {
+            ArgumentNullException.ThrowIfNull(ids);
+            var vault = Vault;
+            var trashed = vault.TrashedCredentials.Select(item => item.Credential.Id).ToHashSet();
+            return vault.DeleteCredentials(ids.Where(trashed.Contains).ToList());
+        }
+
+        /// <summary>Deletes the entries whose time in the trash is over, as the Windows app does after unlock.</summary>
+        public Task PurgeExpiredTrashAsync() => Vault.PurgeExpiredTrash();
 
         /// <summary>
         /// Locks the vault: cancels the transfers of the current sync, zeroes the key and drops the decrypted vault.

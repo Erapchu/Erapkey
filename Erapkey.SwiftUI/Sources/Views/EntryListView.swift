@@ -9,6 +9,8 @@ struct EntryListView: View {
     @State private var error: String?
     @State private var newEntry: EntryKind?
     @State private var path = NavigationPath()
+    @State private var showGroups = false
+    @State private var showTrash = false
 
     private struct Filter: Equatable {
         let query: String
@@ -29,6 +31,8 @@ struct EntryListView: View {
                 .navigationDestination(for: EntryRow.self) { EntryDetailView(row: $0) }
                 .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search")
                 .toolbar { toolbar }
+                .sheet(isPresented: $showGroups) { GroupsView() }
+                .sheet(isPresented: $showTrash) { TrashView() }
                 .sheet(item: $newEntry) { kind in
                     EntryEditorView(mode: .create(kind, groupId: groupId)) { saved in
                         model.show(String(localized: "Saved"))
@@ -62,6 +66,12 @@ struct EntryListView: View {
                             ForEach(section.rows) { row in
                                 NavigationLink(value: row) { EntryRowView(row: row) }
                                     .accessibilityIdentifier("entry-\(row.title)")
+                                    .swipeActions {
+                                        Button("Move to trash", systemImage: "trash", role: .destructive) {
+                                            Task { await trash(row) }
+                                        }
+                                    }
+                                    .contextMenu { rowMenu(row, groups: list.groups) }
                             }
                         }
                     }
@@ -124,6 +134,13 @@ struct EntryListView: View {
             }
             .accessibilityIdentifier("addEntry")
         }
+        ToolbarItemGroup(placement: .bottomBar) {
+            Button("Groups", systemImage: "folder") { showGroups = true }
+                .accessibilityIdentifier("groups")
+            Spacer()
+            Button("Trash", systemImage: "trash") { showTrash = true }
+                .accessibilityIdentifier("trash")
+        }
         ToolbarItem(placement: .topBarTrailing) {
             Button("Lock", systemImage: "lock") {
                 Task { await model.lock() }
@@ -161,6 +178,48 @@ struct EntryListView: View {
         }
     }
 
+    @ViewBuilder
+    private func rowMenu(_ row: EntryRow, groups: [GroupInfo]) -> some View {
+        if !groups.isEmpty || row.groupId != nil {
+            Menu("Move to group", systemImage: "folder") {
+                Button("No group") { Task { await move(row, to: nil) } }
+                    .disabled(row.groupId == nil)
+                ForEach(groups) { group in
+                    Button(group.name) { Task { await move(row, to: group.id) } }
+                        .disabled(row.groupId == group.id)
+                }
+            }
+            .accessibilityIdentifier("moveToGroup")
+        }
+        Button("Move to trash", systemImage: "trash", role: .destructive) { Task { await trash(row) } }
+            .accessibilityIdentifier("moveToTrash")
+    }
+
+    private func move(_ row: EntryRow, to group: UUID?) async {
+        await change {
+            let _: Empty = try await model.core.call("entries.move", MoveArgs(ids: [row.id], groupId: group ?? UUID.none))
+            model.show(String(localized: "Moved"))
+        }
+    }
+
+    private func trash(_ row: EntryRow) async {
+        await change {
+            let _: Empty = try await model.core.call("entries.trash", IdArgs(id: row.id))
+            model.show(String(localized: "Moved to trash"))
+        }
+    }
+
+    private func change(_ action: () async throws -> Void) async {
+        do {
+            try await action()
+            model.entriesChanged()
+        } catch let failure as CoreError where failure.code == CoreError.locked {
+            await model.lock()
+        } catch {
+            model.show(ErrorText.describe(error))
+        }
+    }
+
     /// Rows come sorted from Core; consecutive rows with the same header form one section.
     private func sections(of rows: [EntryRow]) -> [ListSection] {
         var result: [ListSection] = []
@@ -177,7 +236,13 @@ struct EntryListView: View {
     private func reload() async {
         do {
             let args = ListArgs(query: query.isEmpty ? nil : query, groupId: groupId)
-            list = try await model.core.call("entries.list", args)
+            let loaded: EntryList = try await model.core.call("entries.list", args)
+            if let groupId, !loaded.groups.contains(where: { $0.id == groupId }) {
+                // The group shown was deleted: show all entries again (the change of filter reloads).
+                self.groupId = nil
+                return
+            }
+            list = loaded
             error = nil
         } catch let failure as CoreError where failure.code == CoreError.locked {
             await model.lock()

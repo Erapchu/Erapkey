@@ -196,9 +196,9 @@ internal sealed partial class BridgeSession : IDisposable
             ["vault.import"] = async args =>
             {
                 var import = Args(args, BridgeJson.Default.ImportArgs);
-                return Opened(await Vaults.ImportAsync(import.Path, import.Password).ConfigureAwait(false));
+                return await AfterUnlockAsync(Opened(await Vaults.ImportAsync(import.Path, import.Password).ConfigureAwait(false))).ConfigureAwait(false);
             },
-            ["session.unlock"] = async args => Opened(await Vaults.UnlockAsync(Args(args, BridgeJson.Default.PasswordArgs).Password).ConfigureAwait(false)),
+            ["session.unlock"] = async args => await AfterUnlockAsync(Opened(await Vaults.UnlockAsync(Args(args, BridgeJson.Default.PasswordArgs).Password).ConfigureAwait(false))).ConfigureAwait(false),
             ["session.lock"] = async _ =>
             {
                 await Vaults.LockAsync().ConfigureAwait(false);
@@ -218,7 +218,41 @@ internal sealed partial class BridgeSession : IDisposable
                 var number = OptionalArgs(args, BridgeJson.Default.CardNumberArgs)?.Number;
                 return Task.FromResult<object>(new CardCheck(CardNumbers.GetBrand(number), CardNumbers.IsValid(number)));
             },
+            ["entries.trash"] = async args =>
+            {
+                await Vaults.TrashEntryAsync(Args(args, BridgeJson.Default.IdArgs).Id).ConfigureAwait(false);
+                return Empty.Instance;
+            },
+            ["entries.move"] = async args =>
+            {
+                var move = Args(args, BridgeJson.Default.MoveArgs);
+                await Vaults.MoveEntriesAsync(move.Ids ?? [], move.GroupId).ConfigureAwait(false);
+                return Empty.Instance;
+            },
+            ["trash.list"] = async _ => await ListTrashAsync().ConfigureAwait(false),
+            ["entries.restore"] = async args =>
+            {
+                await Vaults.RestoreEntriesAsync(Args(args, BridgeJson.Default.IdsArgs).Ids ?? []).ConfigureAwait(false);
+                return Empty.Instance;
+            },
+            ["entries.purge"] = async args =>
+            {
+                await Vaults.PurgeEntriesAsync(Args(args, BridgeJson.Default.IdsArgs).Ids ?? []).ConfigureAwait(false);
+                return Empty.Instance;
+            },
+            ["groups.save"] = async args =>
+            {
+                var group = Args(args, BridgeJson.Default.GroupArgs);
+                var saved = await Vaults.SaveGroupAsync(group.Id, group.Name ?? "", group.Icon).ConfigureAwait(false);
+                return new GroupInfo(saved.Id, saved.Name, saved.Icon);
+            },
+            ["groups.delete"] = async args =>
+            {
+                await Vaults.DeleteGroupAsync(Args(args, BridgeJson.Default.IdArgs).Id).ConfigureAwait(false);
+                return Empty.Instance;
+            },
             ["totp.code"] = args => Task.FromResult<object>(TotpCodeOf(Args(args, BridgeJson.Default.IdArgs).Id)),
+            ["totp.parseLink"] = args => Task.FromResult<object>(ParseTotp(OptionalArgs(args, BridgeJson.Default.TextArgs)?.Text)),
             ["settings.get"] = _ => Task.FromResult<object>(CurrentSettings()),
             ["settings.set"] = async args => await SetSettingsAsync(Args(args, BridgeJson.Default.SettingsPatch)).ConfigureAwait(false),
         };
@@ -348,6 +382,47 @@ internal sealed partial class BridgeSession : IDisposable
         if (!TotpService.TryGetCode(configuration, DateTime.UtcNow, out var code, out var seconds))
             throw new BridgeException(ErrorCodes.InvalidRequest, "The one-time code settings of the entry are not valid.");
         return new TotpCode(code, seconds, configuration.PeriodSeconds);
+    }
+
+    /// <summary>What a scanned or pasted one-time code key holds, without the secret; the app sends the text on save.</summary>
+    private static TotpPreview ParseTotp(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text) || !TotpService.TryParse(text, out var configuration))
+            throw new BridgeException(ErrorCodes.InvalidEntry, "This is not a one-time code key: expected an otpauth://totp/ link or a Base32 secret.");
+        TotpService.TryGetCode(configuration, DateTime.UtcNow, out var code, out var seconds);
+        var (issuer, account) = TotpService.ReadLabel(text);
+        return new TotpPreview(issuer, account, configuration.Digits, configuration.PeriodSeconds, configuration.Algorithm, code, seconds);
+    }
+
+    // ---- Trash ----
+
+    private async Task<TrashList> ListTrashAsync()
+    {
+        var items = await Vaults.ListTrashAsync().ConfigureAwait(false);
+        var vault = Vaults.Vault;
+        var groups = vault.PasswordGroups.ToDictionary(g => g.Id);
+        var rows = items.Select(item =>
+        {
+            var groupId = vault.GetGroupId(item.Credential.Id);
+            return new TrashRow(item.Credential.Id, item.Credential.Type, EntryTexts.Title(item.Credential), EntryTexts.Subtitle(item.Credential),
+                groupId, groupId is { } id && groups.TryGetValue(id, out var group) ? group.Name : null,
+                Contract.Time(item.DeletedAt), Contract.Time(item.PurgeAt));
+        }).ToArray();
+        return new TrashList((int)VaultSession.TrashRetention.TotalDays, rows);
+    }
+
+    /// <summary>The steps after a successful unlock: entries whose time in the trash is over are deleted, as on Windows.</summary>
+    private async Task<object> AfterUnlockAsync(object opened)
+    {
+        try
+        {
+            await Vaults.PurgeExpiredTrashAsync().ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to purge expired entries from the trash");
+        }
+        return opened;
     }
 
     private static GeneratedSshKey GenerateSshKey(string? comment)

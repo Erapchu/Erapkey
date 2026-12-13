@@ -344,7 +344,7 @@ final class ErapkeyUITests: XCTestCase {
             // A multi-line text field: it may be a text view to XCUITest.
             let field = app.descendants(matching: .any)["edit-totp"].firstMatch
             scrollTo(field, in: app)
-            type(into: field, "not a key")
+            type(into: field, "not-a-key!")
             XCTAssertTrue(app.descendants(matching: .any)["totpError"].waitForExistence(timeout: 10))
             XCTAssertFalse(app.buttons["save"].isEnabled)
             replaceText(in: field, with: "otpauth://totp/Example%20Mail:owner@example.test?secret=JBSWY3DPEHPK3PXP&issuer=Example%20Mail")
@@ -405,7 +405,7 @@ final class ErapkeyUITests: XCTestCase {
         XCTAssertTrue(renamed.waitForExistence(timeout: 10))
         renamed.swipeLeft()
         app.buttons["Delete"].firstMatch.tap()
-        let confirm = app.buttons["confirmDeleteGroup"]
+        let confirm = app.buttons["confirmDeleteGroup"].firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 10))
         confirm.tap()
         XCTAssertTrue(waitUntil { !app.buttons["group-Home"].exists })
@@ -427,7 +427,7 @@ final class ErapkeyUITests: XCTestCase {
         let trashEntry = app.buttons["trashEntry"]
         scrollTo(trashEntry, in: app)
         trashEntry.tap()
-        let confirm = app.buttons["confirmTrash"]
+        let confirm = app.buttons["confirmTrash"].firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 10))
         confirm.tap()
         XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 10))
@@ -449,14 +449,14 @@ final class ErapkeyUITests: XCTestCase {
         snap("Trash")
 
         app.buttons["trash-Mail"].tap()
-        app.buttons["purgeEntry"].tap()
-        let purge = app.buttons["confirmPurge"]
+        app.buttons["purgeEntry"].firstMatch.tap()
+        let purge = app.buttons["confirmPurge"].firstMatch
         XCTAssertTrue(purge.waitForExistence(timeout: 10))
         purge.tap()
         XCTAssertTrue(waitUntil { !app.buttons["trash-Mail"].exists })
 
         github.tap()
-        let restore = app.buttons["restoreEntry"]
+        let restore = app.buttons["restoreEntry"].firstMatch
         XCTAssertTrue(restore.waitForExistence(timeout: 10))
         XCTAssertTrue(restore.label.contains("Work"), "Restore says \(restore.label)")
         restore.tap()

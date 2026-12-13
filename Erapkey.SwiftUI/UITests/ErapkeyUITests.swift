@@ -242,14 +242,19 @@ final class ErapkeyUITests: XCTestCase {
 
         addEntry(app, .card)
         type(into: app.textFields["edit-title"], "Spare card")
-        type(into: app.textFields["edit-number"], "4111111111111112")
-        XCTAssertEqual(app.textFields["edit-number"].value as? String, "4111 1111 1111 1112")
-        XCTAssertTrue(app.descendants(matching: .any)["checksumWarning"].waitForExistence(timeout: 10))
+        let number = app.textFields["edit-number"]
+        typeKeys(into: number, "4111111111111112")
+        expectValue(of: number, "4111 1111 1111 1112")
+        XCTAssertTrue(app.descendants(matching: .any)["checksumWarning"].waitForExistence(timeout: 10),
+                      "No checksum warning for \(number.value as? String ?? "nil")")
         snap("EditCardChecksum")
-        app.textFields["edit-number"].typeText(XCUIKeyboardKey.delete.rawValue + "1")
+        number.typeText(XCUIKeyboardKey.delete.rawValue)
+        number.typeText("1")
+        expectValue(of: number, "4111 1111 1111 1111")
         XCTAssertTrue(waitUntil { !app.descendants(matching: .any)["checksumWarning"].exists })
-        type(into: app.textFields["edit-expiry"], "1230")
-        XCTAssertEqual(app.textFields["edit-expiry"].value as? String, "12/30")
+        let expiry = app.textFields["edit-expiry"]
+        typeKeys(into: expiry, "1230")
+        expectValue(of: expiry, "12/30")
         type(into: app.secureTextFields["edit-cvv"], "321")
         app.buttons["save"].tap()
         XCTAssertTrue(element(app, containing: "1111").waitForExistence(timeout: Self.slow))
@@ -408,6 +413,22 @@ final class ErapkeyUITests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: Self.slow), "\(field) did not appear")
         field.tap()
         field.typeText(text)
+    }
+
+    /// Types one key at a time, so a field that reformats on every change sees each key on its own.
+    private func typeKeys(into field: XCUIElement, _ text: String) {
+        XCTAssertTrue(field.waitForExistence(timeout: Self.slow), "\(field) did not appear")
+        field.tap()
+        for key in text {
+            field.typeText(String(key))
+        }
+    }
+
+    private func expectValue(of field: XCUIElement, _ expected: String,
+                             file: StaticString = #filePath, line: UInt = #line) {
+        let reached = waitUntil(timeout: 5) { field.value as? String == expected }
+        XCTAssertTrue(reached, "Expected \"\(expected)\", the field holds \"\(field.value as? String ?? "nil")\"",
+                      file: file, line: line)
     }
 
     /// A copyable row is one button whose label joins its title and value.

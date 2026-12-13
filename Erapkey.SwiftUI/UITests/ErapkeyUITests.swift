@@ -432,14 +432,14 @@ final class ErapkeyUITests: XCTestCase {
         confirm.tap()
         XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 10))
         clearSearch(app)
-        XCTAssertTrue(waitUntil { !entry(app, "GitHub").exists })
+        XCTAssertTrue(waitUntil { !self.entry(app, "GitHub").exists })
 
         // Mail goes by a swipe and is deleted for good.
         let mail = entry(app, "Mail")
         XCTAssertTrue(mail.waitForExistence(timeout: 10))
         mail.swipeLeft()
         app.buttons["Move to trash"].firstMatch.tap()
-        XCTAssertTrue(waitUntil { !entry(app, "Mail").exists })
+        XCTAssertTrue(waitUntil { !self.entry(app, "Mail").exists })
 
         app.buttons["trash"].tap()
         let github = app.buttons["trash-GitHub"]
@@ -467,7 +467,7 @@ final class ErapkeyUITests: XCTestCase {
         XCTAssertTrue(entry(app, "GitHub").waitForExistence(timeout: 10))
         clearSearch(app)
         search(app, "Mail")
-        XCTAssertTrue(waitUntil { !entry(app, "Mail").exists })
+        XCTAssertTrue(waitUntil { !self.entry(app, "Mail").exists })
     }
 
     // MARK: - Helpers

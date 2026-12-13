@@ -201,11 +201,12 @@ struct EntryEditorView: View {
                 }
             }
             .accessibilityIdentifier("edit-brand")
-        }
-        .task(id: CardFormat.digits(draft.number)) {
-            try? await Task.sleep(for: .milliseconds(250))
-            guard !Task.isCancelled else { return }
-            cardCheck = try? await model.core.call("card.check", CardNumberArgs(number: draft.number))
+            // On one row: a modifier on the Section would run for each of its rows.
+            .task(id: CardFormat.digits(draft.number)) {
+                try? await Task.sleep(for: .milliseconds(250))
+                guard !Task.isCancelled else { return }
+                cardCheck = try? await model.core.call("card.check", CardNumberArgs(number: draft.number))
+            }
         }
     }
 

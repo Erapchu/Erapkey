@@ -19,6 +19,8 @@ struct TotpSetupSection: View {
     @State private var problem: String?
     @State private var scanning = false
     @State private var photo: PhotosPickerItem?
+    /// What came of the last picked image, shown in the section: a toast would be hidden behind the editor sheet.
+    @State private var imageNotice: String?
 
     var body: some View {
         Section {
@@ -44,6 +46,9 @@ struct TotpSetupSection: View {
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .accessibilityIdentifier("edit-totp")
+                    // Modifiers on a Section in a Form go to each of its rows: these sit on one row each, or the
+                    // scanner sheet is presented and dismissed by several rows at once (and takes the editor along).
+                    .task(id: key) { await read() }
                 if let preview, !key.isEmpty {
                     TotpPreviewRow(preview: preview)
                 } else if let problem, !key.isEmpty {
@@ -53,6 +58,12 @@ struct TotpSetupSection: View {
                         .accessibilityIdentifier("totpError")
                 }
                 sources
+                if let imageNotice {
+                    Label(imageNotice, systemImage: "photo.badge.exclamationmark")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("totpImageNotice")
+                }
             }
         } header: {
             Text("One-time code")
@@ -60,17 +71,6 @@ struct TotpSetupSection: View {
             if !stored || remove || !key.isEmpty {
                 Text("Scan the QR code a website shows when you turn on two-factor sign-in, or paste its setup key.")
             }
-        }
-        .task(id: key) { await read() }
-        .sheet(isPresented: $scanning) {
-            QRScannerSheet { text in
-                key = text
-                scanning = false
-            }
-        }
-        .onChange(of: photo) { _, item in
-            guard let item else { return }
-            Task { await readImage(item) }
         }
     }
 
@@ -93,9 +93,20 @@ struct TotpSetupSection: View {
             .accessibilityIdentifier("totpPaste")
         }
         .buttonStyle(.borderless)
+        .sheet(isPresented: $scanning) {
+            QRScannerSheet { text in
+                key = text
+                scanning = false
+            }
+        }
+        .onChange(of: photo) { _, item in
+            guard let item else { return }
+            Task { await readImage(item) }
+        }
     }
 
     private func read() async {
+        imageNotice = nil
         let text = key.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else {
             preview = nil
@@ -116,14 +127,14 @@ struct TotpSetupSection: View {
     private func readImage(_ item: PhotosPickerItem) async {
         defer { photo = nil }
         guard let data = try? await item.loadTransferable(type: Data.self) else {
-            problem = String(localized: "The image could not be read.")
+            imageNotice = String(localized: "The image could not be read.")
             return
         }
         if let text = await QRImageReader.firstCode(in: data) {
             key = text
         } else {
-            key = ""
-            model.show(String(localized: "No QR code found in the image"))
+            // What was typed stays: the image simply had no code.
+            imageNotice = String(localized: "No QR code found in the image.")
         }
     }
 }

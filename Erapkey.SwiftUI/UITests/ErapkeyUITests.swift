@@ -441,6 +441,15 @@ final class ErapkeyUITests: XCTestCase {
         app.buttons["Move to trash"].firstMatch.tap()
         XCTAssertTrue(waitUntil { !self.entry(app, "Mail").exists })
 
+        // Old card goes the same way; in the trash it is deleted by a swipe, which asks first.
+        search(app, "Old card")
+        let card = entry(app, "Old card")
+        XCTAssertTrue(card.waitForExistence(timeout: 10))
+        card.swipeLeft()
+        app.buttons["Move to trash"].firstMatch.tap()
+        XCTAssertTrue(waitUntil { !self.entry(app, "Old card").exists })
+        clearSearch(app)
+
         app.buttons["trash"].tap()
         let github = app.buttons["trash-GitHub"]
         XCTAssertTrue(github.waitForExistence(timeout: 10))
@@ -448,12 +457,21 @@ final class ErapkeyUITests: XCTestCase {
         XCTAssertTrue(element(app, containing: "Work").exists)
         snap("Trash")
 
+        // The dialog of an entry is its confirmation: Delete for good there deletes it.
         app.buttons["trash-Mail"].tap()
-        app.buttons["purgeEntry"].firstMatch.tap()
+        let purgeEntry = app.buttons["purgeEntry"].firstMatch
+        XCTAssertTrue(purgeEntry.waitForExistence(timeout: 10))
+        purgeEntry.tap()
+        XCTAssertTrue(waitUntil { !app.buttons["trash-Mail"].exists })
+
+        let oldCard = app.buttons["trash-Old card"]
+        XCTAssertTrue(oldCard.exists)
+        oldCard.swipeLeft()
+        app.buttons["Delete"].firstMatch.tap()
         let purge = app.buttons["confirmPurge"].firstMatch
         XCTAssertTrue(purge.waitForExistence(timeout: 10))
         purge.tap()
-        XCTAssertTrue(waitUntil { !app.buttons["trash-Mail"].exists })
+        XCTAssertTrue(waitUntil { !app.buttons["trash-Old card"].exists })
 
         github.tap()
         let restore = app.buttons["restoreEntry"].firstMatch
@@ -468,6 +486,9 @@ final class ErapkeyUITests: XCTestCase {
         clearSearch(app)
         search(app, "Mail")
         XCTAssertTrue(waitUntil { !self.entry(app, "Mail").exists })
+        clearSearch(app)
+        search(app, "Old card")
+        XCTAssertTrue(waitUntil { !self.entry(app, "Old card").exists })
     }
 
     // MARK: - Helpers

@@ -40,10 +40,12 @@ struct TrashView: View {
                 .confirmationDialog(chosen?.title ?? "", isPresented: chosenBinding, titleVisibility: .visible, presenting: chosen) { row in
                     Button(restoreLabel(row)) { Task { await restore([row]) } }
                         .accessibilityIdentifier("restoreEntry")
-                    Button("Delete for good", role: .destructive) { purging = [row] }
+                    // This dialog is the confirmation: a second dialog opened from it is not shown, as this one
+                    // is still being dismissed.
+                    Button("Delete for good", role: .destructive) { Task { await purge([row]) } }
                         .accessibilityIdentifier("purgeEntry")
                 } message: { row in
-                    Text("Deleted for good on \(row.purgeAt.coreDate, format: .dateTime.day().month().year()).")
+                    Text("Deleted for good on \(row.purgeAt.coreDate, format: .dateTime.day().month().year()). Deleting it now cannot be undone.")
                 }
                 .confirmationDialog(purgeTitle, isPresented: purgingBinding, titleVisibility: .visible) {
                     Button("Delete for good", role: .destructive) { Task { await purge(purging) } }

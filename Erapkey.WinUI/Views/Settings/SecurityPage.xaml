@@ -70,8 +70,15 @@
                 </tk:SettingsExpander.HeaderIcon>
                 <ToggleSwitch IsOn="{x:Bind ViewModel.BrowserExtension, Mode=TwoWay}" />
                 <tk:SettingsExpander.ItemsHeader>
-                    <InfoBar Title="{h:Loc Key=PairedBrowsers}" BorderThickness="0" CornerRadius="0" IsClosable="False" IsIconVisible="False" IsOpen="True"
-                             Message="{x:Bind PairedBrowsersMessage(ViewModel.PairedBrowsers.Count), Mode=OneWay}" />
+                    <StackPanel>
+                        <StackPanel Margin="16,12" Spacing="8">
+                            <HyperlinkButton Content="{h:Loc Key=BrowserExtensionDownload}"
+                                             NavigateUri="https://github.com/Erapchu/Erapkey/releases/latest/download/Erapkey.Extension.zip" />
+                            <TextBlock Text="{h:Loc Key=BrowserExtensionInstall}" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <InfoBar Title="{h:Loc Key=PairedBrowsers}" BorderThickness="0" CornerRadius="0" IsClosable="False" IsIconVisible="False" IsOpen="True"
+                                 Message="{x:Bind PairedBrowsersMessage(ViewModel.PairedBrowsers.Count), Mode=OneWay}" />
+                    </StackPanel>
                 </tk:SettingsExpander.ItemsHeader>
                 <tk:SettingsExpander.ItemTemplate>
                     <DataTemplate x:DataType="vm:PairedBrowser">

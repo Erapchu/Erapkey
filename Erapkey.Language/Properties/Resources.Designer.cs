@@ -288,6 +288,24 @@ namespace Erapkey.Language.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Download extension.
+        /// </summary>
+        public static string BrowserExtensionDownload {
+            get {
+                return ResourceManager.GetString("BrowserExtensionDownload", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up the localized instructions for installing the unpacked browser extension.
+        /// </summary>
+        public static string BrowserExtensionInstall {
+            get {
+                return ResourceManager.GetString("BrowserExtensionInstall", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Last used {0}.
         /// </summary>
         public static string BrowserLastUsed {

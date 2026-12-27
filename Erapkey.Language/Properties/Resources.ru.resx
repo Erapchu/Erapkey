@@ -976,6 +976,12 @@
   <data name="BrowserExtensionDescription" xml:space="preserve">
     <value>Расширение Erapkey для Chrome и Edge заполняет логины на сайтах, к которым они относятся. Пароль оно получает, только когда вы выбираете логин, и только для сайта этой записи. Браузер подключается один раз, после сверки кода здесь и в расширении.</value>
   </data>
+  <data name="BrowserExtensionDownload" xml:space="preserve">
+    <value>Скачать расширение</value>
+  </data>
+  <data name="BrowserExtensionInstall" xml:space="preserve">
+    <value>1. Включите интеграцию с браузером и распакуйте ZIP в постоянную папку.&#xA;2. Откройте chrome://extensions или edge://extensions и включите режим разработчика.&#xA;3. Нажмите «Загрузить распакованное расширение» и выберите папку с файлом manifest.json.</value>
+  </data>
   <data name="PairedBrowsers" xml:space="preserve">
     <value>Подключённые браузеры</value>
   </data>

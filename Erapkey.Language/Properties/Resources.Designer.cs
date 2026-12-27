@@ -295,16 +295,18 @@ namespace Erapkey.Language.Properties {
                 return ResourceManager.GetString("BrowserExtensionDownload", resourceCulture);
             }
         }
-
+        
         /// <summary>
-        ///   Looks up the localized instructions for installing the unpacked browser extension.
+        ///   Looks up a localized string similar to 1. Turn on browser integration and extract the ZIP to a permanent folder.
+        ///2. Open chrome://extensions or edge://extensions and enable Developer mode.
+        ///3. Select Load unpacked and choose the folder containing manifest.json..
         /// </summary>
         public static string BrowserExtensionInstall {
             get {
                 return ResourceManager.GetString("BrowserExtensionInstall", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Last used {0}.
         /// </summary>

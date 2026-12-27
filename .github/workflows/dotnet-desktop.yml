@@ -38,6 +38,24 @@ jobs:
       env:
         GH_TOKEN: ${{ github.token }}
       run: ./.github/scripts/Get-ReleaseVersion.ps1
+    - name: Set up Node.js
+      if: steps.version.outputs.published == 'false'
+      uses: actions/setup-node@v4
+      with:
+        node-version: 22
+        cache: npm
+        cache-dependency-path: extension/package-lock.json
+    - name: Build unpacked browser extension
+      if: steps.version.outputs.published == 'false'
+      working-directory: extension
+      run: |
+        npm ci
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        npm run typecheck
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        npm run build:unpacked
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        Compress-Archive -Path .\dist\* -DestinationPath ..\Erapkey.Extension.zip
     - name: Write OAuth client settings
       if: steps.version.outputs.published == 'false'
       env:
@@ -93,6 +111,8 @@ jobs:
       run: |
         # Uploads Setup.exe, Portable.zip, nupkg packages and the update feed into a draft release
         vpk upload github --repoUrl $env:REPO_URL --token $env:GH_TOKEN --outputDir .\Releases --tag $env:RELEASE_TAG --releaseName $env:RELEASE_TAG --targetCommitish $env:GITHUB_SHA --merge
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        gh release upload $env:RELEASE_TAG .\Erapkey.Extension.zip --clobber
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         gh api "repos/$env:GITHUB_REPOSITORY/releases/generate-notes" -f tag_name=$env:RELEASE_TAG -f target_commitish=$env:GITHUB_SHA --jq .body > release-notes.md
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

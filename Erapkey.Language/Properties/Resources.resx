@@ -956,6 +956,12 @@ Sync to update the cloud copy and other devices.</value>
   <data name="BrowserExtensionDescription" xml:space="preserve">
     <value>The Erapkey extension for Chrome and Edge fills logins on the sites they belong to. It gets a password only when you choose a login, and only for the site of that entry. A browser connects once, after you compare the code shown here and in the extension.</value>
   </data>
+  <data name="BrowserExtensionDownload" xml:space="preserve">
+    <value>Download extension</value>
+  </data>
+  <data name="BrowserExtensionInstall" xml:space="preserve">
+    <value>1. Turn on browser integration and extract the ZIP to a permanent folder.&#xA;2. Open chrome://extensions or edge://extensions and enable Developer mode.&#xA;3. Select Load unpacked and choose the folder containing manifest.json.</value>
+  </data>
   <data name="PairedBrowsers" xml:space="preserve">
     <value>Connected browsers</value>
   </data>

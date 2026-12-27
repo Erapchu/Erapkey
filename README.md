@@ -10,7 +10,7 @@ Erapkey is a Windows password manager with a local encrypted vault, a browser ex
 - Generate and copy time-based one-time passwords (TOTP) from a saved entry.
 - Keep SSH keys and SSH hosts. The built-in SSH agent lets `ssh`, `git` and other OpenSSH clients sign in with the keys of the vault, asking for confirmation before each use; a host copies a ready `ssh` command. See [docs/ssh-agent.md](docs/ssh-agent.md).
 - Search by name, login, website or notes, including transliterated text.
-- Fill logins in Chrome and Edge with the Erapkey browser extension, which matches entries by the site of the tab, so a look-alike site gets nothing. In development; see [docs/browser-extension.md](docs/browser-extension.md).
+- Fill logins in Chrome and Edge with the [Erapkey browser extension](#browser-extension). It matches entries to the site in the active tab. See the [technical details](docs/browser-extension.md).
 - Synchronize credentials with Google Drive or Yandex Disk after signing in.
 - Change the master password, choose a theme and select English, Russian or the system language.
 - Automatically lock the vault when the Windows session locks and after a chosen period without keyboard or mouse input, from 5 minutes to 2 hours (5 minutes by default). Both can be turned off in **Settings → Security**. Enter the master password to reopen it.
@@ -22,6 +22,15 @@ Erapkey is a Windows password manager with a local encrypted vault, a browser ex
 Download `Erapkey.App-win-Setup.exe` from [Releases](https://github.com/Erapchu/Erapkey/releases) and run it. Erapkey installs for the current user without administrator rights into `%LocalAppData%\Erapkey.App`, adds Start menu and desktop shortcuts and updates itself from new releases (**Settings → About → Updates**; see [docs/updates.md](docs/updates.md)). For a portable copy, download `Erapkey.App-win-Portable.zip`, extract it anywhere and run `Erapkey.exe`; it updates itself in place. Both are self-contained Windows x64 builds. The vault and settings are stored separately (see below), so updating or uninstalling the application keeps them.
 
 On first launch, enter a master password of at least eight characters. Use that password to unlock the vault. Keep a secure backup of the vault file and its master password so you can decrypt the backup.
+
+### Browser extension
+
+1. In Erapkey, go to **Settings → Security → Browser extension** and turn it on. Expand the section and select **Download extension**, or download [Erapkey.Extension.zip](https://github.com/Erapchu/Erapkey/releases/latest/download/Erapkey.Extension.zip).
+2. Extract the ZIP to a permanent folder. The browser loads the extension from this folder, so keep it in place.
+3. Open `chrome://extensions` in Chrome or `edge://extensions` in Edge. Enable **Developer mode**, select **Load unpacked** and choose the folder containing `manifest.json`.
+4. Open a website, click the Erapkey extension and select **Connect to Erapkey**. Approve the connection in the desktop app only if the codes match.
+
+To update the extension, extract the latest ZIP over the files in the same folder and click **Reload** on the extensions page. Desktop app updates do not update the extension.
 
 ### Two-factor authentication codes
 

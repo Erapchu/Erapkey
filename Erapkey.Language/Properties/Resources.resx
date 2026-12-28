@@ -274,6 +274,9 @@
   <data name="Save" xml:space="preserve">
     <value>Save</value>
   </data>
+  <data name="Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
   <data name="CancelEdit" xml:space="preserve">
     <value>Cancel</value>
   </data>

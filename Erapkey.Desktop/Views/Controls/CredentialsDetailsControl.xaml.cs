@@ -53,8 +53,8 @@ namespace Erapkey.Desktop.Views.Controls
             if (DataContext is not PasswordsViewModel viewModel || !viewModel.EditCommand.CanExecute(null))
                 return;
 
-            if (Window.GetWindow(this) is MainWindow { Vault: { } vault } && Parent is Decorator anchor)
-                vault.ShowCredentialEditor(this, anchor, EditButton, viewModel);
+            if (Window.GetWindow(this) is MainWindow { Vault: { } vault })
+                vault.ShowCredentialEditor(this, EditButton, viewModel);
             else
                 viewModel.EditCommand.Execute(null);
         }
@@ -72,18 +72,11 @@ namespace Erapkey.Desktop.Views.Controls
                 await viewModel.DeleteCommand.ExecuteAsync(null);
         }
 
-        internal void UseModalSurface(bool enabled)
+        /// <summary>Hides the card's own surface: <see cref="ModalHost"/> draws it.</summary>
+        internal void UseModalSurface()
         {
-            if (enabled)
-            {
-                CardBorder.Background = Brushes.Transparent;
-                CardBorder.BorderBrush = Brushes.Transparent;
-            }
-            else
-            {
-                CardBorder.ClearValue(Border.BackgroundProperty);
-                CardBorder.ClearValue(Border.BorderBrushProperty);
-            }
+            CardBorder.Background = Brushes.Transparent;
+            CardBorder.BorderBrush = Brushes.Transparent;
         }
 
         internal void UseDefaultIcon() => CredentialIcon.SetResourceReference(Image.SourceProperty, "DefaultFavIcon");

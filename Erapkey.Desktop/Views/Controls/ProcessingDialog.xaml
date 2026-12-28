@@ -15,7 +15,7 @@
                 <ProgressBar Height="4" Margin="0,16,0,0" IsIndeterminate="True" />
             </StackPanel>
         </ScrollViewer>
-        <ContentControl x:Name="Footer" Grid.Row="1" Style="{StaticResource ModalFooter}">
+        <ContentControl Grid.Row="1" Style="{StaticResource ModalFooter}">
             <Button x:Name="CancelButton" Margin="5,0" Padding="6,4" MinHeight="36" HorizontalAlignment="Stretch"
                     Click="Cancel_Click"
                     Content="{Binding [Cancel], Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay}" />

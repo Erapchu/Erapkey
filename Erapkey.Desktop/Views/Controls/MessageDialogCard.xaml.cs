@@ -27,8 +27,6 @@ namespace Erapkey.Desktop.Views.Controls
 
         public event Action CloseRequested;
 
-        FrameworkElement IModalDialog.Footer => Footer;
-
         /// <summary>
         /// The cancel button is focused first, so Enter never confirms by accident.
         /// </summary>

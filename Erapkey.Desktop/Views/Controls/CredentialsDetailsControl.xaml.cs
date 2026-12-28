@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 
@@ -80,6 +81,17 @@ namespace Erapkey.Desktop.Views.Controls
         }
 
         internal void UseDefaultIcon() => CredentialIcon.SetResourceReference(Image.SourceProperty, "DefaultFavIcon");
+
+        /// <summary>
+        /// Hides the clear button of the text box about to get focus. The Fluent template shows it in every focused
+        /// single-line text box without an option to turn it off; in the editor it looks like the dialog's close button.
+        /// </summary>
+        protected override void OnPreviewGotKeyboardFocus(KeyboardFocusChangedEventArgs e)
+        {
+            base.OnPreviewGotKeyboardFocus(e);
+            if (e.NewFocus is TextBox textBox && textBox.Template?.FindName("DeleteButton", textBox) is UIElement clearButton)
+                clearButton.Visibility = Visibility.Collapsed;
+        }
 
         private void CredentialIcon_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
         {

@@ -48,7 +48,6 @@ namespace Erapkey.Desktop.Views.Controls
 
             mainViewModel.ScrollIntoViewRequired += MainViewModel_ScrollIntoViewRequired;
             mainViewModel.PasswordsVM.StatusMessageRequested += Toast.Show;
-            mainViewModel.TrashVM.StatusMessageRequested += Toast.Show;
             mainViewModel.PropertyChanged += ViewModel_PropertyChanged;
 
             DataContext = mainViewModel;
@@ -86,7 +85,6 @@ namespace Erapkey.Desktop.Views.Controls
             var showSettings = ViewModel.SelectedNavigationItem == ViewModel.SettingsNavigation;
             var pageChanged = showSettings != (SettingsHeader.Visibility == Visibility.Visible);
             SettingsHeader.Visibility = showSettings ? Visibility.Visible : Visibility.Collapsed;
-            PageHeading.Visibility = ViewModel.SelectedNavigationItem == ViewModel.TrashNavigation ? Visibility.Visible : Visibility.Collapsed;
 
             if (pageChanged && IsVisible && UiAnimations.ShouldAnimate(this))
                 AnimateNavigation(new Vector(0, 8), 0.85, TimeSpan.FromMilliseconds(160));
@@ -296,7 +294,6 @@ namespace Erapkey.Desktop.Views.Controls
             ViewModel.ScrollIntoViewRequired -= MainViewModel_ScrollIntoViewRequired;
             ViewModel.PropertyChanged -= ViewModel_PropertyChanged;
             ViewModel.PasswordsVM.StatusMessageRequested -= Toast.Show;
-            ViewModel.TrashVM.StatusMessageRequested -= Toast.Show;
         }
 
         /// <summary>

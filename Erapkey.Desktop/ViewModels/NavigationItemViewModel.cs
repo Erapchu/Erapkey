@@ -73,10 +73,16 @@ namespace Erapkey.Desktop.ViewModels
 
         /// <summary>A category: the entries of one type, shown in the same list as all entries.</summary>
         public NavigationItemViewModel(string nameKey, string glyph, CredentialType category, NavigationItemViewModel passwords)
+            : this(nameKey, glyph, passwords)
+        {
+            Category = category;
+        }
+
+        /// <summary>Other entries shown in the same list as all entries, such as the deleted ones.</summary>
+        public NavigationItemViewModel(string nameKey, string glyph, NavigationItemViewModel passwords)
         {
             _nameKey = nameKey;
             _glyph = glyph;
-            Category = category;
             _lazyContent = passwords._lazyContent;
             PropertyChangedEventManager.AddHandler(LocalizationManager.Instance, OnLanguageChanged, "Item[]");
         }

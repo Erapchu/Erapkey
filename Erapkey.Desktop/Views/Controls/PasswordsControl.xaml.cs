@@ -135,7 +135,8 @@ namespace Erapkey.Desktop.Views.Controls
         {
             if (e.LeftButton != MouseButtonState.Pressed)
                 _dragCredential = null;
-            if (_dragCredential is not { } credential)
+            // Entries in the trash cannot be moved to a group.
+            if (_dragCredential is not { } credential || DataContext is PasswordsViewModel { IsTrash: true })
                 return;
 
             var offset = e.GetPosition(CredentialsListBox) - _dragStart;

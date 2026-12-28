@@ -163,7 +163,7 @@ Group assignments that point to a missing or deleted group are treated as "no gr
 
 ### Trash
 
-Deleting an entry in the UI moves it to the trash (**Deleted** in the sidebar, `TrashViewModel`). An entry in the trash keeps all its data and its group, but is not shown in the list, the categories, groups, search or the popup: `CredentialsCryptoService.Credentials` leaves it out, `TrashedCredentials` lists it. From the trash an entry can be restored (one or all) or deleted for good (one, or **Empty trash**).
+Deleting an entry in the UI moves it to the trash (**Deleted** in the sidebar: the same list and details card as other entries, read-only, `PasswordsViewModel.IsTrash` and `TrashViewModel`). An entry in the trash keeps all its data and its group, but is not shown in the list, the categories, groups, search or the popup: `CredentialsCryptoService.Credentials` leaves it out, `TrashedCredentials` lists it. From the trash an entry can be restored (one or all) or deleted for good (one, or **Empty trash**).
 
 Entries are deleted for good `PasswordVault.TrashRetention` (30 days) after they were moved to the trash. This happens when the vault is unlocked and when the **Deleted** page is opened, as a regular deletion with a tombstone, so it spreads on sync.
 

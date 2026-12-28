@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy Policy — Erapkey</title>
+  <link rel="icon" href="favicon.ico">
+  <link rel="alternate" hreflang="en" href="privacy.html">
+  <link rel="alternate" hreflang="ru" href="ru/privacy.html">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="./"><img src="favicon.ico" alt="">Erapkey</a>
+      <nav class="site-nav">
+        <a href="terms.html">Terms of Service</a>
+        <a class="lang" href="ru/privacy.html" hreflang="ru" lang="ru">RU</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap legal">
+    <h1>Privacy Policy</h1>
+    <p class="hint">Last updated <time datetime="2026-12-28">December 28, 2026</time></p>
+    <p>Erapkey is a Windows password manager. Your vault lives on your device. You can use it without a cloud account. The project does not operate a central vault server.</p>
+    <h2>What stays on your device</h2>
+    <p>The vault can contain logins, passwords and their history, website addresses, notes, one-time password secrets, passkeys and SSH keys. Erapkey encrypts the contents of <code>erapkey.dat</code> locally with a random AES-256-GCM key. It uses Argon2id to derive a key from your master password to protect the vault key. Optional Windows Hello unlock keeps a separate Windows-protected copy of the vault key on this device.</p>
+    <p>Erapkey decrypts the vault in memory when you unlock it. Settings, logs, cached website icons and public SSH key files are stored separately and do not have the vault’s encryption. Automatic backups preserve the encrypted vault as it was, including the password required to open it. Erapkey keeps the newest 20 when it creates a backup.</p>
+    <h2 id="google">Google Drive and account information</h2>
+    <p>When you connect Google Drive under <strong>Settings → Cloud Sync</strong>, Erapkey requests two permissions through Google’s sign-in page.</p>
+    <ul>
+      <li><code>drive.file</code> covers files created by or explicitly shared with the app. Erapkey looks for <code>erapkey.dat</code>, reads file metadata such as its ID and checksum to detect changes, downloads the file and creates or updates it as needed. It does not request full Drive access.</li>
+      <li><code>userinfo.profile</code> returns basic profile information, which can include your Google account ID, name, picture URL and locale. Erapkey uses the name and picture to show which account is connected. It clears that display on sign-out.</li>
+    </ul>
+    <p>Sync merges changes on your device and sends the encrypted vault over HTTPS to your own account. The provider can see file metadata such as name, size and timestamps. Erapkey does not send your master password or unencrypted vault to the provider. If you also sync with Yandex Disk, the merged vault can reach both accounts. Yandex access covers the app folder and profile information for the account display.</p>
+    <h2>OAuth tokens</h2>
+    <p>You sign in with the provider. Erapkey uses an access token for API requests and a refresh token to renew access without another sign-in. It stores these separately from the vault in <code>googleDrive.token</code> or <code>yandexDisk.token</code>, protected by Windows DPAPI for the current Windows user. They remain locally across vault locks and restarts until removed or replaced. They are never synced with the vault.</p>
+    <h2 id="delete">Delete data or revoke access</h2>
+    <ul>
+      <li><strong>Delete one entry.</strong> Permanently remove it from Deleted or wait for cleanup on unlock or opening Deleted after 30 days. Sync each account and device. An ID and deletion time remain in the vault to propagate the deletion. Older backups can still contain the entry.</li>
+      <li><strong>Disconnect.</strong> Choose Sign out under Settings → Cloud Sync on each device. Erapkey requests revocation and removes local tokens on successful sign-out. To verify or revoke access independently, open <a href="https://myaccount.google.com/connections">Google Account connections</a>, select Erapkey and remove access. For Yandex, revoke access in your account settings. Revoking access leaves existing files in place.</li>
+      <li><strong>Remove all copies.</strong> Disconnect all devices first to prevent another upload. Delete <code>erapkey.dat</code> from each cloud account and empty its trash. Close Erapkey and delete <code>%LOCALAPPDATA%\Erapkey</code> on each PC, including backups, tokens, settings, cache and logs. Remove the extension and any separate exports or backups. Check your providers’ retention rules for file versions and recovery copies. Deleting the last usable copy is irreversible.</li>
+    </ul>
+    <h2>Other connections</h2>
+    <p>Even without cloud sync, displaying a login can send its website hostname to Google’s favicon service to fetch an icon. Erapkey caches the hostname and icon locally. The request excludes the login and password. GitHub hosts this site and supplies app updates. These services receive network information such as your IP address.</p>
+    <p>The paired browser extension communicates locally with Erapkey to match sites and fill credentials. A filled page can read those values. Other apps may read items you copy to the clipboard.</p>
+    <h2>Google API data and Limited Use</h2>
+    <p>Erapkey’s use and transfer of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements. Erapkey uses this information only for the account display and synchronization described above. It does not sell it, use it for advertising, credit decisions or training general AI models, or give project maintainers routine access to it. Transfers and human access are limited to cases permitted by that policy.</p>
+    <h2>Changes and contact</h2>
+    <p>We will post revisions here with an updated date. For general questions, contact the project through <a href="https://github.com/Erapchu/Erapkey/issues">GitHub Issues</a>. This forum is public. Do not post personal information, passwords, tokens, logs or vault files.</p>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <a href="./">Erapkey</a>
+      <span><a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms of Service</a></span>
+    </div>
+  </footer>
+</body>
+</html>

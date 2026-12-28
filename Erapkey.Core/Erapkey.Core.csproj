@@ -12,7 +12,6 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Erapkey" />
     <InternalsVisibleTo Include="Erapkey.Core.Tests" />
-    <InternalsVisibleTo Include="Erapkey.WinUI" />
   </ItemGroup>
 
   <ItemGroup>

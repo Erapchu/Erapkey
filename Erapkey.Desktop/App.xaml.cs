@@ -85,11 +85,8 @@ namespace Erapkey.Desktop
             // After the first unlock closing the window only hides it to the notification area.
             _window = new MainWindow(_settings, () => _unlockedOnce && !_exiting);
             MainWindow = _window;
-            _window.Closing += (_, args) =>
-            {
-                if (!args.Cancel)
-                    SaveWindowState();
-            };
+            // Also when the window only hides: for the user it is closed.
+            _window.Closing += (_, _) => SaveWindowState();
             _window.Closed += (_, _) => Quit();
             _window.ContentRendered += OnFirstRender;
             ShowUnlock();
@@ -310,7 +307,7 @@ namespace Erapkey.Desktop
 
         /// <summary>
         /// Writes the window's size and position and what changed in the vault's view (sort, theme, language, pane widths).
-        /// Happens when the vault locks and when the application leaves.
+        /// Happens when the window closes or hides, when the vault locks and when the application leaves.
         /// </summary>
         private void SaveWindowState()
         {

@@ -1010,7 +1010,7 @@ namespace Erapkey.Language.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Its passwords stay in All passwords..
+        ///   Looks up a localized string similar to Its entries stay in All entries..
         /// </summary>
         public static string DeletePasswordGroupHint {
             get {
@@ -1019,7 +1019,7 @@ namespace Erapkey.Language.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Delete “{0}”? Its passwords will be available in All passwords..
+        ///   Looks up a localized string similar to Delete “{0}”? Its entries stay in All entries..
         /// </summary>
         public static string DeletePasswordGroupConfirmation {
             get {
@@ -1843,15 +1843,6 @@ namespace Erapkey.Language.Properties {
         public static string PasswordChangeFailed {
             get {
                 return ResourceManager.GetString("PasswordChangeFailed", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Group actions.
-        /// </summary>
-        public static string PasswordGroupActions {
-            get {
-                return ResourceManager.GetString("PasswordGroupActions", resourceCulture);
             }
         }
         

@@ -125,21 +125,34 @@
                     </DockPanel>
                 </StackPanel>
             </Border>
-            <Border Margin="0,8,0,0" Style="{StaticResource Card}">
-                <StackPanel>
+            <Expander x:Name="BrowserExpander" Margin="0,8,0,0" Padding="16" HorizontalContentAlignment="Stretch"
+                      AutomationProperties.Name="{Binding [BrowserExtension], Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay}">
+                <Expander.Header>
                     <DockPanel>
-                        <controls:ToggleSwitch x:Name="BrowserToggle" DockPanel.Dock="Right" Margin="12,0,0,0"
+                        <controls:ToggleSwitch x:Name="BrowserToggle" DockPanel.Dock="Right" Margin="12,0"
                                       VerticalAlignment="Center"
                                       AutomationProperties.LabeledBy="{Binding ElementName=BrowserLabel}"
                                       IsChecked="{Binding BrowserIntegrationEnabled, Mode=TwoWay}" />
-                        <Label x:Name="BrowserLabel" Padding="0" VerticalAlignment="Center" FontWeight="SemiBold"
-                               Target="{Binding ElementName=BrowserToggle}"
-                               Content="{Binding [BrowserExtension], Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay}" />
+                        <StackPanel VerticalAlignment="Center">
+                            <Label x:Name="BrowserLabel" Padding="0" FontWeight="SemiBold"
+                                   Target="{Binding ElementName=BrowserToggle}"
+                                   Content="{Binding [BrowserExtension], Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay}" />
+                            <TextBlock Margin="0,4,0,0" FontSize="12" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                       Text="{Binding [BrowserExtensionDescription], Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay}" />
+                        </StackPanel>
                     </DockPanel>
-                    <TextBlock Margin="0,4,0,0" FontSize="12" TextWrapping="Wrap"
-                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                               Text="{Binding [BrowserExtensionDescription], Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay}" />
-                    <StackPanel Margin="0,8,0,0" Visibility="{Binding BrowserIntegrationEnabled, Converter={StaticResource BooleanToVisibilityConverter}}">
+                </Expander.Header>
+                <StackPanel>
+                    <TextBlock>
+                        <Hyperlink NavigateUri="https://github.com/Erapchu/Erapkey/releases/latest/download/Erapkey.Extension.zip"
+                                   RequestNavigate="OpenLink">
+                            <Run Text="{Binding [BrowserExtensionDownload], Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay}" />
+                        </Hyperlink>
+                    </TextBlock>
+                    <TextBlock Margin="0,8,0,0" TextWrapping="Wrap"
+                               Text="{Binding [BrowserExtensionInstall], Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay}" />
+                    <StackPanel Margin="0,16,0,0" Visibility="{Binding BrowserIntegrationEnabled, Converter={StaticResource BooleanToVisibilityConverter}}">
                         <TextBlock FontWeight="SemiBold"
                                    Text="{Binding [PairedBrowsers], Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay}" />
                         <TextBlock Margin="0,4,0,0" Visibility="Collapsed" TextWrapping="Wrap"
@@ -173,20 +186,25 @@
                         </ItemsControl>
                     </StackPanel>
                 </StackPanel>
-            </Border>
-            <Border Margin="0,8,0,0" Style="{StaticResource Card}">
-                <StackPanel>
+            </Expander>
+            <Expander x:Name="BackupsExpander" Margin="0,8,0,0" Padding="16" HorizontalContentAlignment="Stretch"
+                      AutomationProperties.Name="{Binding [Backups], Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay}">
+                <Expander.Header>
                     <DockPanel>
-                        <Button DockPanel.Dock="Right" Margin="12,0,0,0" VerticalAlignment="Center"
+                        <Button DockPanel.Dock="Right" Margin="12,0" VerticalAlignment="Center"
                                 Command="{Binding OpenBackupsFolderCommand}"
                                 Content="{Binding [OpenBackupsFolder], Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay}" />
-                        <TextBlock VerticalAlignment="Center" FontWeight="SemiBold"
-                                   Text="{Binding [Backups], Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay}" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock FontWeight="SemiBold"
+                                       Text="{Binding [Backups], Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay}" />
+                            <TextBlock Margin="0,4,0,0" FontSize="12" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                       Text="{Binding [BackupsDescription], Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay}" />
+                        </StackPanel>
                     </DockPanel>
-                    <TextBlock Margin="0,4,0,0" FontSize="12" TextWrapping="Wrap"
-                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                               Text="{Binding [BackupsDescription], Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay}" />
-                    <TextBlock Margin="0,8,0,0" Visibility="Collapsed"
+                </Expander.Header>
+                <StackPanel>
+                    <TextBlock Visibility="Collapsed"
                                Text="{Binding [NoBackups], Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay}">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
@@ -198,7 +216,7 @@
                             </Style>
                         </TextBlock.Style>
                     </TextBlock>
-                    <ItemsControl Margin="0,4,0,0" ItemsSource="{Binding Backups}">
+                    <ItemsControl Margin="0,-8,0,0" ItemsSource="{Binding Backups}">
                         <ItemsControl.Style>
                             <Style TargetType="ItemsControl">
                                 <Style.Triggers>
@@ -225,7 +243,7 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </StackPanel>
-            </Border>
+            </Expander>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

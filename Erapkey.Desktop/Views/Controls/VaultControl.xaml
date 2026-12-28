@@ -121,69 +121,56 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <DockPanel Margin="12,6,4,4">
-                            <Button DockPanel.Dock="Right" Width="28" Height="28" Padding="0" Background="Transparent" BorderThickness="0" Click="AddGroup_Click"
-                                    AutomationProperties.Name="{Binding [AddPasswordGroup], Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay}"
-                                    ToolTip="{Binding [AddPasswordGroup], Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay}">
-                                <TextBlock Style="{StaticResource SymbolText}" FontSize="12" Text="&#xE710;" />
-                            </Button>
-                            <TextBlock VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                       Text="{Binding [PasswordGroups], Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay}" />
-                        </DockPanel>
+                        <TextBlock Margin="12,10,4,6" FontSize="12" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                   Text="{Binding [PasswordGroups], Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay}" />
                         <ItemsControl ItemsSource="{Binding GroupNavigation}" Focusable="False">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border x:Name="GroupRow" Style="{StaticResource NavigationRow}"
+                                    <Border Style="{StaticResource NavigationRow}"
                                             AllowDrop="True" DragOver="Group_DragOver" DragLeave="Group_DragLeave" Drop="Group_Drop">
-                                        <Grid>
-                                            <Button Style="{StaticResource NavigationButton}" Padding="12,7,36,7"
-                                                    Content="{Binding}" ContentTemplate="{StaticResource NavigationItemTemplate}"
-                                                    Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=controls:VaultControl}}" CommandParameter="{Binding}" />
-                                            <Button Width="28" Height="28" Margin="0,0,4,0" Padding="0"
-                                                    HorizontalAlignment="Right" Background="Transparent" BorderThickness="0" Click="GroupMenu_Click"
-                                                    AutomationProperties.Name="{Binding [PasswordGroupActions], Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay}"
-                                                    ToolTip="{Binding [PasswordGroupActions], Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay}">
-                                                <TextBlock Style="{StaticResource SymbolText}" FontSize="13" Text="&#xE712;" />
-                                                <Button.ContextMenu>
-                                                    <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
-                                                        <MenuItem Header="{Binding [Edit], Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay}"
-                                                                  Click="EditGroup_Click" />
-                                                        <MenuItem Header="{Binding [Delete], Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay}"
-                                                                  Click="DeleteGroup_Click" />
-                                                    </ContextMenu>
-                                                </Button.ContextMenu>
-                                                <Button.Style>
-                                                    <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                                        <Setter Property="Opacity" Value="0" />
-                                                        <Setter Property="IsHitTestVisible" Value="False" />
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding IsMouseOver, ElementName=GroupRow}" Value="True">
-                                                                <Setter Property="Opacity" Value="1" />
-                                                                <Setter Property="IsHitTestVisible" Value="True" />
-                                                            </DataTrigger>
-                                                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                                                <Setter Property="Opacity" Value="1" />
-                                                                <Setter Property="IsHitTestVisible" Value="True" />
-                                                            </Trigger>
-                                                            <DataTrigger Binding="{Binding ContextMenu.IsOpen, RelativeSource={RelativeSource Self}}" Value="True">
-                                                                <Setter Property="Opacity" Value="1" />
-                                                                <Setter Property="IsHitTestVisible" Value="True" />
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </Button.Style>
-                                            </Button>
-                                        </Grid>
+                                        <Button Style="{StaticResource NavigationButton}"
+                                                Content="{Binding}" ContentTemplate="{StaticResource NavigationItemTemplate}"
+                                                Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=controls:VaultControl}}" CommandParameter="{Binding}">
+                                            <Button.ContextMenu>
+                                                <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                                                    <MenuItem Header="{Binding [Edit], Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay}"
+                                                              Click="EditGroup_Click">
+                                                        <MenuItem.Icon>
+                                                            <TextBlock Style="{StaticResource SymbolText}" Text="&#xE70F;" />
+                                                        </MenuItem.Icon>
+                                                    </MenuItem>
+                                                    <MenuItem Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                                              Header="{Binding [Delete], Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay}"
+                                                              Click="DeleteGroup_Click">
+                                                        <MenuItem.Icon>
+                                                            <TextBlock Style="{StaticResource SymbolText}" Text="&#xE74D;" />
+                                                        </MenuItem.Icon>
+                                                    </MenuItem>
+                                                </ContextMenu>
+                                            </Button.ContextMenu>
+                                        </Button>
                                     </Border>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+                        <!-- Not a sidebar item: nothing to select, so no data context. -->
+                        <Border DataContext="{x:Null}" Style="{StaticResource NavigationRow}">
+                            <Button Style="{StaticResource NavigationButton}" Click="AddGroup_Click"
+                                    AutomationProperties.Name="{Binding [AddPasswordGroup], Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Style="{StaticResource SymbolText}" Text="&#xE710;" />
+                                    <TextBlock Margin="10,0,0,0" VerticalAlignment="Center"
+                                               Text="{Binding [AddPasswordGroup], Source={x:Static loc:LocalizationManager.Instance}, Mode=OneWay}" />
+                                </StackPanel>
+                            </Button>
+                        </Border>
                     </StackPanel>
                 </ScrollViewer>
             </DockPanel>
             <DockPanel Grid.Column="1" ClipToBounds="True">
-                <TextBlock x:Name="PasswordsHeading" DockPanel.Dock="Top" Margin="2,4,8,8" Height="39"
+                <!-- Only over "Deleted": the lists of entries need no heading. -->
+                <TextBlock x:Name="PageHeading" Visibility="Collapsed" DockPanel.Dock="Top" Margin="2,4,8,8" Height="39"
                            Padding="0,3,0,0" FontSize="24" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
                            AutomationProperties.HeadingLevel="Level1" Text="{Binding SelectedNavigationItem.Name}"
                            ToolTip="{Binding SelectedNavigationItem.Name}" />
@@ -252,18 +239,7 @@
             </DockPanel>
         </Grid>
         <controls:ModalHost x:Name="ModalHost" />
-        <Border
-            x:Name="StatusBanner"
-            Margin="208,8,8,8"
-            HorizontalAlignment="Center"
-            VerticalAlignment="Bottom"
-            Padding="14,8"
-            AutomationProperties.LiveSetting="Polite"
-            Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
-            IsHitTestVisible="False"
-            Style="{StaticResource Card}"
-            Visibility="Collapsed">
-            <TextBlock x:Name="StatusText" />
-        </Border>
+        <!-- Short messages: "Text copied", "moved to Deleted". Over the dialogs too: the editor copies as well. -->
+        <controls:Toast x:Name="Toast" />
     </Grid>
 </UserControl>

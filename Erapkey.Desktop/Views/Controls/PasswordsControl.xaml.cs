@@ -1,7 +1,9 @@
+using Erapkey.Core.Localization;
 using Erapkey.Core.Models;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
@@ -60,6 +62,43 @@ namespace Erapkey.Desktop.Views.Controls
             else
                 await viewModel.AddCommand.ExecuteAsync(type);
         }
+
+        private void PasswordItemContextMenu_Opened(object sender, RoutedEventArgs e)
+        {
+            if (sender is ContextMenu menu && menu.Items.OfType<MenuItem>().FirstOrDefault(item => item.Tag is "MoveToGroup") is { } moveToGroup)
+                FillMoveToGroupMenu(moveToGroup);
+        }
+
+        /// <summary>
+        /// "Move to group" for the selected entries: "No group" and the groups, the one they are in checked.
+        /// Hidden while there are no groups.
+        /// </summary>
+        private void FillMoveToGroupMenu(MenuItem menu)
+        {
+            menu.Items.Clear();
+            if (DataContext is not PasswordsViewModel { GroupOptions.Count: > 1 } viewModel)
+            {
+                menu.Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            menu.Visibility = Visibility.Visible;
+            var ids = CredentialsListBox.SelectedItems.OfType<CredentialViewModel>().Select(item => item.Model.Id).ToArray();
+            var current = viewModel.GetCommonGroup(ids);
+            foreach (var option in viewModel.GroupOptions)
+            {
+                var name = option.IsUngrouped ? LocalizationManager.Instance["NoPasswordGroup"] : option.Name;
+                var header = new StackPanel { Orientation = Orientation.Horizontal };
+                header.Children.Add(CreateSymbol(option.Icon));
+                header.Children.Add(new TextBlock { Text = name, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
+                var item = new MenuItem { Header = header, IsCheckable = true, IsChecked = option == current };
+                AutomationProperties.SetName(item, name);
+                item.Click += async (_, _) => await viewModel.MoveToGroupAsync(ids, option.Id);
+                menu.Items.Add(item);
+            }
+        }
+
+        private TextBlock CreateSymbol(string glyph) => new() { Style = (Style)FindResource("SymbolText"), Text = glyph };
 
         private void EditPasswordMenuItem_Click(object sender, RoutedEventArgs e) => CredentialsDetailsControl.EditCredential();
 

@@ -46,7 +46,7 @@ namespace Erapkey.Desktop.ViewModels
         /// <summary>Entries came back to the vault or the trash changed: the list of entries has to be reloaded.</summary>
         public event Action VaultChanged;
 
-        public event Action<string> StatusMessageRequested;
+        public event Action<string, StatusKind> StatusMessageRequested;
 
         public TrashViewModel(
             CredentialsCryptoService credentialsCryptoService,
@@ -139,7 +139,7 @@ namespace Erapkey.Desktop.ViewModels
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Failed to change the trash.");
-                StatusMessageRequested?.Invoke(LocalizationManager.Instance["SavePasswordVaultFailed"]);
+                StatusMessageRequested?.Invoke(LocalizationManager.Instance["SavePasswordVaultFailed"], StatusKind.Info);
                 return;
             }
             finally
@@ -150,7 +150,7 @@ namespace Erapkey.Desktop.ViewModels
             ShowItems();
             VaultChanged?.Invoke();
             if (status != null)
-                StatusMessageRequested?.Invoke(status);
+                StatusMessageRequested?.Invoke(status, StatusKind.Info);
         }
 
         private void OnLanguageChanged(object sender, PropertyChangedEventArgs e)

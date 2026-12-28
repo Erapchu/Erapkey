@@ -71,9 +71,9 @@ namespace Erapkey.Desktop.ViewModels
 
         public event Action<CredentialViewModel> CredentialSelected;
         public event Action<CredentialViewModel> ScrollIntoViewRequired;
-        public event Action<string> StatusMessageRequested;
+        public event Action<string, StatusKind> StatusMessageRequested;
 
-        internal void ShowStatus(string message) => StatusMessageRequested?.Invoke(message);
+        internal void ShowStatus(string message, StatusKind kind = StatusKind.Info) => StatusMessageRequested?.Invoke(message, kind);
 
         public ObservableCollection<CredentialViewModel> DisplayedCredentials { get; private set; } = new();
         public ListCollectionView GroupedCredentials { get; private set; }
@@ -187,6 +187,34 @@ namespace Erapkey.Desktop.ViewModels
         public bool IsAscending => Order == OrderType.Ascending;
         public bool IsDescending => Order == OrderType.Descending;
 
+        /// <summary>The sort button's text: what the list is sorted by.</summary>
+        public string SortText => LocalizationManager.Instance[Sort.ToString()];
+
+        /// <summary>The sort button's arrow: down for descending (Z–A, newest first), up for ascending.</summary>
+        public string OrderGlyph => IsDescending ? "\uE74B" : "\uE74A";
+
+        /// <summary>The sort button for screen readers and its tooltip: "Sort by: Name, A–Z".</summary>
+        public string SortDescription
+        {
+            get
+            {
+                var direction = (SortByName, IsDescending) switch
+                {
+                    (true, true) => "Descending",
+                    (true, false) => "Ascending",
+                    (false, true) => "NewestFirst",
+                    (false, false) => "OldestFirst"
+                };
+                return $"{LocalizationManager.Instance["SortBy"]}: {SortText}, {LocalizationManager.Instance[direction]}";
+            }
+        }
+
+        private void OnLanguageChanged(object sender, PropertyChangedEventArgs e)
+        {
+            OnPropertyChanged(nameof(SortText));
+            OnPropertyChanged(nameof(SortDescription));
+        }
+
         [RelayCommand]
         private async Task SortByAsync(SortType sort)
         {
@@ -198,6 +226,8 @@ namespace Erapkey.Desktop.ViewModels
             OnPropertyChanged(nameof(SortByName));
             OnPropertyChanged(nameof(SortByCreated));
             OnPropertyChanged(nameof(SortByModified));
+            OnPropertyChanged(nameof(SortText));
+            OnPropertyChanged(nameof(SortDescription));
             await DisplayCredentialsAsync(keepSelection: true);
         }
 
@@ -211,6 +241,8 @@ namespace Erapkey.Desktop.ViewModels
             OnPropertyChanged(nameof(Order));
             OnPropertyChanged(nameof(IsAscending));
             OnPropertyChanged(nameof(IsDescending));
+            OnPropertyChanged(nameof(OrderGlyph));
+            OnPropertyChanged(nameof(SortDescription));
             await DisplayCredentialsAsync(keepSelection: true);
         }
 
@@ -240,6 +272,7 @@ namespace Erapkey.Desktop.ViewModels
                 ? _appSettingsService.Sort
                 : SortType.Name;
             _order = _appSettingsService.Order == OrderType.Descending ? OrderType.Descending : OrderType.Ascending;
+            PropertyChangedEventManager.AddHandler(LocalizationManager.Instance, OnLanguageChanged, "Item[]");
 
             var detailsPaneRatio = _appSettingsService.DetailsPaneRatio;
             if (detailsPaneRatio is > 0 and < 1)
@@ -272,6 +305,13 @@ namespace Erapkey.Desktop.ViewModels
         internal Task<bool> DeleteGroupAsync(PasswordGroup group) =>
             SaveGroupsAsync(() => _credentialsCryptoService.DeleteGroup(group.Id));
 
+        /// <summary>The group all these entries are in, or null when they are in different ones.</summary>
+        internal GroupOption GetCommonGroup(IReadOnlyCollection<Guid> credentialIds)
+        {
+            var groups = credentialIds.Select(id => _credentialsCryptoService.GetGroupId(id)).Distinct().ToList();
+            return groups.Count == 1 ? FindGroupOption(groups[0]) : null;
+        }
+
         internal bool CanMoveToGroup(IReadOnlyCollection<Guid> credentialIds, Guid? groupId) =>
             !IsSavingGroups &&
             (groupId == null || PasswordGroups.Any(group => group.Id == groupId)) &&
@@ -303,7 +343,7 @@ namespace Erapkey.Desktop.ViewModels
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Failed to save password groups.");
-                StatusMessageRequested?.Invoke(LocalizationManager.Instance["SavePasswordGroupsFailed"]);
+                ShowStatus(LocalizationManager.Instance["SavePasswordGroupsFailed"]);
                 return false;
             }
             finally
@@ -619,7 +659,7 @@ namespace Erapkey.Desktop.ViewModels
             if (!await SaveCredentialAsync(() => _credentialsCryptoService.MoveToTrash(credential.Model)))
                 return false;
 
-            StatusMessageRequested?.Invoke(string.Format(LocalizationManager.Instance["MovedToTrash"], credential.NameFieldVM.Value));
+            ShowStatus(string.Format(LocalizationManager.Instance["MovedToTrash"], credential.NameFieldVM.Value));
 
             _credentialVMs.Remove(credential);
             var index = Math.Min(DisplayedCredentials.IndexOf(credential), DisplayedCredentials.Count - 2);
@@ -639,7 +679,7 @@ namespace Erapkey.Desktop.ViewModels
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Failed to save the password vault.");
-                StatusMessageRequested?.Invoke(LocalizationManager.Instance["SavePasswordVaultFailed"]);
+                ShowStatus(LocalizationManager.Instance["SavePasswordVaultFailed"]);
                 return false;
             }
         }
@@ -653,7 +693,7 @@ namespace Erapkey.Desktop.ViewModels
             try
             {
                 WindowsClipboard.SetText(data);
-                StatusMessageRequested?.Invoke(Erapkey.Language.Properties.Resources.TextCopied);
+                ShowStatus(Erapkey.Language.Properties.Resources.TextCopied, StatusKind.Copied);
             }
             catch (Exception ex)
             {
@@ -715,12 +755,12 @@ namespace Erapkey.Desktop.ViewModels
             }
             catch (System.IO.FileNotFoundException)
             {
-                StatusMessageRequested?.Invoke(LocalizationManager.Instance["SshClientMissing"]);
+                ShowStatus(LocalizationManager.Instance["SshClientMissing"]);
             }
             catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
             {
                 _logger.LogError(ex, "Failed to start the SSH connection");
-                StatusMessageRequested?.Invoke(string.Format(LocalizationManager.Instance["ConnectSshFailed"], ex.Message));
+                ShowStatus(string.Format(LocalizationManager.Instance["ConnectSshFailed"], ex.Message));
             }
         }
 

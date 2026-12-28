@@ -5,7 +5,7 @@ Erapkey is a Windows password manager with a local encrypted vault, a browser ex
 ## Features
 
 - Create, edit, delete, search and sort credentials. Each entry can contain a name, login, password, website, notes and additional fields.
-- Organize credentials into custom groups. Select a group in the sidebar to filter the list, or drag one or more selected entries onto a group to move them.
+- Organize credentials into custom groups. Select a group in the sidebar to filter the list, or move one or more selected entries to a group: drag them onto it or choose **Move to group** in the menu of an entry.
 - Copy credentials to the clipboard, show or hide passwords, and open saved websites in a browser.
 - Generate and copy time-based one-time passwords (TOTP) from a saved entry.
 - Keep SSH keys and SSH hosts. The built-in SSH agent lets `ssh`, `git` and other OpenSSH clients sign in with the keys of the vault, asking for confirmation before each use; a host copies a ready `ssh` command. See [docs/ssh-agent.md](docs/ssh-agent.md).

@@ -1,4 +1,6 @@
+using Erapkey.Desktop.Views.Helpers;
 using System.Windows.Controls;
+using System.Windows.Navigation;
 
 namespace Erapkey.Desktop.Views.Controls
 {
@@ -8,5 +10,7 @@ namespace Erapkey.Desktop.Views.Controls
         {
             InitializeComponent();
         }
+
+        private void OpenLink(object sender, RequestNavigateEventArgs e) => ExternalLink.Open(e);
     }
 }

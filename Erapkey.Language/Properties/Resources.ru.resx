@@ -384,17 +384,14 @@
   <data name="EditPasswordGroup" xml:space="preserve">
     <value>Изменить группу</value>
   </data>
-  <data name="PasswordGroupActions" xml:space="preserve">
-    <value>Действия с группой</value>
-  </data>
   <data name="DeletePasswordGroup" xml:space="preserve">
     <value>Удалить группу</value>
   </data>
   <data name="DeletePasswordGroupHint" xml:space="preserve">
-    <value>Её пароли останутся в разделе «Все пароли».</value>
+    <value>Её записи останутся в разделе «Все записи».</value>
   </data>
   <data name="DeletePasswordGroupConfirmation" xml:space="preserve">
-    <value>Удалить группу «{0}»? Её пароли останутся в разделе «Все пароли».</value>
+    <value>Удалить группу «{0}»? Её записи останутся в разделе «Все записи».</value>
   </data>
   <data name="SavePasswordGroupsFailed" xml:space="preserve">
     <value>Не удалось сохранить изменения групп.</value>

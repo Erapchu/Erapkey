@@ -364,17 +364,14 @@
   <data name="EditPasswordGroup" xml:space="preserve">
     <value>Edit group</value>
   </data>
-  <data name="PasswordGroupActions" xml:space="preserve">
-    <value>Group actions</value>
-  </data>
   <data name="DeletePasswordGroup" xml:space="preserve">
     <value>Delete group</value>
   </data>
   <data name="DeletePasswordGroupHint" xml:space="preserve">
-    <value>Its passwords stay in All passwords.</value>
+    <value>Its entries stay in All entries.</value>
   </data>
   <data name="DeletePasswordGroupConfirmation" xml:space="preserve">
-    <value>Delete “{0}”? Its passwords will be available in All passwords.</value>
+    <value>Delete “{0}”? Its entries stay in All entries.</value>
   </data>
   <data name="SavePasswordGroupsFailed" xml:space="preserve">
     <value>Couldn't save changes to password groups.</value>

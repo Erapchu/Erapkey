@@ -28,7 +28,6 @@ namespace Erapkey.Desktop.Views.Controls
     {
         private readonly AppSettingsService _appSettingsService;
         private readonly UpdateService _updateService;
-        private readonly DispatcherTimer _statusTimer = new() { Interval = TimeSpan.FromSeconds(3) };
         private CloudSyncControl _cloudSyncControl;
         private SecurityControl _securityControl;
         private AppearanceControl _appearanceControl;
@@ -48,10 +47,9 @@ namespace Erapkey.Desktop.Views.Controls
             _updateService = updateService;
 
             mainViewModel.ScrollIntoViewRequired += MainViewModel_ScrollIntoViewRequired;
-            mainViewModel.PasswordsVM.StatusMessageRequested += ShowStatusMessage;
-            mainViewModel.TrashVM.StatusMessageRequested += ShowStatusMessage;
+            mainViewModel.PasswordsVM.StatusMessageRequested += Toast.Show;
+            mainViewModel.TrashVM.StatusMessageRequested += Toast.Show;
             mainViewModel.PropertyChanged += ViewModel_PropertyChanged;
-            _statusTimer.Tick += StatusTimer_Tick;
 
             DataContext = mainViewModel;
         }
@@ -88,7 +86,7 @@ namespace Erapkey.Desktop.Views.Controls
             var showSettings = ViewModel.SelectedNavigationItem == ViewModel.SettingsNavigation;
             var pageChanged = showSettings != (SettingsHeader.Visibility == Visibility.Visible);
             SettingsHeader.Visibility = showSettings ? Visibility.Visible : Visibility.Collapsed;
-            PasswordsHeading.Visibility = showSettings ? Visibility.Collapsed : Visibility.Visible;
+            PageHeading.Visibility = ViewModel.SelectedNavigationItem == ViewModel.TrashNavigation ? Visibility.Visible : Visibility.Collapsed;
 
             if (pageChanged && IsVisible && UiAnimations.ShouldAnimate(this))
                 AnimateNavigation(new Vector(0, 8), 0.85, TimeSpan.FromMilliseconds(160));
@@ -105,18 +103,9 @@ namespace Erapkey.Desktop.Views.Controls
                 await ViewModel.AddGroupAsync(dialog.Group);
         }
 
-        /// <summary>The group's "..." button that opened the context menu holding <paramref name="menuItem"/>.</summary>
-        private static FrameworkElement GetMenuButton(FrameworkElement menuItem) =>
+        /// <summary>The group's row on which the context menu holding <paramref name="menuItem"/> opened.</summary>
+        private static FrameworkElement GetMenuRow(FrameworkElement menuItem) =>
             (menuItem.Parent as ContextMenu)?.PlacementTarget as FrameworkElement;
-
-        private void GroupMenu_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is Button { ContextMenu: { } menu } button)
-            {
-                menu.PlacementTarget = button;
-                menu.IsOpen = true;
-            }
-        }
 
         private async void EditGroup_Click(object sender, RoutedEventArgs e)
         {
@@ -125,7 +114,7 @@ namespace Erapkey.Desktop.Views.Controls
                 return;
 
             var dialog = new PasswordGroupDialog(group);
-            await ModalHost.ShowDialogAsync(dialog, GetMenuButton(menuItem));
+            await ModalHost.ShowDialogAsync(dialog, GetMenuRow(menuItem));
             if (dialog.Group != null)
                 await ViewModel.EditGroupAsync(item, dialog.Group);
         }
@@ -136,10 +125,10 @@ namespace Erapkey.Desktop.Views.Controls
                 sender is not FrameworkElement { DataContext: NavigationItemViewModel { Group: { } group } item } menuItem)
                 return;
 
-            var menuButton = GetMenuButton(menuItem);
+            var row = GetMenuRow(menuItem);
             var loc = LocalizationManager.Instance;
             var choice = await MessageDialog.ShowAsync(loc["DeletePasswordGroup"],
-                string.Format(loc["DeletePasswordGroupConfirmation"], group.Name), MessageDialogButtons.YesNo, "\uE74D", menuButton);
+                string.Format(loc["DeletePasswordGroupConfirmation"], group.Name), MessageDialogButtons.YesNo, "\uE74D", row);
             if (choice == DialogChoice.Yes)
                 await ViewModel.DeleteGroupAsync(item);
         }
@@ -297,31 +286,17 @@ namespace Erapkey.Desktop.Views.Controls
                 passwordsControl.CredentialsListBox.ScrollIntoView(credVM);
         }
 
-        private void ShowStatusMessage(string message)
-        {
-            StatusText.Text = message;
-            StatusBanner.Visibility = Visibility.Visible;
-            _statusTimer.Stop();
-            _statusTimer.Start();
-        }
-
-        private void StatusTimer_Tick(object sender, EventArgs e)
-        {
-            _statusTimer.Stop();
-            StatusBanner.Visibility = Visibility.Collapsed;
-        }
-
         internal void SelectCredential(Guid id) => ViewModel?.SelectCredential(id);
 
         /// <summary>Closes the dialogs and detaches from the view models when the vault locks.</summary>
         internal void CloseForVaultLock()
         {
             ModalHost.Dismiss();
-            _statusTimer.Stop();
+            Toast.Dismiss();
             ViewModel.ScrollIntoViewRequired -= MainViewModel_ScrollIntoViewRequired;
             ViewModel.PropertyChanged -= ViewModel_PropertyChanged;
-            ViewModel.PasswordsVM.StatusMessageRequested -= ShowStatusMessage;
-            ViewModel.TrashVM.StatusMessageRequested -= ShowStatusMessage;
+            ViewModel.PasswordsVM.StatusMessageRequested -= Toast.Show;
+            ViewModel.TrashVM.StatusMessageRequested -= Toast.Show;
         }
 
         /// <summary>

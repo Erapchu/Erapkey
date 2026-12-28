@@ -14,10 +14,7 @@ jobs:
     if: github.ref == 'refs/heads/master'
     runs-on: windows-latest
     env:
-      PROJECT_PATH: .\Erapkey.WinUI\Erapkey.WinUI.csproj
-      # A folder, not a single file: the Windows App SDK is not bundled into one. The csproj compiles
-      # a Release publish with Native AOT.
-      PUBLISH_FLAGS: /p:PublishSingleFile=false
+      PROJECT_PATH: .\Erapkey.Desktop\Erapkey.Desktop.csproj
       PUBLISH_DIR: ${{ github.workspace }}\publish\
       CONFIGURATION: Release
     steps:
@@ -69,11 +66,11 @@ jobs:
         }
         $settings = @{ GoogleDriveConfig = @{ ClientId = $env:GOOGLE_CLIENT_ID; ClientSecret = $env:GOOGLE_CLIENT_SECRET } }
         if ($env:YANDEX_CLIENT_ID) { $settings.YandexDiskConfig = @{ ClientId = $env:YANDEX_CLIENT_ID } }
-        @{ Settings = $settings } | ConvertTo-Json -Depth 5 | Set-Content -Path .\Erapkey.WinUI\settings.secrets.json -Encoding utf8
+        @{ Settings = $settings } | ConvertTo-Json -Depth 5 | Set-Content -Path .\Erapkey.Desktop\settings.secrets.json -Encoding utf8
     - name: Publish application
       if: steps.version.outputs.published == 'false'
       run: |
-        msbuild $env:PROJECT_PATH /t:Publish /p:Configuration=$env:CONFIGURATION /p:RuntimeIdentifier=win-x64 /p:SelfContained=true $env:PUBLISH_FLAGS.Split(' ') "/p:PublishDir=$env:PUBLISH_DIR"
+        msbuild $env:PROJECT_PATH /t:Publish /p:Configuration=$env:CONFIGURATION /p:RuntimeIdentifier=win-x64 /p:SelfContained=true /p:PublishReadyToRun=true /p:PublishSingleFile=true "/p:PublishDir=$env:PUBLISH_DIR"
     - name: Install Velopack CLI
       if: steps.version.outputs.published == 'false'
       run: dotnet tool install -g vpk --version 1.2.161
@@ -100,7 +97,7 @@ jobs:
         --mainExe Erapkey.exe
         --packTitle Erapkey
         --packAuthors "Andrey Nasonov"
-        --icon .\Erapkey.WinUI\Assets\pass-man.ico
+        --icon .\Erapkey.Desktop\Resources\pass-man.ico
         --outputDir .\Releases
     - name: Upload GitHub Release
       if: steps.version.outputs.published == 'false'

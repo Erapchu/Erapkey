@@ -96,7 +96,7 @@ Every write goes to a temporary file `erapkey.dat.<guid>.tmp` and is flushed to 
 | 6 | Adds SSH hosts: `Credential.Host`. |
 
 - A vault with a newer `Version` than the application supports is rejected, both locally and on sync. Builds that only know version 1 cannot open a version 2 vault. This is intentional: an old build would drop `DeletedCredentials` on its next write and deleted credentials would return. For the same reason builds that only know version 2 cannot open a version 3 vault: they would not find the login fields, which moved into `Login`, and would drop the SSH key data. Builds that only know version 3 cannot open a version 4 vault: they would drop card data. Builds that only know version 4 cannot open a version 5 vault: they would show entries in the trash as regular ones and drop the trash state. Builds that only know version 5 cannot open a version 6 vault: they would drop host data.
-- Such a vault is reported as written by a newer Erapkey (`UnsupportedVaultVersionException`): the unlock window and sync ask to update Erapkey instead of asking for another password. Erapkey 1.x cannot tell the two apart and keeps asking for the password of a newer cloud copy; it does not change the copy.
+- Such a vault is reported as written by a newer Erapkey (`UnsupportedVaultVersionException`): the unlock screen and sync ask to update Erapkey instead of asking for another password. Erapkey 1.x cannot tell the two apart and keeps asking for the password of a newer cloud copy; it does not change the copy.
 - Older vaults are upgraded in memory and written as the current version on the next change. For versions before 3, `LoginField`, `PasswordField`, `SiteField`, `Totp` and `PasswordHistory` of every credential are moved into a `Login` object before the JSON is read. This happens in `ReadVault`, so the local vault, backups and the cloud copy are all converted.
 - A missing collection is read as empty; an explicit `null` makes the file invalid.
 
@@ -133,10 +133,10 @@ Merge, tombstones, groups and backups do not depend on the type: an entry wins o
 1. A value in `CredentialType` and a data class (for example `CardData`) with a `Clone` method.
 2. A property on `Credential`, a line in `EnsureTypeData` and in `Clone`.
 3. A new vault `Version`, so that older builds refuse the vault instead of dropping the new block.
-4. UI, in `Erapkey.WinUI`:
-   - a class in `ViewModels/EntryData.cs` derived from `EntryData` (list subtitle, glyph, searchable texts) and a case in the `EntryViewModel` constructor;
-   - a view in `Views/EntryDetails.xaml` and an editor in `Views/EntryEditorDialog.xaml`, as `DataTemplate`s picked by `EntryTemplateSelector`;
-   - an item in the **New item** menu (`Views/PasswordsPage.xaml`), a category in the sidebar (`MainViewModel`) and strings.
+4. UI, in `Erapkey.Desktop`:
+   - a view model in `ViewModels/Entries` derived from `CredentialDataViewModel` (list subtitle, glyph, searchable texts) and a case in `CredentialViewModel.CreateData`;
+   - a view and an editor in `Views/Controls/Entries`, registered as `DataTemplate`s for the view model in `CredentialsDetailsControl.xaml`;
+   - an item in the **New item** menu (`PasswordsControl.xaml`), a category in the sidebar (`MainWindowViewModel.CategoryNavigation`) and strings.
 
    The sidebar selects one filter at a time: all entries, a category (entry type) or a group. In a category the add button creates an entry of that type at once; elsewhere it asks for the type.
 

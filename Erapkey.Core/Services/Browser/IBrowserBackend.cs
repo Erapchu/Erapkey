@@ -12,13 +12,13 @@ namespace Erapkey.Core.Services.Browser
     /// <param name="Code">The six digits the extension shows too.</param>
     public sealed record BrowserPairingRequest(string Name, string Browser, string Code);
 
-    /// <summary>What the browser server needs from the application. Implemented by <see cref="BrowserBackend"/>.</summary>
+    /// <summary>What the browser server needs from the application. Implemented by Erapkey.Desktop.</summary>
     public interface IBrowserBackend
     {
         /// <summary>Entries of the unlocked vault (not in the trash), or null while it is locked.</summary>
         Task<IReadOnlyList<Credential>> GetCredentialsAsync(CancellationToken cancellationToken);
 
-        /// <summary>Shows the unlock window and waits up to a minute; true when the vault is unlocked.</summary>
+        /// <summary>Shows the unlock screen and waits up to a minute; true when the vault is unlocked.</summary>
         Task<bool> UnlockAsync(CancellationToken cancellationToken);
 
         /// <summary>Asks the user to allow a browser; false when denied or not answered in time.</summary>

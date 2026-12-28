@@ -61,6 +61,15 @@ namespace Erapkey.Language.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Abort.
+        /// </summary>
+        public static string Abort {
+            get {
+                return ResourceManager.GetString("Abort", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to About.
         /// </summary>
         public static string About {
@@ -88,6 +97,15 @@ namespace Erapkey.Language.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Could not open the link in your browser..
+        /// </summary>
+        public static string AboutOpenLinkFailed {
+            get {
+                return ResourceManager.GetString("AboutOpenLinkFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Erapkey on GitHub.
         /// </summary>
         public static string AboutProjectLink {
@@ -97,20 +115,20 @@ namespace Erapkey.Language.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to New entry.
-        /// </summary>
-        public static string AddEntryTitle {
-            get {
-                return ResourceManager.GetString("AddEntryTitle", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Add group.
         /// </summary>
         public static string AddPasswordGroup {
             get {
                 return ResourceManager.GetString("AddPasswordGroup", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All files.
+        /// </summary>
+        public static string AllFiles {
+            get {
+                return ResourceManager.GetString("AllFiles", resourceCulture);
             }
         }
         
@@ -596,15 +614,6 @@ namespace Erapkey.Language.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Close.
-        /// </summary>
-        public static string CloseDialog {
-            get {
-                return ResourceManager.GetString("CloseDialog", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Google Drive and Yandex Disk.
         /// </summary>
         public static string CloudProviders {
@@ -929,15 +938,6 @@ namespace Erapkey.Language.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Delete “{0}”?.
-        /// </summary>
-        public static string DeleteEntryQuestion {
-            get {
-                return ResourceManager.GetString("DeleteEntryQuestion", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Delete permanently.
         /// </summary>
         public static string DeleteForever {
@@ -965,11 +965,29 @@ namespace Erapkey.Language.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Its passwords stay in All passwords..
+        ///   Looks up a localized string similar to Delete item?.
         /// </summary>
-        public static string DeletePasswordGroupHint {
+        public static string DeleteItem {
             get {
-                return ResourceManager.GetString("DeletePasswordGroupHint", resourceCulture);
+                return ResourceManager.GetString("DeleteItem", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete group.
+        /// </summary>
+        public static string DeletePasswordGroup {
+            get {
+                return ResourceManager.GetString("DeletePasswordGroup", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete “{0}”? Its entries stay in All entries..
+        /// </summary>
+        public static string DeletePasswordGroupConfirmation {
+            get {
+                return ResourceManager.GetString("DeletePasswordGroupConfirmation", resourceCulture);
             }
         }
         
@@ -979,6 +997,15 @@ namespace Erapkey.Language.Properties {
         public static string Descending {
             get {
                 return ResourceManager.GetString("Descending", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Details.
+        /// </summary>
+        public static string Details {
+            get {
+                return ResourceManager.GetString("Details", resourceCulture);
             }
         }
         
@@ -1006,15 +1033,6 @@ namespace Erapkey.Language.Properties {
         public static string Edit {
             get {
                 return ResourceManager.GetString("Edit", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Edit entry.
-        /// </summary>
-        public static string EditEntryTitle {
-            get {
-                return ResourceManager.GetString("EditEntryTitle", resourceCulture);
             }
         }
         
@@ -1370,6 +1388,15 @@ namespace Erapkey.Language.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Ignore.
+        /// </summary>
+        public static string Ignore {
+            get {
+                return ResourceManager.GetString("Ignore", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Import from file.
         /// </summary>
         public static string ImportSshKey {
@@ -1555,6 +1582,15 @@ namespace Erapkey.Language.Properties {
         public static string Name {
             get {
                 return ResourceManager.GetString("Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Name: {0}.
+        /// </summary>
+        public static string Name0 {
+            get {
+                return ResourceManager.GetString("Name0", resourceCulture);
             }
         }
         
@@ -2029,6 +2065,15 @@ namespace Erapkey.Language.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Retry.
+        /// </summary>
+        public static string Retry {
+            get {
+                return ResourceManager.GetString("Retry", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Save.
         /// </summary>
         public static string Save {
@@ -2299,6 +2344,15 @@ namespace Erapkey.Language.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to SSH keys.
+        /// </summary>
+        public static string SshKeyFiles {
+            get {
+                return ResourceManager.GetString("SshKeyFiles", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to The file is too large to be an SSH key..
         /// </summary>
         public static string SshKeyFileTooLarge {
@@ -2394,6 +2448,24 @@ namespace Erapkey.Language.Properties {
         public static string Theme {
             get {
                 return ResourceManager.GetString("Theme", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Off.
+        /// </summary>
+        public static string ToggleSwitchOff {
+            get {
+                return ResourceManager.GetString("ToggleSwitchOff", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to On.
+        /// </summary>
+        public static string ToggleSwitchOn {
+            get {
+                return ResourceManager.GetString("ToggleSwitchOn", resourceCulture);
             }
         }
         
@@ -2817,15 +2889,6 @@ namespace Erapkey.Language.Properties {
         public static string Yes {
             get {
                 return ResourceManager.GetString("Yes", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Yes, delete.
-        /// </summary>
-        public static string YesDelete {
-            get {
-                return ResourceManager.GetString("YesDelete", resourceCulture);
             }
         }
     }

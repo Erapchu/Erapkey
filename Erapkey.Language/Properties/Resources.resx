@@ -133,6 +133,9 @@
   <data name="Edit" xml:space="preserve">
     <value>Edit</value>
   </data>
+  <data name="Details" xml:space="preserve">
+    <value>Details</value>
+  </data>
   <data name="Name" xml:space="preserve">
     <value>Name</value>
   </data>
@@ -166,8 +169,20 @@
   <data name="NewItem" xml:space="preserve">
     <value>New item</value>
   </data>
+  <data name="DeleteItem" xml:space="preserve">
+    <value>Delete item?</value>
+  </data>
+  <data name="Name0" xml:space="preserve">
+    <value>Name: {0}</value>
+  </data>
+  <data name="Abort" xml:space="preserve">
+    <value>Abort</value>
+  </data>
   <data name="OK" xml:space="preserve">
     <value>OK</value>
+  </data>
+  <data name="Retry" xml:space="preserve">
+    <value>Retry</value>
   </data>
   <data name="Yes" xml:space="preserve">
     <value>Yes</value>
@@ -177,6 +192,9 @@
   </data>
   <data name="No" xml:space="preserve">
     <value>No</value>
+  </data>
+  <data name="Ignore" xml:space="preserve">
+    <value>Ignore</value>
   </data>
   <data name="System" xml:space="preserve">
     <value>System</value>
@@ -346,8 +364,11 @@
   <data name="EditPasswordGroup" xml:space="preserve">
     <value>Edit group</value>
   </data>
-  <data name="DeletePasswordGroupHint" xml:space="preserve">
-    <value>Its passwords stay in All passwords.</value>
+  <data name="DeletePasswordGroup" xml:space="preserve">
+    <value>Delete group</value>
+  </data>
+  <data name="DeletePasswordGroupConfirmation" xml:space="preserve">
+    <value>Delete “{0}”? Its entries stay in All entries.</value>
   </data>
   <data name="SavePasswordGroupsFailed" xml:space="preserve">
     <value>Couldn't save changes to password groups.</value>
@@ -496,6 +517,12 @@
   <data name="GroupIconPhotos" xml:space="preserve">
     <value>Photos</value>
   </data>
+  <data name="ToggleSwitchOn" xml:space="preserve">
+    <value>On</value>
+  </data>
+  <data name="ToggleSwitchOff" xml:space="preserve">
+    <value>Off</value>
+  </data>
   <data name="ReplaceTotp" xml:space="preserve">
     <value>Replace</value>
   </data>
@@ -519,6 +546,9 @@
   </data>
   <data name="AboutFounder" xml:space="preserve">
     <value>Project founder</value>
+  </data>
+  <data name="AboutOpenLinkFailed" xml:space="preserve">
+    <value>Could not open the link in your browser.</value>
   </data>
   <data name="Updates" xml:space="preserve">
     <value>Updates</value>
@@ -676,6 +706,12 @@ Sync to update the cloud copy and other devices.</value>
   </data>
   <data name="PrivateKeySaved" xml:space="preserve">
     <value>Private key saved</value>
+  </data>
+  <data name="SshKeyFiles" xml:space="preserve">
+    <value>SSH keys</value>
+  </data>
+  <data name="AllFiles" xml:space="preserve">
+    <value>All files</value>
   </data>
   <data name="Card" xml:space="preserve">
     <value>Bank card</value>
@@ -1006,20 +1042,5 @@ Sync to update the cloud copy and other devices.</value>
   </data>
   <data name="PasswordStrengthNotRated" xml:space="preserve">
     <value>Password too long to estimate</value>
-  </data>
-  <data name="AddEntryTitle" xml:space="preserve">
-    <value>New entry</value>
-  </data>
-  <data name="EditEntryTitle" xml:space="preserve">
-    <value>Edit entry</value>
-  </data>
-  <data name="CloseDialog" xml:space="preserve">
-    <value>Close</value>
-  </data>
-  <data name="DeleteEntryQuestion" xml:space="preserve">
-    <value>Delete “{0}”?</value>
-  </data>
-  <data name="YesDelete" xml:space="preserve">
-    <value>Yes, delete</value>
   </data>
 </root>

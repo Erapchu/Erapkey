@@ -2,7 +2,7 @@
 
 Status: **first version for Chrome and Edge** (steps 1–5 and the popup of step 6 of the [implementation order](#implementation-order)). This document describes how the Erapkey browser extension talks to the desktop application, what it may ask for and how the parts are installed. The pipe code shared with the SSH agent is described in [ssh-agent.md](ssh-agent.md).
 
-Code: `Erapkey.Core/Services/Browser/` (protocol, pairing, session crypto), `Erapkey.Core/Services/WebsiteMatcher.cs` and `PublicSuffixList.cs`, `Erapkey.NativeHost/`, `Erapkey.WinUI/Views/Dialogs/PromptDialogs.cs` (pairing dialog), `Erapkey.Windows/Browser/NativeMessagingRegistration.cs`, `extension/`. Tests: `Erapkey.Core.Tests/BrowserPipeServerTests.cs`, `WebsiteMatcherTests.cs`, and `BrowserExtensionInteropTests.cs`, which runs the extension's TypeScript protocol code in Node against the C# server.
+Code: `Erapkey.Core/Services/Browser/` (protocol, pairing, session crypto), `Erapkey.Core/Services/WebsiteMatcher.cs` and `PublicSuffixList.cs`, `Erapkey.NativeHost/`, `Erapkey.Desktop/Services/BrowserBackend.cs`, `Erapkey.Windows/Browser/NativeMessagingRegistration.cs`, `extension/`. Tests: `Erapkey.Core.Tests/BrowserPipeServerTests.cs`, `WebsiteMatcherTests.cs`, and `BrowserExtensionInteropTests.cs`, which runs the extension's TypeScript protocol code in Node against the C# server.
 
 ## Goals
 
@@ -22,7 +22,7 @@ Extension (Manifest V3)
 Erapkey.NativeHost.exe        started by the browser, one per extension connection
         │  \\.\pipe\erapkey-browser-<user SID>, length-prefixed JSON
         ▼
-Erapkey.exe                   BrowserPipeServer → unlocked vault, pairing and unlock windows
+Erapkey.exe                   BrowserPipeServer → unlocked vault, pairing window, unlock screen
 ```
 
 Browsers cannot open named pipes or local sockets; Native Messaging is the supported way for an extension to reach a local program. The browser starts the program listed in a registered manifest and only for the extension IDs listed there.
@@ -35,9 +35,9 @@ A localhost HTTP or WebSocket server is **not** used: every web page can send re
 |---|---|---|
 | Extension | `extension/` (new) | Detects login forms, shows suggestions, fills fields, holds the pairing key. TypeScript, bundled with esbuild. |
 | Native host | `Erapkey.NativeHost/` (new project) | Relays messages between the browser and the pipe. Has no vault access and no logic. |
-| Browser server | `Erapkey.WinUI` + `Erapkey.Core` | Pipe server, pairing, session crypto, URL matching, answers. |
+| Browser server | `Erapkey.Desktop` + `Erapkey.Core` | Pipe server, pairing, session crypto, URL matching, answers. |
 
-The native host is a separate executable, not `Erapkey.exe` with a flag: the browser starts the path from the manifest **without arguments of our choice** (Chrome passes the extension origin, Firefox the manifest path and extension ID), and the host must not run Velopack hooks, take the single-instance mutex or load WinUI. It is a small console application published with Native AOT, so it starts quickly and needs no runtime.
+The native host is a separate executable, not `Erapkey.exe` with a flag: the browser starts the path from the manifest **without arguments of our choice** (Chrome passes the extension origin, Firefox the manifest path and extension ID), and the host must not run Velopack hooks, take the single-instance mutex or load WPF. It is a small console application published with Native AOT, so it starts quickly and needs no runtime.
 
 ### Separate pipe from the SSH agent
 
@@ -150,7 +150,7 @@ Inside the session, requests and responses are JSON objects with an `id` chosen 
 | Request | Answer | Notes |
 |---|---|---|
 | `status` | `{ locked, version }` | |
-| `unlock` | `{ locked }` | Shows the unlock window (as an SSH agent request does) and answers when the vault is unlocked, or with `locked: true` after a minute. |
+| `unlock` | `{ locked }` | Shows the unlock screen (as an SSH agent request does) and answers when the vault is unlocked, or with `locked: true` after a minute. |
 | `getLogins { url }` | `logins: [{ entryId, name, login, match }]` | Logins whose site matches `url` (see below), best match first. `match` is `exact` or `domain`. **No passwords.** |
 | `getCredentials { entryId, url }` | `{ login, password, totp? }` | Only if the entry still matches `url`; otherwise `not_found`. `totp` is the current code when the entry has TOTP. |
 | `openEntry { entryId }` | `{}` | Brings Erapkey to the front with the entry selected. |
@@ -241,7 +241,7 @@ To load it by hand for the installed Erapkey, run `npm run build:unpacked` and l
 2. `Erapkey.Core`: `PublicSuffixList` and `WebsiteMatcher` with tests.
 3. `NamedPipeServer` base extracted from `SshAgentServer`; `BrowserPipeServer` with the protocol, pairing and session crypto, with tests (a test client plays the extension).
 4. `Erapkey.NativeHost` (Native AOT), registration in Velopack hooks, for the portable build and for Debug, packaging.
-5. Pairing dialog and **Settings → Security → Browser extension** in `Erapkey.WinUI`.
+5. Pairing window and **Settings → Security → Browser extension** in `Erapkey.Desktop`.
 6. The extension for Chrome and Edge: background worker and popup first (list and copy), then the content script and inline fill.
 7. Firefox: its manifest and registration.
 8. Store listings (Chrome Web Store, Edge Add-ons, Firefox AMO); their extension IDs go into the manifests.

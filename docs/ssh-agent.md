@@ -43,7 +43,7 @@ The public key of an entry comes from its private key when that can be read with
 
 ## Locked vault
 
-A request while the vault is locked shows the unlock window (at most every 30 seconds) and waits up to a minute for the unlock. Then the request goes on as usual, or gets no keys.
+A request while the vault is locked shows the unlock screen (at most every 30 seconds) and waits up to a minute for the unlock. Then the request goes on as usual, or gets no keys.
 
 ## Confirmation
 

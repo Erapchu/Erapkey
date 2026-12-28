@@ -18,7 +18,7 @@ namespace Erapkey.Core.Services.Browser
         /// <summary>Entries of the unlocked vault (not in the trash), or null while it is locked.</summary>
         Task<IReadOnlyList<Credential>> GetCredentialsAsync(CancellationToken cancellationToken);
 
-        /// <summary>Shows the unlock window and waits up to a minute; true when the vault is unlocked.</summary>
+        /// <summary>Shows the unlock screen and waits up to a minute; true when the vault is unlocked.</summary>
         Task<bool> UnlockAsync(CancellationToken cancellationToken);
 
         /// <summary>Asks the user to allow a browser; false when denied or not answered in time.</summary>

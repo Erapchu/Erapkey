@@ -130,11 +130,11 @@
                             <Run Text=" " /><Run Text="{x:Static controls:AboutControl.AppVersion}" />
                         </TextBlock>
                         <TextBlock FontSize="12" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" TextWrapping="Wrap"
-                                   Text="{Binding DataContext.Updates.UpdateAvailableText, RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay}">
+                                   Text="{Binding DataContext.Updates.UpdateAvailableText, RelativeSource={RelativeSource AncestorType=controls:VaultControl}, Mode=OneWay}">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding DataContext.Updates.IsUpdateReady, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=False}" Value="False">
+                                        <DataTrigger Binding="{Binding DataContext.Updates.IsUpdateReady, RelativeSource={RelativeSource AncestorType=controls:VaultControl}, FallbackValue=False}" Value="False">
                                             <Setter Property="Visibility" Value="Collapsed" />
                                         </DataTrigger>
                                     </Style.Triggers>

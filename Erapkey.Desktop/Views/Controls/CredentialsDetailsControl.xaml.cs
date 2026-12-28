@@ -53,8 +53,8 @@ namespace Erapkey.Desktop.Views.Controls
             if (DataContext is not PasswordsViewModel viewModel || !viewModel.EditCommand.CanExecute(null))
                 return;
 
-            if (Window.GetWindow(this) is MainWindow window && Parent is Decorator anchor)
-                window.ShowCredentialEditor(this, anchor, EditButton, viewModel);
+            if (Window.GetWindow(this) is MainWindow { Vault: { } vault } && Parent is Decorator anchor)
+                vault.ShowCredentialEditor(this, anchor, EditButton, viewModel);
             else
                 viewModel.EditCommand.Execute(null);
         }
@@ -66,8 +66,8 @@ namespace Erapkey.Desktop.Views.Controls
             if (DataContext is not PasswordsViewModel viewModel || !viewModel.DeleteCommand.CanExecute(null))
                 return;
 
-            if (Window.GetWindow(this) is MainWindow window && Parent is Decorator anchor)
-                window.ShowCredentialDeletion(this, anchor, DeleteButton, viewModel);
+            if (Window.GetWindow(this) is MainWindow { Vault: { } vault } && Parent is Decorator anchor)
+                vault.ShowCredentialDeletion(this, anchor, DeleteButton, viewModel);
             else
                 await viewModel.DeleteCommand.ExecuteAsync(null);
         }

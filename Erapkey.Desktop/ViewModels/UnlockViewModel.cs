@@ -13,18 +13,21 @@ using Erapkey.Windows.WindowsHello;
 
 namespace Erapkey.Desktop.ViewModels
 {
-    public partial class LoginWindowViewModel : ObservableRecipient
+    /// <summary>The unlock screen of the main window: opens the vault, or creates one on first run.</summary>
+    public partial class UnlockViewModel : ObservableRecipient
     {
         #region Design time instance
-        private static readonly Lazy<LoginWindowViewModel> _lazy = new(() => new LoginWindowViewModel(null, true));
-        public static LoginWindowViewModel DesignTimeInstance => _lazy.Value;
+        private static readonly Lazy<UnlockViewModel> _lazy = new(() => new UnlockViewModel(null, true));
+        public static UnlockViewModel DesignTimeInstance => _lazy.Value;
         #endregion
 
+        /// <summary>The vault is open.</summary>
         public event Action Accept;
 
         private readonly Func<Task<IServiceProvider>> _prepareServices;
         private readonly bool _allowCreate;
         private CancellationTokenSource _cancellationTokenSource;
+        private bool _windowsHelloAsked;
 
         private AsyncRelayCommand _loadCredentialsCommand;
         public AsyncRelayCommand LoadCredentialsCommand => _loadCredentialsCommand ??= new AsyncRelayCommand(LoadCredentialsAsync);
@@ -60,7 +63,7 @@ namespace Erapkey.Desktop.ViewModels
         /// Offer Windows Hello: it is turned on and windowsHello.dat holds the vault key from a master password typed less than
         /// 14 days ago (<see cref="WindowsHelloUnlock.IsOffered"/>).
         /// </param>
-        internal LoginWindowViewModel(Func<Task<IServiceProvider>> prepareServices, bool credentialsFileExists, bool windowsHelloOffered = false)
+        internal UnlockViewModel(Func<Task<IServiceProvider>> prepareServices, bool credentialsFileExists, bool windowsHelloOffered = false)
         {
             _prepareServices = prepareServices;
             _allowCreate = !credentialsFileExists;
@@ -70,7 +73,20 @@ namespace Erapkey.Desktop.ViewModels
                 : Erapkey.Language.Properties.Resources.Password;
         }
 
-        internal void CancelLogin() => _cancellationTokenSource?.Cancel();
+        /// <summary>Stops an unlock in progress, e.g. when Windows locks.</summary>
+        internal void Cancel() => _cancellationTokenSource?.Cancel();
+
+        /// <summary>
+        /// Offers Windows Hello once, when the screen is first shown; cancelling its prompt leaves the password field ready.
+        /// </summary>
+        internal void OfferWindowsHelloOnce()
+        {
+            if (_windowsHelloAsked || !WindowsHelloOffered)
+                return;
+
+            _windowsHelloAsked = true;
+            UnlockWithWindowsHelloCommand.Execute(null);
+        }
 
         public async Task LoadCredentialsAsync()
         {
@@ -94,14 +110,14 @@ namespace Erapkey.Desktop.ViewModels
                 return;
 
             HelperText = string.Empty;
-            ILogger<LoginWindowViewModel> logger = null;
+            ILogger<UnlockViewModel> logger = null;
             try
             {
                 Loading = true;
                 var cancellationToken = RestartCancellation();
                 var services = await _prepareServices();
                 cancellationToken.ThrowIfCancellationRequested();
-                logger = services.GetRequiredService<ILogger<LoginWindowViewModel>>();
+                logger = services.GetRequiredService<ILogger<UnlockViewModel>>();
 
                 var (outcome, vaultKey) = await services.GetRequiredService<WindowsHelloUnlock>().UnlockAsync(OwnerHandle);
                 try
@@ -148,7 +164,7 @@ namespace Erapkey.Desktop.ViewModels
         /// </summary>
         private async Task<bool> UnlockAsync(Func<CredentialsCryptoService, Task<CredentialLoadResult>> load, bool typed)
         {
-            ILogger<LoginWindowViewModel> logger = null;
+            ILogger<UnlockViewModel> logger = null;
             try
             {
                 Loading = true;
@@ -156,7 +172,7 @@ namespace Erapkey.Desktop.ViewModels
 
                 var services = await _prepareServices();
                 cancellationToken.ThrowIfCancellationRequested();
-                logger = services.GetRequiredService<ILogger<LoginWindowViewModel>>();
+                logger = services.GetRequiredService<ILogger<UnlockViewModel>>();
                 var credentialsCryptoService = services.GetRequiredService<CredentialsCryptoService>();
                 var result = await load(credentialsCryptoService);
                 if (cancellationToken.IsCancellationRequested)

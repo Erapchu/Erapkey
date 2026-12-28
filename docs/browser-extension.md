@@ -22,7 +22,7 @@ Extension (Manifest V3)
 Erapkey.NativeHost.exe        started by the browser, one per extension connection
         │  \\.\pipe\erapkey-browser-<user SID>, length-prefixed JSON
         ▼
-Erapkey.exe                   BrowserPipeServer → unlocked vault, pairing and unlock windows
+Erapkey.exe                   BrowserPipeServer → unlocked vault, pairing window, unlock screen
 ```
 
 Browsers cannot open named pipes or local sockets; Native Messaging is the supported way for an extension to reach a local program. The browser starts the program listed in a registered manifest and only for the extension IDs listed there.
@@ -150,7 +150,7 @@ Inside the session, requests and responses are JSON objects with an `id` chosen 
 | Request | Answer | Notes |
 |---|---|---|
 | `status` | `{ locked, version }` | |
-| `unlock` | `{ locked }` | Shows the unlock window (as an SSH agent request does) and answers when the vault is unlocked, or with `locked: true` after a minute. |
+| `unlock` | `{ locked }` | Shows the unlock screen (as an SSH agent request does) and answers when the vault is unlocked, or with `locked: true` after a minute. |
 | `getLogins { url }` | `logins: [{ entryId, name, login, match }]` | Logins whose site matches `url` (see below), best match first. `match` is `exact` or `domain`. **No passwords.** |
 | `getCredentials { entryId, url }` | `{ login, password, totp? }` | Only if the entry still matches `url`; otherwise `not_found`. `totp` is the current code when the entry has TOTP. |
 | `openEntry { entryId }` | `{}` | Brings Erapkey to the front with the entry selected. |

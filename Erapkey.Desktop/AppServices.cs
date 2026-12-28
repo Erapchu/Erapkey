@@ -8,8 +8,7 @@ using Erapkey.Core.Services.Browser;
 using Erapkey.Desktop.Services;
 using Erapkey.Core.Settings;
 using Erapkey.Desktop.ViewModels;
-using Erapkey.Desktop.Views;
-using Erapkey.Desktop.Views.Windows;
+using Erapkey.Desktop.Views.Controls;
 using Erapkey.FavIcons.Application;
 using Erapkey.FavIcons.Repository;
 using Erapkey.Windows.Browser;
@@ -44,7 +43,7 @@ namespace Erapkey.Desktop
             services
                 .AddAppLogging(configuration)
                 .AddClouds(configuration)
-                .AddVaultWindows()
+                .AddVaultViews()
                 .AddMainServices()
                 .AddSshAgent()
                 .AddBrowserIntegration()
@@ -100,10 +99,10 @@ namespace Erapkey.Desktop
             return services;
         }
 
-        private static IServiceCollection AddVaultWindows(this IServiceCollection services)
+        private static IServiceCollection AddVaultViews(this IServiceCollection services)
         {
-            // Main window: one per unlock.
-            services.AddScoped<MainWindow>();
+            // The contents of the main window: one per unlock.
+            services.AddScoped<VaultControl>();
             services.AddScoped<MainWindowViewModel>();
             services.AddScoped<PasswordsViewModel>();
             services.AddScoped<CloudSyncViewModel>();

@@ -38,6 +38,7 @@ namespace Erapkey.Desktop.Views
 
         private readonly HwndSource _source;
         private readonly Action _showVault;
+        private readonly Action _quit;
         private readonly ILogger<TrayIcon> _logger;
         private readonly Icon _icon;
         private readonly uint _taskbarCreated;
@@ -47,10 +48,11 @@ namespace Erapkey.Desktop.Views
         private bool _version4;
         private bool _disposed;
 
-        public TrayIcon(HwndSource source, Action showVault, ILogger<TrayIcon> logger)
+        public TrayIcon(HwndSource source, Action showVault, Action quit, ILogger<TrayIcon> logger)
         {
             _source = source;
             _showVault = showVault;
+            _quit = quit;
             _logger = logger;
             _taskbarCreated = RegisterWindowMessage("TaskbarCreated");
 
@@ -153,7 +155,7 @@ namespace Erapkey.Desktop.Views
             var menu = new ContextMenu { Placement = PlacementMode.AbsolutePoint };
             var exit = new MenuItem();
             exit.SetBinding(MenuItem.HeaderProperty, new Binding("[Exit]") { Source = LocalizationManager.Instance });
-            exit.Click += (_, _) => Application.Current.Shutdown();
+            exit.Click += (_, _) => _quit();
             menu.Items.Add(exit);
 
             menu.PreviewKeyDown += (_, e) => _returnFocusToTray = e.Key == Key.Escape;

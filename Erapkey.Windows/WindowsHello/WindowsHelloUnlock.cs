@@ -68,11 +68,11 @@ namespace Erapkey.Windows.WindowsHello
         /// <summary>Whether Windows Hello unlock is turned on in Settings.</summary>
         public bool IsEnabled => _settings.WindowsHelloEnabled;
 
-        /// <summary>Whether the unlock window should offer Windows Hello instead of the master password right now.</summary>
+        /// <summary>Whether the unlock screen should offer Windows Hello instead of the master password right now.</summary>
         public bool IsOffered => IsOfferedFor(_settings.WindowsHelloEnabled);
 
         /// <summary>
-        /// <see cref="IsOffered"/> before the services exist (the first unlock window): Windows Hello unlock is turned on
+        /// <see cref="IsOffered"/> before the services exist (the first unlock screen): Windows Hello unlock is turned on
         /// (<paramref name="enabled"/>, from the settings) and <c>windowsHello.dat</c> holds a key typed less than
         /// <see cref="MasterPasswordInterval"/> ago.
         /// </summary>

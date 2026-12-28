@@ -55,8 +55,8 @@ namespace Erapkey.Desktop.Views.Controls
             if (DataContext is not PasswordsViewModel viewModel || !viewModel.AddCommand.CanExecute(type))
                 return;
 
-            if (Window.GetWindow(this) is MainWindow window)
-                await window.ShowNewCredentialEditorAsync(CredentialsDetailsControl, AddPasswordButton, viewModel, type);
+            if (Window.GetWindow(this) is MainWindow { Vault: { } vault })
+                await vault.ShowNewCredentialEditorAsync(CredentialsDetailsControl, AddPasswordButton, viewModel, type);
             else
                 await viewModel.AddCommand.ExecuteAsync(type);
         }

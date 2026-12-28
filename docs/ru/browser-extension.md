@@ -24,7 +24,7 @@ Extension (Manifest V3)
 Erapkey.NativeHost.exe        started by the browser, one per extension connection
         │  \\.\pipe\erapkey-browser-<user SID>, length-prefixed JSON
         ▼
-Erapkey.exe                   BrowserPipeServer → unlocked vault, pairing and unlock windows
+Erapkey.exe                   BrowserPipeServer → unlocked vault, pairing window, unlock screen
 ```
 
 Браузеры не умеют открывать именованные каналы или локальные сокеты; Native Messaging — поддерживаемый способ для расширения обратиться к локальной программе. Браузер запускает программу из зарегистрированного манифеста и только для перечисленных там идентификаторов расширений.
@@ -153,7 +153,7 @@ ACL канала позволяет подключиться любому про
 | Запрос | Ответ | Примечания |
 |---|---|---|
 | `status` | `{ locked, version }` | |
-| `unlock` | `{ locked }` | Показывает окно разблокировки (как запрос SSH-агента) и отвечает, когда хранилище разблокировано, или с `locked: true` через минуту. |
+| `unlock` | `{ locked }` | Показывает экран разблокировки (как запрос SSH-агента) и отвечает, когда хранилище разблокировано, или с `locked: true` через минуту. |
 | `getLogins { url }` | `logins: [{ entryId, name, login, match }]` | Логины, сайт которых соответствует `url` (см. ниже), лучшее совпадение первым. `match` — `exact` или `domain`. **Без паролей.** |
 | `getCredentials { entryId, url }` | `{ login, password, totp? }` | Только если запись всё ещё соответствует `url`; иначе `not_found`. `totp` — текущий код, если у записи есть TOTP. |
 | `openEntry { entryId }` | `{}` | Выводит Erapkey на передний план с выбранной записью. |

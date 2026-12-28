@@ -144,7 +144,7 @@ Every create and every get needs the user's action in Erapkey or the inline list
 | Browser extension | Windows Hello gesture through the existing `NgcKey` (sign a random challenge with the unlock key), when Windows Hello unlock is set up. Otherwise the master password in the confirmation window, when the site requires UV (`userVerification: "required"`). |
 | Windows provider | `WebAuthNPluginPerformUserVerification`: Windows shows its own Windows Hello prompt with the name of Erapkey. |
 
-A locked vault first shows the unlock window, as an SSH agent request does (`SshAgentKeyStore`), and waits up to a minute. Unlocking counts as UV for that request.
+A locked vault first shows the unlock screen, as an SSH agent request does (`SshAgentKeyStore`), and waits up to a minute. Unlocking counts as UV for that request.
 
 ## Channel 1: browser extension
 
@@ -267,7 +267,7 @@ Turning the setting off calls `WebAuthNPluginRemoveAuthenticator` and clears the
 - Calls come on an MTA thread and are dispatched to the WPF dispatcher for windows, which are owned by the window handle in the request.
 - **Every request's signature is checked** with the operation signing key before anything else; a request that fails is rejected and logged. Any process of the user can activate a COM class, so this check is what keeps them from asking Erapkey to sign.
 - The request is CTAP2 CBOR. `WebAuthNDecodeMakeCredentialRequest` / `WebAuthNDecodeGetAssertionRequest` decode it; `PasskeyAuthenticator` does the work; `WebAuthNEncodeMakeCredentialResponse` / `WebAuthNEncodeGetAssertionResponse` encode the answer. Windows checks the origin against the rpId and gives only `clientDataHash`.
-- Lock status: *locked* while the vault is locked. A request on a locked vault shows the unlock window (the same as a browser request).
+- Lock status: *locked* while the vault is locked. A request on a locked vault shows the unlock screen (the same as a browser request).
 - UV through `WebAuthNPluginPerformUserVerification` with the user name as the hint; consent and passkey choice in `PasskeyConfirmWindow`, in a shorter form when Windows already showed its own list.
 
 ### Credential cache

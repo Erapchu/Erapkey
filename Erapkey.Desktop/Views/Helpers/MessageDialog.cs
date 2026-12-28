@@ -28,7 +28,7 @@ namespace Erapkey.Desktop.Views.Helpers
 
         /// <summary>
         /// Shows a message dialog inside the main window. Falls back to a native dialog window
-        /// when the main window is hidden or already shows another modal.
+        /// when the main window is hidden, shows the unlock screen or already shows another modal.
         /// </summary>
         /// <param name="header">Header of the dialog.</param>
         /// <param name="content">Main content.</param>
@@ -44,8 +44,8 @@ namespace Erapkey.Desktop.Views.Helpers
             FrameworkElement focusReturn = null)
         {
             var viewModel = CreateViewModel(header, content, buttons, glyph);
-            if (Application.Current.MainWindow is MainWindow mainWindow && mainWindow.CanShowModal)
-                return mainWindow.ShowMessageAsync(viewModel, focusReturn);
+            if (Application.Current.MainWindow is MainWindow { Vault: { CanShowModal: true } vault })
+                return vault.ShowMessageAsync(viewModel, focusReturn);
 
             return Task.FromResult(ShowWindow(viewModel));
         }

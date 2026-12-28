@@ -40,7 +40,7 @@ To update the extension, extract the latest ZIP over the files in the same folde
 
 ### Windows Hello unlock
 
-Turn on **Settings → Security → Unlock with Windows Hello**. Windows asks for your PIN, fingerprint or face once to create a key for Erapkey. From then on, the unlock window shows the Windows Hello prompt right away, when Erapkey starts and when the vault locks; cancel it to type the master password instead. This requires Windows Hello to be set up (at least a PIN) under **Windows Settings → Accounts → Sign-in options**.
+Turn on **Settings → Security → Unlock with Windows Hello**. Windows asks for your PIN, fingerprint or face once to create a key for Erapkey. From then on, the unlock screen shows the Windows Hello prompt right away, when Erapkey starts and when the vault locks; cancel it to type the master password instead. This requires Windows Hello to be set up (at least a PIN) under **Windows Settings → Accounts → Sign-in options**.
 
 The master password is still required 14 days after it was last typed, so that you keep remembering it.
 

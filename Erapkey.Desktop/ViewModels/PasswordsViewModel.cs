@@ -55,6 +55,20 @@ namespace Erapkey.Desktop.ViewModels
         private readonly SshAgentServer _sshAgent;
         private Task _initialLoad;
         private Guid? _selectedGroupId;
+        private bool _trashSelected;
+
+        /// <summary>The entries in the trash, shown instead of the vault's entries when <see cref="IsTrash"/> is set.</summary>
+        public TrashViewModel Trash { get; }
+
+        /// <summary>Whether the list shows the trash: its entries can only be viewed, restored or deleted for good.</summary>
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(CanEditCredential))]
+        [NotifyCanExecuteChangedFor(nameof(EditCommand))]
+        [NotifyCanExecuteChangedFor(nameof(DeleteCommand))]
+        public partial bool IsTrash { get; private set; }
+
+        /// <summary>When the selected entry of the trash will be deleted for good; null outside the trash.</summary>
+        public string TrashDaysLeftText => IsTrash ? Trash.GetDaysLeftText(SelectedCredentialVM) : null;
 
         /// <summary>
         /// Entry type the list is limited to (a category in the sidebar), or null for all types.
@@ -86,6 +100,7 @@ namespace Erapkey.Desktop.ViewModels
         {
             DraftCredential = null;
             OnPropertyChanged(nameof(CurrentGroup));
+            OnPropertyChanged(nameof(TrashDaysLeftText));
             EditCommand.NotifyCanExecuteChanged();
             CredentialSelected?.Invoke(value);
         }
@@ -213,6 +228,7 @@ namespace Erapkey.Desktop.ViewModels
         {
             OnPropertyChanged(nameof(SortText));
             OnPropertyChanged(nameof(SortDescription));
+            OnPropertyChanged(nameof(TrashDaysLeftText));
         }
 
         [RelayCommand]
@@ -259,13 +275,17 @@ namespace Erapkey.Desktop.ViewModels
             ILogger<PasswordsViewModel> logger,
             AppSettingsService appSettingsService,
             CredentialViewModelFactory credentialViewModelFactory,
-            SshAgentServer sshAgent) : this()
+            SshAgentServer sshAgent,
+            TrashViewModel trash) : this()
         {
             _credentialsCryptoService = credentialsCryptoService;
             _logger = logger;
             _appSettingsService = appSettingsService;
             _credentialViewModelFactory = credentialViewModelFactory;
             _sshAgent = sshAgent;
+            Trash = trash;
+            Trash.Changed += Trash_Changed;
+            Trash.StatusMessageRequested += ShowStatus;
             RefreshGroupOptions();
 
             _sort = _appSettingsService.Sort is SortType.Created or SortType.Modified
@@ -287,13 +307,39 @@ namespace Erapkey.Desktop.ViewModels
         /// <summary>Limits the list to a group or to an entry type; both null shows every entry.</summary>
         internal void SelectFilter(Guid? groupId, CredentialType? category)
         {
-            if (_selectedGroupId == groupId && SelectedCategory == category)
+            if (!_trashSelected && _selectedGroupId == groupId && SelectedCategory == category)
                 return;
 
+            _trashSelected = false;
             _selectedGroupId = groupId;
             SelectedCategory = category;
             OnPropertyChanged(nameof(SelectedCategory));
             _ = DisplayCredentialsAsync(keepSelection: true);
+        }
+
+        /// <summary>Shows the trash in the list, without the expired entries.</summary>
+        internal async Task SelectTrashAsync()
+        {
+            _trashSelected = true;
+            _selectedGroupId = null;
+            SelectedCategory = null;
+            OnPropertyChanged(nameof(SelectedCategory));
+            await Trash.RefreshAsync();
+            if (_trashSelected)
+                await DisplayCredentialsAsync();
+        }
+
+        /// <summary>
+        /// Reloads the list after entries were restored or deleted for good. Keeps the selection, or selects
+        /// the entry that took the place of the removed one.
+        /// </summary>
+        private async void Trash_Changed()
+        {
+            var previous = SelectedCredentialVM;
+            var index = DisplayedCredentials.IndexOf(previous);
+            await ReloadCredentialsAsync(keepSelection: true);
+            if (IsTrash && index >= 0 && DisplayedCredentials.Count > 0 && SelectedCredentialVM?.Model.Id != previous.Model.Id)
+                SelectedCredentialVM = DisplayedCredentials[Math.Min(index, DisplayedCredentials.Count - 1)];
         }
 
         internal Task<bool> AddGroupAsync(PasswordGroup group) =>
@@ -369,7 +415,7 @@ namespace Erapkey.Desktop.ViewModels
             }
         }
 
-        public async Task ReloadCredentialsAsync()
+        public async Task ReloadCredentialsAsync(bool keepSelection = false)
         {
             try
             {
@@ -378,9 +424,10 @@ namespace Erapkey.Desktop.ViewModels
 
                 _credentialVMs.Clear();
                 _credentialVMs.AddRange(_credentialViewModelFactory.ProvideAllNew());
+                Trash.Reload();
                 RefreshGroupOptions();
 
-                await DisplayCredentialsAsync();
+                await DisplayCredentialsAsync(keepSelection);
                 HasLoadedCredentials = true;
             }
             catch (Exception ex)
@@ -397,7 +444,8 @@ namespace Erapkey.Desktop.ViewModels
                 var filterText = SearchText;
                 var sort = Sort;
                 var order = Order;
-                var credentials = _credentialVMs.ToList();
+                var isTrash = _trashSelected;
+                var credentials = (isTrash ? Trash.Items : _credentialVMs).ToList();
                 var groupId = _selectedGroupId;
                 var category = SelectedCategory;
                 var assignments = _credentialsCryptoService?.GroupAssignments;
@@ -427,6 +475,8 @@ namespace Erapkey.Desktop.ViewModels
                 GroupedCredentials = CreateGroupedView(DisplayedCredentials, sort);
                 OnPropertyChanged(nameof(DisplayedCredentials));
                 OnPropertyChanged(nameof(GroupedCredentials));
+                // Together with the list, so the actions always match the entries on screen.
+                IsTrash = isTrash;
                 var newSelection = (selection == null ? null : filtered.Find(item => item.Model.Id == selection.Model.Id))
                     ?? DisplayedCredentials.FirstOrDefault();
                 if (ReferenceEquals(SelectedCredentialVM, newSelection))
@@ -508,7 +558,7 @@ namespace Erapkey.Desktop.ViewModels
             }
         }
 
-        public bool CanEditCredential => SelectedCredentialVM != null && !IsEditing && !IsSavingEdit;
+        public bool CanEditCredential => SelectedCredentialVM != null && !IsTrash && !IsEditing && !IsSavingEdit;
 
         [RelayCommand(CanExecute = nameof(CanEditCredential))]
         private void Edit()
@@ -748,7 +798,7 @@ namespace Erapkey.Desktop.ViewModels
             if (host is not { HasHostname: true })
                 return;
 
-            var title = _credentialVMs.Find(item => ReferenceEquals(item.Host, host))?.NameFieldVM.Value;
+            var title = _credentialVMs.Concat(Trash.Items).FirstOrDefault(item => ReferenceEquals(item.Host, host))?.NameFieldVM.Value;
             try
             {
                 SshCommands.Connect(string.IsNullOrWhiteSpace(title) ? host.Destination : title, GetSshArguments(host));

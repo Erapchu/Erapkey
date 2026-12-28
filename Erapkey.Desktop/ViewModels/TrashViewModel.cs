@@ -9,7 +9,6 @@ using Erapkey.Desktop.ViewModels.Dialogs;
 using Erapkey.Desktop.Views.Helpers;
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
@@ -17,7 +16,8 @@ using System.Threading.Tasks;
 namespace Erapkey.Desktop.ViewModels
 {
     /// <summary>
-    /// The "Deleted" page: entries in the trash, which can be restored or deleted for good.
+    /// Entries in the trash, which can be restored or deleted for good. <see cref="PasswordsViewModel"/> shows them
+    /// in the list of entries when "Deleted" is selected in the sidebar.
     /// Entries left in the trash are deleted for good after <see cref="PasswordVault.TrashRetention"/>.
     /// </summary>
     public partial class TrashViewModel : ObservableObject
@@ -26,11 +26,13 @@ namespace Erapkey.Desktop.ViewModels
         private readonly CredentialViewModelFactory _credentialViewModelFactory;
         private readonly ILogger<TrashViewModel> _logger;
 
-        public ObservableCollection<TrashItemViewModel> Items { get; } = [];
+        private Dictionary<Guid, DateTimeOffset> _purgeTimes = [];
+
+        public IReadOnlyList<CredentialViewModel> Items { get; private set; } = [];
 
         public bool HasItems => Items.Count > 0;
 
-        public string CountText => Plural(Items.Count, "TrashItemsCount");
+        private string CountText => Plural(Items.Count, "TrashItemsCount");
 
         public static int RetentionDays => (int)PasswordVault.TrashRetention.TotalDays;
 
@@ -43,8 +45,8 @@ namespace Erapkey.Desktop.ViewModels
         [NotifyCanExecuteChangedFor(nameof(EmptyTrashCommand))]
         public partial bool IsBusy { get; private set; }
 
-        /// <summary>Entries came back to the vault or the trash changed: the list of entries has to be reloaded.</summary>
-        public event Action VaultChanged;
+        /// <summary>Entries were restored or deleted for good: the list of entries has to be reloaded.</summary>
+        public event Action Changed;
 
         public event Action<string, StatusKind> StatusMessageRequested;
 
@@ -56,17 +58,10 @@ namespace Erapkey.Desktop.ViewModels
             _credentialsCryptoService = credentialsCryptoService;
             _credentialViewModelFactory = credentialViewModelFactory;
             _logger = logger;
-            Items.CollectionChanged += (_, _) =>
-            {
-                OnPropertyChanged(nameof(HasItems));
-                OnPropertyChanged(nameof(CountText));
-                RestoreAllCommand.NotifyCanExecuteChanged();
-                EmptyTrashCommand.NotifyCanExecuteChanged();
-            };
             PropertyChangedEventManager.AddHandler(LocalizationManager.Instance, OnLanguageChanged, "Item[]");
         }
 
-        /// <summary>Deletes expired entries and shows what is left in the trash.</summary>
+        /// <summary>Deletes expired entries and loads what is left in the trash.</summary>
         public async Task RefreshAsync()
         {
             try
@@ -79,32 +74,46 @@ namespace Erapkey.Desktop.ViewModels
                 _logger.LogError(ex, "Failed to purge expired entries from the trash.");
             }
 
-            ShowItems();
+            Reload();
         }
 
-        private void ShowItems()
+        /// <summary>Loads the entries that are in the trash now.</summary>
+        internal void Reload()
         {
-            var now = DateTimeOffset.UtcNow;
-            Items.Clear();
-            foreach (var item in _credentialsCryptoService.TrashedCredentials)
-                Items.Add(new TrashItemViewModel(_credentialViewModelFactory.ProvideNew(item.Credential), item.PurgeAt, now));
+            var trashed = _credentialsCryptoService.TrashedCredentials;
+            _purgeTimes = trashed.ToDictionary(item => item.Credential.Id, item => item.PurgeAt);
+            Items = trashed.Select(item => _credentialViewModelFactory.ProvideNew(item.Credential)).ToList();
+            OnPropertyChanged(nameof(Items));
+            OnPropertyChanged(nameof(HasItems));
+            RestoreCommand.NotifyCanExecuteChanged();
+            DeleteCommand.NotifyCanExecuteChanged();
+            RestoreAllCommand.NotifyCanExecuteChanged();
+            EmptyTrashCommand.NotifyCanExecuteChanged();
         }
 
-        private bool CanChange(TrashItemViewModel item) => !IsBusy && item != null;
+        /// <summary>
+        /// How long the entry stays in the trash, in whole days and at least one. Null for an entry that is not in the trash.
+        /// </summary>
+        internal string GetDaysLeftText(CredentialViewModel item) =>
+            item != null && _purgeTimes.TryGetValue(item.Model.Id, out var purgeAt)
+                ? Plural(Math.Max(1, (int)Math.Ceiling((purgeAt - DateTimeOffset.UtcNow).TotalDays)), "TrashDaysLeft")
+                : null;
+
+        private bool CanChange(CredentialViewModel item) => !IsBusy && item != null && _purgeTimes.ContainsKey(item.Model.Id);
 
         [RelayCommand(CanExecute = nameof(CanChange))]
-        private Task Restore(TrashItemViewModel item) =>
-            ChangeAsync(() => _credentialsCryptoService.RestoreFromTrash([item.Id]),
-                string.Format(LocalizationManager.Instance["TrashItemRestored"], item.Name));
+        private Task Restore(CredentialViewModel item) =>
+            ChangeAsync(() => _credentialsCryptoService.RestoreFromTrash([item.Model.Id]),
+                string.Format(LocalizationManager.Instance["TrashItemRestored"], item.NameFieldVM.Value));
 
         [RelayCommand(CanExecute = nameof(CanChange))]
-        private async Task Delete(TrashItemViewModel item)
+        private async Task Delete(CredentialViewModel item)
         {
             var loc = LocalizationManager.Instance;
             var choice = await MessageDialog.ShowAsync(loc["DeleteForeverTitle"],
-                string.Format(loc["DeleteForeverConfirmation"], item.Name), MessageDialogButtons.YesNo, "");
+                string.Format(loc["DeleteForeverConfirmation"], item.NameFieldVM.Value), MessageDialogButtons.YesNo, "");
             if (choice == DialogChoice.Yes)
-                await ChangeAsync(() => _credentialsCryptoService.DeleteCredentials([item.Id]), null);
+                await ChangeAsync(() => _credentialsCryptoService.DeleteCredentials([item.Model.Id]), null);
         }
 
         private bool CanChangeAll() => !IsBusy && Items.Count > 0;
@@ -124,7 +133,7 @@ namespace Erapkey.Desktop.ViewModels
                 await ChangeAsync(() => _credentialsCryptoService.DeleteCredentials(Ids()), null);
         }
 
-        private List<Guid> Ids() => Items.Select(item => item.Id).ToList();
+        private List<Guid> Ids() => Items.Select(item => item.Model.Id).ToList();
 
         private async Task ChangeAsync(Func<Task> change, string status)
         {
@@ -147,19 +156,12 @@ namespace Erapkey.Desktop.ViewModels
                 IsBusy = false;
             }
 
-            ShowItems();
-            VaultChanged?.Invoke();
+            Changed?.Invoke();
             if (status != null)
                 StatusMessageRequested?.Invoke(status, StatusKind.Info);
         }
 
-        private void OnLanguageChanged(object sender, PropertyChangedEventArgs e)
-        {
-            OnPropertyChanged(nameof(CountText));
-            OnPropertyChanged(nameof(Description));
-            foreach (var item in Items)
-                item.RefreshText();
-        }
+        private void OnLanguageChanged(object sender, PropertyChangedEventArgs e) => OnPropertyChanged(nameof(Description));
 
         /// <summary>
         /// Picks the plural form of a counted phrase: <paramref name="key"/> + One, Few or Many.
@@ -185,43 +187,5 @@ namespace Erapkey.Desktop.ViewModels
 
             return string.Format(culture, LocalizationManager.Instance[key + form], count);
         }
-    }
-
-    /// <summary>An entry on the "Deleted" page.</summary>
-    public sealed class TrashItemViewModel : ObservableObject
-    {
-        public CredentialViewModel Credential { get; }
-
-        internal Guid Id => Credential.Model.Id;
-
-        public string Name => Credential.NameFieldVM.Value;
-
-        /// <summary>Whole days until the entry is deleted for good, at least one.</summary>
-        public int DaysLeft { get; }
-
-        /// <summary>Second line: entry type and days left, for example "Password · 26 days left".</summary>
-        public string Details
-        {
-            get
-            {
-                var loc = LocalizationManager.Instance;
-                var type = Credential.Type switch
-                {
-                    CredentialType.SshKey => loc["SshKey"],
-                    CredentialType.Card => loc["Card"],
-                    CredentialType.Host => loc["Host"],
-                    _ => loc["Password"]
-                };
-                return $"{type} · {TrashViewModel.Plural(DaysLeft, "TrashDaysLeft")}";
-            }
-        }
-
-        internal TrashItemViewModel(CredentialViewModel credential, DateTimeOffset purgeAt, DateTimeOffset now)
-        {
-            Credential = credential;
-            DaysLeft = Math.Max(1, (int)Math.Ceiling((purgeAt - now).TotalDays));
-        }
-
-        internal void RefreshText() => OnPropertyChanged(nameof(Details));
     }
 }

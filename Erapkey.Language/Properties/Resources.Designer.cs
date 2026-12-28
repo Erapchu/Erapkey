@@ -2009,15 +2009,6 @@ namespace Erapkey.Language.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Recently deleted.
-        /// </summary>
-        public static string RecentlyDeleted {
-            get {
-                return ResourceManager.GetString("RecentlyDeleted", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Disconnect.
         /// </summary>
         public static string RemovePairing {
@@ -2524,7 +2515,7 @@ namespace Erapkey.Language.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to {0} days left.
+        ///   Looks up a localized string similar to Deleted permanently in {0} days.
         /// </summary>
         public static string TrashDaysLeftFew {
             get {
@@ -2533,7 +2524,7 @@ namespace Erapkey.Language.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to {0} days left.
+        ///   Looks up a localized string similar to Deleted permanently in {0} days.
         /// </summary>
         public static string TrashDaysLeftMany {
             get {
@@ -2542,7 +2533,7 @@ namespace Erapkey.Language.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to {0} day left.
+        ///   Looks up a localized string similar to Deleted permanently in {0} day.
         /// </summary>
         public static string TrashDaysLeftOne {
             get {

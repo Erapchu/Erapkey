@@ -169,11 +169,6 @@
                 </ScrollViewer>
             </DockPanel>
             <DockPanel Grid.Column="1" ClipToBounds="True">
-                <!-- Only over "Deleted": the lists of entries need no heading. -->
-                <TextBlock x:Name="PageHeading" Visibility="Collapsed" DockPanel.Dock="Top" Margin="2,4,8,8" Height="39"
-                           Padding="0,3,0,0" FontSize="24" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
-                           AutomationProperties.HeadingLevel="Level1" Text="{Binding SelectedNavigationItem.Name}"
-                           ToolTip="{Binding SelectedNavigationItem.Name}" />
                 <Grid x:Name="SettingsHeader" DockPanel.Dock="Top" Margin="8,4,8,8" Visibility="Collapsed">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />

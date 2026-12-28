@@ -13,10 +13,23 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
+        <!--
+            The icon is not in IconSource: with it, every layout pass turns the cursor into the arrow until the mouse
+            moves, such as the I-beam when a text box is pressed (microsoft-ui-xaml #11942).
+        -->
         <TitleBar x:Name="AppTitleBar" Title="Erapkey">
-            <TitleBar.IconSource>
-                <ImageIconSource ImageSource="ms-appx:///Assets/pass-man.ico" />
-            </TitleBar.IconSource>
+            <TitleBar.Resources>
+                <!-- A LeftHeader makes the bar 48 high; keep the compact height. -->
+                <x:Double x:Key="TitleBarExpandedHeight">32</x:Double>
+            </TitleBar.Resources>
+            <TitleBar.LeftHeader>
+                <Image
+                    Width="16"
+                    Height="16"
+                    Margin="14,0,2,0"
+                    IsHitTestVisible="False"
+                    Source="ms-appx:///Assets/pass-man.ico" />
+            </TitleBar.LeftHeader>
         </TitleBar>
 
         <ContentControl

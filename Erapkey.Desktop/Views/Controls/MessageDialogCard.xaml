@@ -27,7 +27,7 @@
                 <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Text="{Binding Content}" />
             </StackPanel>
         </ScrollViewer>
-        <ContentControl x:Name="Footer" Grid.Row="1" Style="{StaticResource ModalFooter}">
+        <ContentControl Grid.Row="1" Style="{StaticResource ModalFooter}">
             <!-- UniformGrid skips collapsed buttons, so visible ones share the width. -->
             <UniformGrid Rows="1">
                 <Button x:Name="Button1" Margin="5,0" Padding="6,4" MinHeight="36" HorizontalAlignment="Stretch"

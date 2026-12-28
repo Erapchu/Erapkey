@@ -26,8 +26,6 @@ namespace Erapkey.Desktop.Views.Controls
 
         public event Action CloseRequested;
 
-        FrameworkElement IModalDialog.Footer => Footer;
-
         public IInputElement InitialFocus => CurrentPasswordBox;
 
         public void Cancel()

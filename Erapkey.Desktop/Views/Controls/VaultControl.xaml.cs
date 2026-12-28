@@ -64,8 +64,8 @@ namespace Erapkey.Desktop.Views.Controls
         internal Task<DialogChoice> ShowMessageAsync(MessageDialogViewModel viewModel, FrameworkElement focusReturn = null) =>
             ModalHost.ShowMessageAsync(viewModel, focusReturn);
 
-        internal void ShowCredentialEditor(CredentialsDetailsControl card, Decorator anchor, Button source, PasswordsViewModel viewModel) =>
-            ModalHost.OpenForEdit(card, anchor, source, viewModel);
+        internal void ShowCredentialEditor(CredentialsDetailsControl details, Button source, PasswordsViewModel viewModel) =>
+            ModalHost.OpenForEdit(details, source, viewModel);
 
         internal Task ShowNewCredentialEditorAsync(CredentialsDetailsControl details, Button source, PasswordsViewModel viewModel,
             CredentialType type) =>

@@ -9,9 +9,6 @@ namespace Erapkey.Desktop.Views.Controls
     /// </summary>
     internal interface IModalDialog
     {
-        /// <summary>Bottom bar with the dialog buttons (use the <c>ModalFooter</c> style).</summary>
-        FrameworkElement Footer { get; }
-
         /// <summary>Element focused when the dialog opens.</summary>
         IInputElement InitialFocus { get; }
 

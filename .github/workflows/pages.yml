@@ -1,6 +1,6 @@
 name: Deploy website to GitHub Pages
 
-# Publishes the static site in web/ to https://erapchu.github.io/erapkey/.
+# Publishes the static site in web/ to https://erapchu.github.io/Erapkey/.
 # Requires Settings → Pages → Build and deployment → Source: GitHub Actions.
 
 on:

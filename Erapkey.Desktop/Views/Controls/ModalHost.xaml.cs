@@ -515,13 +515,18 @@ namespace Erapkey.Desktop.Views.Controls
 
             // The page behind stays enabled, so keep keyboard focus inside the host, e.g. when the
             // focused control gets disabled. Skip window deactivation: focus returns there on activation.
+            // Skip popups too: an open context menu holds the focus, closes when it loses it, and gives it back itself.
             Dispatcher.InvokeAsync(() =>
             {
                 if (_session != null && Window.GetWindow(this) is { IsActive: true } &&
-                    !(Keyboard.FocusedElement is DependencyObject focused && IsAncestorOf(focused)))
+                    !(Keyboard.FocusedElement is Visual focused && (IsAncestorOf(focused) || IsInPopup(focused))))
                     Focus();
             }, DispatcherPriority.Input);
         }
+
+        /// <summary>Whether the element is shown in a popup, which has its own native window.</summary>
+        private bool IsInPopup(Visual element) =>
+            PresentationSource.FromVisual(element) is { } source && source != PresentationSource.FromVisual(this);
 
         protected override void OnKeyDown(KeyEventArgs e)
         {
